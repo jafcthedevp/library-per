@@ -45,7 +45,10 @@ src/
   components/layout/   Cabeceras y marcos compartidos
   lib/domain/          Tipos del dominio (types.ts) y reglas de negocio puras
   lib/data/            ÚNICA puerta a los datos (catalog.ts). fixtures.ts = datos de maqueta
+                       database.types.ts = tipos generados de Supabase (no editar a mano)
   lib/routes.ts        Constructores de URL: nunca armar rutas a mano
+supabase/migrations/   Migraciones SQL, con el mismo nombre y versión que en Supabase
+supabase/tests/        Pruebas SQL de RLS y triggers (se deshacen solas, no dejan datos)
 docs/specs/            Especificaciones funcionales y técnicas
 ```
 
@@ -136,7 +139,7 @@ docs/specs/            Especificaciones funcionales y técnicas
   Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `perf`, `chore`, `build`.
   Ejemplo: `fix(libro): conservar el día de las fechas sin hora`.
 
-- No se commitea nada que no pase `pnpm check`. Nunca commitear `.env*`, secretos ni archivos generados.
+- No se commitea nada que no pase `pnpm check`. Nunca commitear `.env*`, secretos ni archivos generados por el build. Excepción: `src/lib/data/database.types.ts` sí se commitea (el build lo necesita) y se regenera tras cada migración.
 - Claude solo hace commit o push cuando se le pide.
 
 ## Definición de terminado

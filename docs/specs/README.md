@@ -18,7 +18,7 @@ Estados: `Borrador` → `Aprobada` → `En curso` → `Implementada` (o `Descart
 | #    | Spec                                                      | Estado                              |
 | ---- | --------------------------------------------------------- | ----------------------------------- |
 | 0001 | [Pantallas y navegación](0001-pantallas-y-navegacion.md)  | Implementada (con datos de maqueta) |
-| 0002 | [Modelo de datos en Supabase](0002-modelo-de-datos.md)    | Borrador                            |
+| 0002 | [Modelo de datos en Supabase](0002-modelo-de-datos.md)    | En curso                            |
 | 0003 | [Autenticación y roles](0003-autenticacion.md)            | Borrador                            |
 | 0004 | [Estudio y asistente Claude](0004-estudio-y-asistente.md) | Borrador                            |
 | 0005 | [Sistema de diseño](0005-sistema-de-diseno.md)            | Implementada                        |
