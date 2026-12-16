@@ -1,0 +1,30 @@
+import type { ChapterBlock } from "@/lib/domain/types";
+import { quoteAnchorId } from "@/lib/routes";
+
+/** Texto del capítulo. Un Quote se resalta cuando el lector llega desde el feed. */
+export function ChapterContent({
+  blocks,
+}: {
+  blocks: readonly ChapterBlock[];
+}) {
+  return (
+    <div className="flex flex-col gap-[22px] font-serif text-(length:--reader-text-size) leading-[1.7]">
+      {blocks.map((block, index) =>
+        block.kind === "paragraph" ? (
+          <p key={index}>{block.text}</p>
+        ) : (
+          <div
+            key={block.quoteId}
+            id={quoteAnchorId(block.quoteId)}
+            className="group -mx-5 scroll-mt-24 rounded-xl px-5 target:bg-reader-highlight target:py-[18px]"
+          >
+            <p className="mb-1.5 hidden font-sans text-xs font-semibold text-crimson group-target:block">
+              Llegaste aquí desde este Quote
+            </p>
+            <p>{block.text}</p>
+          </div>
+        ),
+      )}
+    </div>
+  );
+}

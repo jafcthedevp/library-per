@@ -1,0 +1,122 @@
+# 0001 · Pantallas y navegación
+
+- **Estado:** Implementada (con datos de maqueta)
+- **Fecha:** 2026-12-15
+- **Depende de:** 0005 (sistema de diseño). La persistencia depende de 0002 y 0003.
+- **Maqueta:** https://claude.ai/code/artifact/0c9ba0e0-e9c6-47ae-848c-af2b95ec70a6
+
+## Problema
+
+Llevar la maqueta de 7 pantallas a una web real y navegable, con la misma apariencia,
+para que el flujo del lector se pueda probar antes de conectar la base de datos.
+
+## Alcance
+
+**Incluye:** las 7 pantallas, sus rutas, la navegación entre ellas y toda la interacción
+local (filtros, pestañas, reacciones, tema del lector, selección de texto, etc.).
+
+**No incluye:** guardar datos (comentarios, reacciones, Me gusta, citas), inicio de sesión
+ni el asistente Claude. Esas acciones existen en la UI pero no persisten o están
+deshabilitadas (ver "Pendiente").
+
+## Flujo del lector
+
+Galería → Ver libro → Abrir libro → Lector → Citar / Comentar / Reaccionar.
+Galería → Ver Quotes → Feed → Leer este capítulo (llega resaltado al fragmento).
+
+## Rutas
+
+| #   | Pantalla                   | Ruta                                          | Tipo de render                           |
+| --- | -------------------------- | --------------------------------------------- | ---------------------------------------- |
+| 1   | Galería                    | `/`                                           | Estático                                 |
+| 2   | Vista del libro            | `/libros/[slug]`                              | `generateStaticParams`                   |
+| 3   | Quotes (feed)              | `/quotes`                                     | Estático                                 |
+| 4   | Lector                     | `/libros/[slug]/leer/[capitulo]`              | `generateStaticParams`                   |
+| 5a  | Comentarios de un Quote    | `/quotes/[id]/comentarios`                    | `generateStaticParams`                   |
+| 5b  | Comentarios de un capítulo | `/libros/[slug]/leer/[capitulo]/comentarios`  | `generateStaticParams`                   |
+| 6   | Citar un fragmento         | `/libros/[slug]/leer/[capitulo]/citar?texto=` | Estático + Suspense (lee `searchParams`) |
+| 7   | Estudio (privado)          | `/estudio` → `/estudio/[slug]/[capitulo]`     | Solo en desarrollo                       |
+
+Las URLs se construyen con `src/lib/routes.ts`.
+
+## Comportamiento por pantalla
+
+### 1. Galería
+
+- Estantes "Mis libros" y "Clásicos peruanos" (`aria-pressed`). Cambiar de estante reinicia el filtro y la tarjeta abierta.
+- Filtros por categoría según el estante (`Todos` + categorías).
+- Tarjetas en acordeón: la activa se expande a color; las demás quedan plegadas en gris con un texto vertical (categoría o autor).
+- Pasar el ratón abre una tarjeta. Con teclado, cada tarjeta plegada es un botón "Mostrar …"; al activarlo, el foco pasa a "Ver libro".
+- Los clásicos muestran el autor con sus años y la nota de dominio público.
+- Estado vacío si un filtro no tiene libros.
+
+### 2. Vista del libro
+
+- Portada grande con animación de acercamiento; datos calculados: capítulos publicados, minutos de lectura (200 palabras/min) y fecha de actualización.
+- Panel de comunidad: reacciones (una por lector, se puede quitar), pestañas Comentarios/Hilos con el patrón ARIA de pestañas y flechas del teclado, hilos desplegables y caja para comentar con validación (no vacío, máximo 1000 caracteres).
+
+### 3. Quotes (feed)
+
+- Un fragmento a pantalla completa sobre el color profundo de la portada.
+- "Para ti" muestra todo; "Este libro" filtra por el libro del fragmento actual.
+- Me gusta (por fragmento), Comentar, Citar (lleva el texto) y Compartir (Web Share API o copia del enlace).
+- "Leer este capítulo" abre el lector en el fragmento (`#quote-<id>`).
+
+### 4. Lector
+
+- Índice de capítulos publicados (✓ leídos, ● actual), progreso y barra superior.
+- Modo claro/oscuro y tres tamaños de letra.
+- Al seleccionar texto aparece una barra: Citar (con el texto), Comentar y Reaccionar.
+- Si se llega desde un Quote, el fragmento se resalta con "Llegaste aquí desde este Quote" (CSS `:target`).
+- Reacciones al capítulo y navegación al capítulo anterior/siguiente.
+
+### 5. Comentarios e hilos (móvil)
+
+- Hoja inferior sobre el color del libro, con el texto comentado de fondo.
+- Pestañas Comentarios/Hilos, Me gusta, Responder (lleva el foco a la caja) y hilos desplegables; el primer hilo con respuestas abre desplegado.
+
+### 6. Citar un fragmento
+
+- Muestra la frase seleccionada (normalizada, máximo 280 caracteres), la vista previa de la tarjeta y tres colores.
+- Sin frase: invita a volver al capítulo.
+
+### 7. Estudio
+
+- Libros propios, capítulos con estado (Publicado/Borrador), editor con barras de formato y de Claude, recuento de palabras, asistente y selección de fragmentos para Quotes.
+
+## Seguridad
+
+- Los capítulos en borrador nunca se sirven en las rutas públicas (`getPublishedChapter`).
+- El Estudio muestra borradores: hasta que exista la spec 0003 responde 404 en producción.
+- `?texto=` se normaliza y se recorta; React escapa el contenido (sin `dangerouslySetInnerHTML`).
+
+## Criterios de aceptación
+
+- [x] Cada pantalla de la maqueta tiene su ruta y se ve igual en escritorio y móvil.
+- [x] Galería: estantes, filtros, acordeón y foco con teclado (pruebas en `gallery.test.tsx`).
+- [x] Libro: reacciones, pestañas con teclado, hilos y validación de comentarios (`community-panel.test.tsx`).
+- [x] Feed: avanzar, Me gusta por fragmento, "Este libro" y enlaces correctos (`quote-feed.test.tsx`).
+- [x] Lector: tema y tamaño de letra (`reader-shell.test.tsx`); índice, progreso y selección (`reader-model.test.ts`).
+- [x] Citar: texto desde la URL, estado vacío y colores (`quote-composer.test.tsx`, `cite-model.test.ts`).
+- [x] Un borrador no se puede abrir desde una ruta pública (`catalog.test.ts`).
+
+## Pendiente (otras specs)
+
+| Acción                                                     | Estado actual                   | Spec |
+| ---------------------------------------------------------- | ------------------------------- | ---- |
+| Guardar comentarios, reacciones y Me gusta                 | Solo en la sesión del navegador | 0002 |
+| Abrir y crear hilos                                        | Deshabilitado                   | 0002 |
+| Publicar una cita / compartirla como imagen                | Deshabilitado                   | 0002 |
+| Entrar (iniciar sesión)                                    | Deshabilitado                   | 0003 |
+| Editar, guardar y publicar en el Estudio; asistente Claude | Deshabilitado                   | 0004 |
+| Portada animada en loop                                    | Etiqueta de la maqueta          | —    |
+| Recordar tema y tamaño de letra del lector                 | No persiste                     | —    |
+
+## Decisiones y desviaciones
+
+- **"Volver al libro"** en el lector (la maqueta decía "Volver a Quotes"): al lector también se llega desde "Abrir libro", así que volver al libro es correcto en ambos casos.
+- **Fechas absolutas** ("14 dic.") en lugar de relativas ("hace 2 h"): son estables entre servidor y cliente con el prerenderizado. Se puede añadir el formato relativo en el cliente más adelante.
+- **Contadores reales**: donde la maqueta decía "[N]" se muestran valores calculados. Las reacciones muestran el número solo si es mayor que 0.
+- **Estudio**: la maqueta mostraba "Guardado automáticamente"; como aún no se guarda nada, se muestra el estado real del capítulo.
+- **Fragmentos para Quotes**: se listan los pasajes del capítulo; la sugerencia automática de Claude llega con la spec 0004.
+- **Estantes**: botones con `aria-pressed` en lugar de pestañas ARIA, porque no controlan un panel separado.

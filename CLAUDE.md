@@ -1,0 +1,149 @@
+@AGENTS.md
+
+# Jflores — reglas de desarrollo
+
+Sitio de lectura de Jflores: libros propios (romance, anécdotas, historias) y clásicos
+peruanos de dominio público, con lector, Quotes (fragmentos estilo feed), comentarios,
+hilos, citas y un Estudio privado de escritura asistido por Claude.
+
+- Maqueta de referencia: https://claude.ai/code/artifact/0c9ba0e0-e9c6-47ae-848c-af2b95ec70a6
+- Especificaciones: `docs/specs/` (leer la spec antes de tocar una funcionalidad).
+
+## Stack y comandos
+
+Next.js 16 (App Router, Cache Components, Turbopack) · React 19 · TypeScript estricto ·
+Tailwind CSS 4 · Supabase · Vitest + Testing Library.
+
+**Gestor de paquetes: solo `pnpm`.** Nunca `npm` ni `yarn` (no generar `package-lock.json`).
+
+| Comando          | Qué hace                                                   |
+| ---------------- | ---------------------------------------------------------- |
+| `pnpm dev`       | Servidor de desarrollo                                     |
+| `pnpm build`     | Build de producción (valida el prerenderizado)             |
+| `pnpm typecheck` | Genera tipos de rutas y ejecuta `tsc --noEmit`             |
+| `pnpm lint`      | ESLint                                                     |
+| `pnpm test`      | Vitest en modo watch                                       |
+| `pnpm test:run`  | Vitest una vez                                             |
+| `pnpm format`    | Prettier (con orden de clases de Tailwind)                 |
+| `pnpm check`     | typecheck + lint + tests + formato: **debe pasar siempre** |
+
+Next 16 cambia APIs respecto a versiones anteriores: antes de usar una API de Next,
+leer la guía en `node_modules/next/dist/docs/`. Puntos que ya nos afectan:
+
+- `params` y `searchParams` son **promesas**: `await params`. Tipar con `PageProps<"/ruta/[x]">` y `LayoutProps<"/ruta">` (globales, sin importar).
+- `cacheComponents` está activo: las rutas dinámicas declaran `generateStaticParams`, y lo que lea `searchParams`, `cookies()` o `headers()` va dentro de `<Suspense>`.
+
+## Estructura
+
+```
+src/
+  app/                 Rutas. Solo componen: piden datos y renderizan features.
+  features/<dominio>/  UI y lógica de una funcionalidad (gallery, book, reader, quotes, comments, cite, studio)
+    *-model.ts         Lógica pura (sin React) → siempre con pruebas unitarias
+    *.tsx              Componentes
+  components/ui/       Piezas reutilizables sin lógica de dominio (icons, avatar, pill-tabs)
+  components/layout/   Cabeceras y marcos compartidos
+  lib/domain/          Tipos del dominio (types.ts) y reglas de negocio puras
+  lib/data/            ÚNICA puerta a los datos (catalog.ts). fixtures.ts = datos de maqueta
+  lib/routes.ts        Constructores de URL: nunca armar rutas a mano
+docs/specs/            Especificaciones funcionales y técnicas
+```
+
+## Reglas no negociables
+
+### 1. Tipar siempre
+
+- TypeScript en modo `strict` + `noUncheckedIndexedAccess`. Prohibido `any` (usar `unknown` y estrechar).
+- Prohibido el operador `!` de no-nulo y los `as` que mienten al compilador. Permitidos: `as const` y `satisfies`.
+- Todo dato del dominio usa los tipos de `src/lib/domain/types.ts`. Si el dominio cambia, se cambia ahí primero.
+- Funciones exportadas con tipos de retorno claros; uniones discriminadas en vez de campos opcionales ambiguos.
+- Validar en el borde todo lo que entra de fuera (params de URL, `searchParams`, formularios, respuestas de Supabase o de APIs) y convertirlo a tipos del dominio antes de usarlo. Ejemplo: `parseChapterParam`.
+
+### 2. Nada de trucos para que algo "pase"
+
+- **Nunca** condicionar ni hardcodear una función o feature para que pase una prueba: nada de `if (process.env.NODE_ENV === "test")`, valores mágicos que casualmente coinciden con la aserción, ni ramas especiales para un caso de prueba.
+- No usar `.skip`, `.only`, ni borrar o debilitar una prueba que falla. No cambiar lo esperado para que coincida con un resultado incorrecto.
+- No usar `@ts-ignore`, `@ts-expect-error` ni `eslint-disable` para callar un error. No `try/catch` que se trague el error en silencio.
+- No mockear justo lo que se quiere probar. Los mocks se limitan a los límites del sistema (red, `next/navigation`, reloj).
+- Si algo falla: reproducirlo, encontrar la causa raíz y corregirla. Toda corrección de un bug trae una prueba que lo reproduce.
+- Si no se puede resolver bien, decirlo explícitamente (qué falla, por qué y qué opciones hay) en lugar de esconderlo.
+- Una funcionalidad que aún no existe se muestra deshabilitada (`disabled` + `title="Disponible pronto"`), nunca como un botón que finge funcionar.
+
+### 3. Convenciones de código
+
+- Identificadores en inglés; textos de la UI, comentarios y documentación en español.
+- Archivos en `kebab-case`; componentes en `PascalCase`; funciones y variables en `camelCase`; constantes globales en `UPPER_SNAKE_CASE`.
+- Server Components por defecto. `"use client"` solo en el componente más pequeño que necesita interactividad.
+- No enviar al cliente objetos completos del dominio cuando basta un modelo de vista (ver `toFeedItem`, `toGalleryCard`).
+- La lógica de negocio va en funciones puras (`*-model.ts` o `lib/domain`), no dentro de componentes.
+- Componentes pequeños, de una sola responsabilidad. Sin código muerto ni comentarios de código viejo.
+- Importaciones con el alias `@/`. Importaciones de tipos con `import type`.
+- Formato con Prettier; no discutir estilo a mano.
+
+### 4. Estilos y diseño
+
+- Tailwind 4. Los colores y fuentes viven como tokens en `src/app/globals.css` (`@theme`). **Prohibido escribir colores en hexadecimal dentro de componentes**; usar tokens o la paleta `zinc`/`stone` de Tailwind.
+- `style={{}}` solo para valores que vienen de los datos (color de portada de un libro, porcentaje de progreso).
+- Fuentes: Inter (texto) y Newsreader (títulos y lectura) vía `next/font`.
+- Fidelidad a la maqueta: cualquier desviación intencional se anota en la spec correspondiente.
+
+### 5. Accesibilidad (WCAG 2.2 AA)
+
+- HTML semántico: `<button>` para acciones, `<a>`/`<Link>` para navegar. Nunca `onClick` en un `div`.
+- Contraste mínimo de 4.5:1 en texto normal (3:1 en texto ≥ 24 px). Áreas táctiles ≥ 44 px.
+- Botones de solo icono con `aria-label`; SVG decorativos con `aria-hidden`.
+- Estados con ARIA: `aria-pressed` (alternar), `aria-selected` + patrón de pestañas (`PillTabs`), `aria-expanded`, `aria-current`.
+- El foco nunca se pierde: si un elemento desaparece al activarlo, mover el foco a un destino lógico.
+- Respetar `prefers-reduced-motion` (ya aplicado globalmente).
+
+### 6. Seguridad y Supabase
+
+- **RLS activado en todas las tablas**, con políticas explícitas por operación. Una tabla sin política no se publica.
+- La clave `service_role` jamás llega al cliente ni a variables `NEXT_PUBLIC_*`. En el cliente solo la clave publicable.
+- Secretos solo en `.env.local` (ignorado por git). Documentar cada variable nueva en `.env.example` sin valores reales.
+- Toda escritura (Server Actions / Route Handlers) valida la entrada en el servidor y comprueba la sesión y el rol; nunca confiar en la validación del cliente.
+- Los borradores y el Estudio son privados: solo el rol autor puede leerlos o escribirlos (ver spec 0003).
+- Cambios de esquema solo mediante migraciones versionadas; nunca editar la base de producción a mano.
+
+**Veracidad y eficiencia de cada consulta** (obligatorio antes de dar por buena una consulta):
+
+1. **Veraz**: comprobar que devuelve exactamente lo esperado con datos reales, incluidos los casos borde (vacío, borradores, otro usuario). Probarla como usuario anónimo, como lector y como autor para validar las políticas RLS.
+2. **Mínima**: seleccionar solo las columnas necesarias (nunca `select("*")` en código de producción) y filtrar, ordenar y paginar en la base de datos, no en JavaScript.
+3. **Sin N+1**: traer relaciones con joins o embebidos de PostgREST en una sola consulta.
+4. **Con índices**: toda columna usada en `where`, `order by` o en un join tiene índice. Revisar el plan con `explain analyze` en consultas nuevas o lentas.
+5. **Revisada**: ejecutar los asesores de seguridad y rendimiento de Supabase (`get_advisors`) después de cada migración y resolver los avisos.
+6. **Tipada**: usar los tipos generados de Supabase y mapear a los tipos del dominio en `src/lib/data`.
+
+### 7. Pruebas
+
+- **Unitarias** (Vitest): toda función de `*-model.ts` y `lib/domain` → casos normales, bordes y errores.
+- **Integración** (Vitest + Testing Library): componentes interactivos y la capa de datos. Probar el comportamiento como lo ve el usuario, buscando por rol y nombre accesible (`getByRole`), no por clases ni por la estructura interna.
+- Archivos `*.test.ts(x)` junto al código que prueban.
+- Los Server Components asíncronos y los flujos completos se probarán con Playwright (E2E) cuando se conecte Supabase.
+- Una funcionalidad sin pruebas no está terminada.
+
+### 8. Git
+
+- Rama única por ahora: `master`. Cuando haya ramas, cada cambio entra por Pull Request.
+- Commits atómicos (un cambio lógico por commit), en español, con Conventional Commits:
+
+  ```
+  tipo(alcance): resumen en imperativo, minúsculas, sin punto final
+
+  Qué cambia y por qué (no cómo). Referencia a la spec si aplica.
+  ```
+
+  Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `perf`, `chore`, `build`.
+  Ejemplo: `fix(libro): conservar el día de las fechas sin hora`.
+
+- No se commitea nada que no pase `pnpm check`. Nunca commitear `.env*`, secretos ni archivos generados.
+- Claude solo hace commit o push cuando se le pide.
+
+## Definición de terminado
+
+1. La spec existe y está actualizada (estado y decisiones).
+2. `pnpm check` y `pnpm build` pasan sin errores ni advertencias nuevas.
+3. Hay pruebas unitarias y de integración para lo nuevo; cada bug corregido tiene su prueba.
+4. Se revisó en el navegador en escritorio (1440 px) y en móvil (390 px), con teclado.
+5. Las consultas nuevas cumplen la sección "Veracidad y eficiencia de cada consulta".
+6. Se informa con honestidad lo que quedó pendiente o deshabilitado.

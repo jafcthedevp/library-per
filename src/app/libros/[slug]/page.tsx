@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { SignInLink } from "@/components/layout/site-header";
+import { ChevronLeftIcon } from "@/components/ui/icons";
+import { BookHero } from "@/features/book/book-hero";
+import { CommunityPanel } from "@/features/book/community-panel";
+import {
+  getAllBooks,
+  getBookBySlug,
+  getComments,
+  getReactionCounts,
+  getThreads,
+} from "@/lib/data/catalog";
+import type { CommentTarget } from "@/lib/domain/types";
+import { routes } from "@/lib/routes";
+
+export async function generateStaticParams() {
+  const books = await getAllBooks();
+  return books.map((book) => ({ slug: book.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/libros/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const book = await getBookBySlug(slug);
+  return book ? { title: book.title, description: book.synopsis } : {};
+}
+
+export default async function BookPage({
+  params,
+}: PageProps<"/libros/[slug]">) {
+  const { slug } = await params;
+  const book = await getBookBySlug(slug);
+  if (!book) notFound();
+
+  const target: CommentTarget = { kind: "book", bookSlug: book.slug };
+  const [comments, threads, reactionCounts] = await Promise.all([
+    getComments(target),
+    getThreads(target),
+    getReactionCounts(book.slug),
+  ]);
+
+  return (
+    <div className="min-h-screen bg-night text-snow">
+      <header className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-8 py-5">
+        <Link
+          href={routes.gallery()}
+          className="flex min-h-11 items-center gap-1.5 text-sm text-zinc-300 no-underline hover:text-white"
+        >
+          <ChevronLeftIcon />
+          Volver a la galería
+        </Link>
+        <span className="font-serif text-[26px] font-semibold">Jflores</span>
+        <SignInLink />
+      </header>
+
+      <main className="mx-auto flex w-full max-w-[1320px] flex-wrap items-stretch gap-7 px-8 pt-2 pb-12">
+        <BookHero book={book} />
+        <CommunityPanel
+          comments={comments}
+          threads={threads}
+          reactionCounts={reactionCounts}
+        />
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,107 @@
+import type { Book, Chapter, ChapterBlock } from "@/lib/domain/types";
+
+/** Palabras por minuto usadas para estimar el tiempo de lectura en español. */
+export const WORDS_PER_MINUTE = 200;
+
+/** Número de libro o capítulo con dos dígitos: 1 → "01". */
+export function formatOrdinal(n: number): string {
+  if (!Number.isInteger(n) || n < 0) {
+    throw new RangeError(`Se esperaba un entero no negativo y llegó ${n}`);
+  }
+  return String(n).padStart(2, "0");
+}
+
+/** Solo los capítulos que un lector puede ver, ordenados por número. */
+export function publishedChapters(book: Book): Chapter[] {
+  return book.chapters
+    .filter((chapter) => chapter.status === "publicado")
+    .toSorted((a, b) => a.number - b.number);
+}
+
+export function countWords(blocks: readonly ChapterBlock[]): number {
+  return blocks.reduce((total, block) => {
+    const words = block.text.trim().split(/\s+/u).filter(Boolean);
+    return total + words.length;
+  }, 0);
+}
+
+/** Minutos estimados de lectura; un texto con palabras nunca baja de 1 minuto. */
+export function estimateReadingMinutes(wordCount: number): number {
+  if (!Number.isFinite(wordCount) || wordCount < 0) {
+    throw new RangeError(`Cantidad de palabras inválida: ${wordCount}`);
+  }
+  if (wordCount === 0) return 0;
+  return Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE));
+}
+
+export function bookReadingMinutes(book: Book): number {
+  const words = publishedChapters(book).reduce(
+    (total, chapter) => total + countWords(chapter.blocks),
+    0,
+  );
+  return estimateReadingMinutes(words);
+}
+
+/**
+ * Porcentaje del libro ya leído al empezar un capítulo.
+ * Capítulo 1 de 6 → 0 %; capítulo 4 de 6 → 50 %.
+ */
+export function readingProgressPercent(
+  chapterPosition: number,
+  totalChapters: number,
+): number {
+  if (totalChapters <= 0) {
+    throw new RangeError("Un libro sin capítulos no tiene progreso");
+  }
+  if (chapterPosition < 1 || chapterPosition > totalChapters) {
+    throw new RangeError(
+      `El capítulo ${chapterPosition} no existe en un libro de ${totalChapters}`,
+    );
+  }
+  return Math.round(((chapterPosition - 1) / totalChapters) * 100);
+}
+
+/** Zona horaria de referencia del sitio (misma salida en servidor y cliente). */
+export const SITE_TIME_ZONE = "America/Lima";
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/u;
+
+type DateStyle = "long" | "short";
+
+const formatOptions: Record<DateStyle, Intl.DateTimeFormatOptions> = {
+  long: { day: "numeric", month: "short", year: "numeric" },
+  short: { day: "numeric", month: "short" },
+};
+
+/**
+ * Una fecha sin hora (`2026-12-10`) es un día del calendario: se formatea en UTC
+ * para que no se convierta en el día anterior al pasarla a la hora de Lima.
+ * Una fecha con hora sí se muestra en la hora de Lima.
+ */
+function formatIso(iso: string, style: DateStyle): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    throw new RangeError(`Fecha inválida: ${iso}`);
+  }
+  const timeZone = DATE_ONLY.test(iso) ? "UTC" : SITE_TIME_ZONE;
+  return new Intl.DateTimeFormat("es-PE", {
+    ...formatOptions[style],
+    timeZone,
+  }).format(date);
+}
+
+export function formatDate(iso: string): string {
+  return formatIso(iso, "long");
+}
+
+export function formatShortDate(iso: string): string {
+  return formatIso(iso, "short");
+}
+
+export function pluralize(
+  count: number,
+  singular: string,
+  plural: string,
+): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}

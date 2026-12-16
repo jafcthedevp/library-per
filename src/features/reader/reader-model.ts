@@ -1,0 +1,72 @@
+import type { Chapter } from "@/lib/domain/types";
+
+export type ReaderTheme = "light" | "dark";
+
+export const FONT_SIZES = [
+  { id: "normal", label: "normal", size: "20px" },
+  { id: "grande", label: "grande", size: "22px" },
+  { id: "muy-grande", label: "muy grande", size: "24px" },
+] as const;
+export type FontSizeId = (typeof FONT_SIZES)[number]["id"];
+
+/** Máximo de caracteres de una cita (igual que en la pantalla Citar). */
+export const QUOTE_MAX_LENGTH = 280;
+
+/** Convierte el segmento `[capitulo]` de la URL en número; `null` si no es válido. */
+export function parseChapterParam(raw: string): number | null {
+  if (!/^[1-9]\d{0,3}$/u.test(raw)) return null;
+  return Number(raw);
+}
+
+export type ChapterMark = "read" | "current" | "pending";
+
+export interface ChapterNavItem {
+  number: number;
+  title: string;
+  mark: ChapterMark;
+}
+
+export function chapterNavItems(
+  chapters: readonly Chapter[],
+  currentNumber: number,
+): ChapterNavItem[] {
+  return chapters.map((chapter) => ({
+    number: chapter.number,
+    title: chapter.title,
+    mark:
+      chapter.number < currentNumber
+        ? "read"
+        : chapter.number === currentNumber
+          ? "current"
+          : "pending",
+  }));
+}
+
+export function adjacentChapters(
+  chapters: readonly Chapter[],
+  currentNumber: number,
+): { previous: Chapter | null; next: Chapter | null } {
+  const index = chapters.findIndex(
+    (chapter) => chapter.number === currentNumber,
+  );
+  if (index === -1) return { previous: null, next: null };
+  return {
+    previous: chapters[index - 1] ?? null,
+    next: chapters[index + 1] ?? null,
+  };
+}
+
+/** Normaliza el texto seleccionado; `null` si no sirve para citar. */
+export function normalizeSelection(raw: string): string | null {
+  const text = raw.replace(/\s+/gu, " ").trim();
+  if (text.length === 0) return null;
+  return text.length > QUOTE_MAX_LENGTH
+    ? `${text.slice(0, QUOTE_MAX_LENGTH - 1).trimEnd()}…`
+    : text;
+}
+
+export function nextFontSize(current: FontSizeId): FontSizeId {
+  const index = FONT_SIZES.findIndex((size) => size.id === current);
+  const next = FONT_SIZES[(index + 1) % FONT_SIZES.length];
+  return next ? next.id : current;
+}

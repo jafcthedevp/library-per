@@ -1,0 +1,95 @@
+import type { SVGProps } from "react";
+
+type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & {
+  size?: number;
+};
+
+function StrokeIcon({
+  size = 18,
+  path,
+  ...props
+}: IconProps & { path: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+  return <StrokeIcon path="M15 18l-6-6 6-6" {...props} />;
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return <StrokeIcon path="M6 9l6 6 6-6" {...props} />;
+}
+
+export function ArrowRightIcon(props: IconProps) {
+  return <StrokeIcon path="M5 12h14M13 6l6 6-6 6" {...props} />;
+}
+
+export function CloseIcon(props: IconProps) {
+  return <StrokeIcon path="M6 6l12 12M18 6L6 18" {...props} />;
+}
+
+export function ChatIcon(props: IconProps) {
+  return <StrokeIcon path="M4 5h16v11H9l-5 4z" {...props} />;
+}
+
+export function QuoteMarkIcon(props: IconProps) {
+  return (
+    <StrokeIcon path="M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6" {...props} />
+  );
+}
+
+export function ShareIcon(props: IconProps) {
+  return <StrokeIcon path="M4 12v7h16v-7M12 4v11M7 9l5-5 5 5" {...props} />;
+}
+
+export function HeartIcon({
+  filled = false,
+  size = 24,
+  ...props
+}: IconProps & { filled?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" />
+    </svg>
+  );
+}
+
+export function PlayIcon({ size = 12, ...props }: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      {...props}
+    >
+      <path d="M7 4v16l13-8z" />
+    </svg>
+  );
+}

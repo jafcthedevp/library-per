@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import {
+  countWords,
+  estimateReadingMinutes,
+  formatDate,
+  formatOrdinal,
+  formatShortDate,
+  pluralize,
+  publishedChapters,
+  readingProgressPercent,
+} from "@/lib/domain/books";
+import type { Book, Chapter } from "@/lib/domain/types";
+
+function chapter(number: number, status: Chapter["status"]): Chapter {
+  return { number, title: `Cap ${number}`, status, blocks: [] };
+}
+
+const book: Book = {
+  id: "b",
+  slug: "b",
+  shelf: "mine",
+  number: 1,
+  title: "T",
+  hook: "H",
+  synopsis: "S",
+  category: "Romance",
+  coverColor: "#000000",
+  status: "en-curso",
+  updatedAt: "2026-12-10",
+  chapters: [
+    chapter(3, "publicado"),
+    chapter(1, "publicado"),
+    chapter(2, "borrador"),
+  ],
+};
+
+describe("formatOrdinal", () => {
+  it("rellena con cero a la izquierda", () => {
+    expect(formatOrdinal(1)).toBe("01");
+    expect(formatOrdinal(12)).toBe("12");
+  });
+
+  it("rechaza números que no son enteros no negativos", () => {
+    expect(() => formatOrdinal(-1)).toThrow(RangeError);
+    expect(() => formatOrdinal(1.5)).toThrow(RangeError);
+  });
+});
+
+describe("publishedChapters", () => {
+  it("excluye borradores y ordena por número", () => {
+    expect(publishedChapters(book).map((c) => c.number)).toEqual([1, 3]);
+  });
+});
+
+describe("countWords", () => {
+  it("cuenta palabras de todos los bloques ignorando espacios extra", () => {
+    expect(
+      countWords([
+        { kind: "paragraph", text: "  una  dos\ntres " },
+        { kind: "quote", quoteId: "q", text: "cuatro" },
+      ]),
+    ).toBe(4);
+  });
+
+  it("devuelve 0 para bloques vacíos", () => {
+    expect(countWords([{ kind: "paragraph", text: "   " }])).toBe(0);
+  });
+});
+
+describe("estimateReadingMinutes", () => {
+  it("usa 200 palabras por minuto y nunca baja de 1 si hay texto", () => {
+    expect(estimateReadingMinutes(0)).toBe(0);
+    expect(estimateReadingMinutes(10)).toBe(1);
+    expect(estimateReadingMinutes(1000)).toBe(5);
+  });
+
+  it("rechaza valores inválidos", () => {
+    expect(() => estimateReadingMinutes(-1)).toThrow(RangeError);
+    expect(() => estimateReadingMinutes(Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe("readingProgressPercent", () => {
+  it("mide lo leído al empezar el capítulo", () => {
+    expect(readingProgressPercent(1, 6)).toBe(0);
+    expect(readingProgressPercent(4, 6)).toBe(50);
+    expect(readingProgressPercent(6, 6)).toBe(83);
+  });
+
+  it("rechaza posiciones fuera del libro", () => {
+    expect(() => readingProgressPercent(0, 6)).toThrow(RangeError);
+    expect(() => readingProgressPercent(7, 6)).toThrow(RangeError);
+    expect(() => readingProgressPercent(1, 0)).toThrow(RangeError);
+  });
+});
+
+describe("formatDate", () => {
+  it("formatea en español con la zona horaria de Lima", () => {
+    expect(formatDate("2026-12-10T12:00:00Z")).toMatch(/10 dic\.? 2026/u);
+  });
+
+  it("una fecha sin hora conserva su día (no se corre al anterior)", () => {
+    expect(formatDate("2026-12-10")).toMatch(/^10 dic\.? 2026$/u);
+  });
+
+  it("una fecha con hora se muestra en la hora de Lima", () => {
+    // 03:00 UTC del 11 de diciembre son las 22:00 del 10 en Lima.
+    expect(formatShortDate("2026-12-11T03:00:00Z")).toMatch(/^10 dic\.?$/u);
+  });
+
+  it("rechaza fechas inválidas", () => {
+    expect(() => formatDate("no-es-fecha")).toThrow(RangeError);
+  });
+});
+
+describe("pluralize", () => {
+  it("elige singular o plural según la cantidad", () => {
+    expect(pluralize(1, "capítulo", "capítulos")).toBe("1 capítulo");
+    expect(pluralize(0, "capítulo", "capítulos")).toBe("0 capítulos");
+    expect(pluralize(5, "capítulo", "capítulos")).toBe("5 capítulos");
+  });
+});

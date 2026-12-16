@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/*
+ * Tokens de diseño de Jflores (fuente: maqueta "Jflores – Maquetación de pantallas").
+ * Regla: ningún color en hexadecimal dentro de los componentes; se usan estos tokens
+ * (o la paleta zinc de Tailwind, que coincide con la maqueta).
+ * Única excepción: colores que vienen de los datos (portada de cada libro).
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, ui-serif, serif;
+
+  /* Superficies oscuras: galería, vista del libro, feed */
+  --color-night: #0e0e10;
+  --color-night-raised: #18181b;
+  --color-night-panel: #232326;
+  --color-snow: #f2f2f2;
+  --color-snow-soft: #f7f7f7;
+
+  /* Acentos */
+  --color-rose: #f0909e;
+  --color-rose-deep: #4a2a30;
+  --color-rose-soft: #f7c7cf;
+  --color-rose-ink: #a3324a;
+  --color-rose-ink-deep: #8e2a3e;
+  --color-rose-wash: #f1e3e6;
+  --color-gold: #e3b96a;
+  --color-crimson: #c2405a;
+  --color-clay-wash: #f6eee9;
+  --color-clay-ink: #8a4a30;
+
+  /* Superficies claras: lector, citar, estudio */
+  --color-paper: #fbf8f4;
+  --color-paper-strong: #f1ece6;
+  --color-paper-studio: #f5f3f0;
+  --color-ink: #1c1a19;
+  --color-ink-muted: #6b6560;
+  --color-sand-line: #e4ddd5;
+  --color-sand-subtle: #eee8e1;
+  --color-sand-border: #d6cec4;
+  --color-moss: #4d7a4f;
+  --color-moss-wash: #e3efe3;
+  --color-moss-ink: #2f5e32;
+  --color-amber-wash: #f3e8d9;
+  --color-amber-ink: #7a4b12;
+
+  /* Avatares de lectores */
+  --color-avatar-wine: #4a2a30;
+  --color-avatar-teal: #2a3e40;
+  --color-avatar-rose: #e7d3d6;
+  --color-avatar-sky: #d9e4e5;
+  --color-avatar-lilac: #ddd9ec;
+
+  --animate-book-zoom: book-zoom 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-panel-slide: panel-slide 0.5s ease 0.2s both;
+
+  @keyframes book-zoom {
+    from {
+      transform: scale(0.82);
+      opacity: 0.4;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  @keyframes panel-slide {
+    from {
+      transform: translateX(48px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+
+/* Tema del lector: claro por defecto, oscuro con data-theme="dark" */
+@theme inline {
+  --color-reader-bg: var(--reader-bg);
+  --color-reader-fg: var(--reader-fg);
+  --color-reader-muted: var(--reader-muted);
+  --color-reader-line: var(--reader-line);
+  --color-reader-current: var(--reader-current);
+  --color-reader-highlight: var(--reader-highlight);
+}
+
+.reader-theme {
+  --reader-bg: var(--color-paper);
+  --reader-fg: var(--color-ink);
+  --reader-muted: var(--color-ink-muted);
+  --reader-line: var(--color-sand-line);
+  --reader-current: var(--color-paper-strong);
+  --reader-highlight: rgb(194 64 90 / 0.1);
+}
+
+.reader-theme[data-theme="dark"] {
+  --reader-bg: #141416;
+  --reader-fg: #ececec;
+  --reader-muted: var(--color-zinc-400);
+  --reader-line: #33333a;
+  --reader-current: var(--color-zinc-800);
+  --reader-highlight: rgb(194 64 90 / 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
