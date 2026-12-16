@@ -11,6 +11,7 @@ import {
   pluralize,
 } from "@/lib/domain/books";
 import { routes } from "@/lib/routes";
+import { SITE_NAME } from "@/lib/site";
 import { parseChapterParam } from "@/features/reader/reader-model";
 import { chapterStatusLabel } from "@/features/studio/studio-model";
 
@@ -70,7 +71,7 @@ export default async function StudioPage({
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-sand-line bg-white px-6 py-3">
         <div className="flex flex-wrap items-center gap-3.5">
           <span className="font-serif text-[22px] font-semibold">
-            Jflores{" "}
+            {SITE_NAME}{" "}
             <span className="font-sans text-[13px] font-medium text-ink-muted">
               Estudio
             </span>

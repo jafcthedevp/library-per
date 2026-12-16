@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Tokens de diseño de Jflores (fuente: maqueta "Jflores – Maquetación de pantallas").
+ * Tokens de diseño del sitio (fuente: maqueta "Jflores – Maquetación de pantallas").
  * Regla: ningún color en hexadecimal dentro de los componentes; se usan estos tokens
  * (o la paleta zinc de Tailwind, que coincide con la maqueta).
  * Única excepción: colores que vienen de los datos (portada de cada libro).

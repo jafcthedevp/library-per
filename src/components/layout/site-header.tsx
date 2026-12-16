@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { routes } from "@/lib/routes";
+import { SITE_NAME } from "@/lib/site";
 
 /** Cabecera de la galería (superficie oscura). */
 export function SiteHeader() {
@@ -9,7 +10,7 @@ export function SiteHeader() {
         href={routes.gallery()}
         className="font-serif text-[30px] font-semibold text-snow no-underline"
       >
-        Jflores
+        {SITE_NAME}
       </Link>
       <nav aria-label="Principal" className="flex gap-7 text-[15px]">
         <a href="#libros" className="text-snow no-underline hover:text-white">

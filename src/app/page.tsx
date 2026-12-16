@@ -2,6 +2,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { Gallery } from "@/features/gallery/gallery";
 import { toGalleryCard } from "@/features/gallery/gallery-model";
 import { getShelfBooks } from "@/lib/data/catalog";
+import { SITE_NAME } from "@/lib/site";
 
 export default async function GalleryPage() {
   const [mine, classics] = await Promise.all([
@@ -30,7 +31,7 @@ export default async function GalleryPage() {
             [Breve presentación del autor: quién eres, qué escribes y por qué]
           </p>
         </div>
-        <p className="mt-8 text-[13px] text-zinc-400">© Jflores</p>
+        <p className="mt-8 text-[13px] text-zinc-400">© {SITE_NAME}</p>
       </footer>
     </div>
   );

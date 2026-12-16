@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { cn } from "@/lib/cn";
 import { CITE_TEXT_PARAM } from "@/lib/routes";
+import { SITE_NAME } from "@/lib/site";
 import { QUOTE_MAX_LENGTH } from "@/features/reader/reader-model";
 import {
   QUOTE_CARD_COLORS,
@@ -79,7 +80,9 @@ export function QuoteComposer({
             <span>
               {bookTitle} · Cap. {chapterNumber}
             </span>
-            <span className="font-serif text-base font-semibold">Jflores</span>
+            <span className="font-serif text-base font-semibold">
+              {SITE_NAME}
+            </span>
           </figcaption>
         </figure>
         <div
@@ -129,7 +132,7 @@ export function QuoteComposer({
           title="Disponible cuando se pueda iniciar sesión"
           className="h-[52px] cursor-not-allowed rounded-full border-0 bg-ink text-[15px] font-semibold text-white"
         >
-          Publicar en Jflores
+          Publicar en {SITE_NAME}
         </button>
         <button
           type="button"

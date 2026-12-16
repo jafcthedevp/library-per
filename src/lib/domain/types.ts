@@ -1,5 +1,5 @@
 /**
- * Modelo de dominio de Jflores.
+ * Modelo de dominio del sitio.
  * Estos tipos son el contrato entre la UI y la capa de datos (`src/lib/data`).
  * Cuando se conecte Supabase, las filas de la base de datos se mapean a estos tipos.
  */

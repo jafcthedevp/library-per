@@ -14,6 +14,7 @@ import {
 } from "@/lib/data/catalog";
 import type { CommentTarget } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
+import { SITE_NAME } from "@/lib/site";
 
 export async function generateStaticParams() {
   const books = await getAllBooks();
@@ -52,7 +53,9 @@ export default async function BookPage({
           <ChevronLeftIcon />
           Volver a la galería
         </Link>
-        <span className="font-serif text-[26px] font-semibold">Jflores</span>
+        <span className="font-serif text-[26px] font-semibold">
+          {SITE_NAME}
+        </span>
         <SignInLink />
       </header>
 

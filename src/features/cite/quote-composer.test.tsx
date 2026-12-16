@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QuoteComposer } from "@/features/cite/quote-composer";
+import { SITE_NAME } from "@/lib/site";
 
 const searchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
 
@@ -67,7 +68,7 @@ describe("Citar un fragmento", () => {
   it("publicar está deshabilitado hasta tener inicio de sesión", () => {
     renderComposer();
     expect(
-      screen.getByRole("button", { name: "Publicar en Jflores" }),
+      screen.getByRole("button", { name: `Publicar en ${SITE_NAME}` }),
     ).toBeDisabled();
   });
 });
