@@ -1,10 +1,14 @@
 @AGENTS.md
 
-# Jflores — reglas de desarrollo
+# Reglas de desarrollo del sitio
 
-Sitio de lectura de Jflores: libros propios (romance, anécdotas, historias) y clásicos
-peruanos de dominio público, con lector, Quotes (fragmentos estilo feed), comentarios,
-hilos, citas y un Estudio privado de escritura asistido por Claude.
+Sitio de lectura: libros propios (romance, anécdotas, historias) y clásicos peruanos de
+dominio público, con lector, Quotes (fragmentos estilo feed), comentarios, hilos, citas y
+un Estudio de escritura asistido por Claude. Empieza con un solo autor y se abrirá a más
+autores (ver la hoja de ruta en `docs/specs/README.md`).
+
+- **Nombre provisional:** vive solo en `SITE_NAME` (`src/lib/site.ts`). Nunca escribir el
+  nombre del sitio a mano en componentes, metadatos ni textos.
 
 - Maqueta de referencia: https://claude.ai/code/artifact/0c9ba0e0-e9c6-47ae-848c-af2b95ec70a6
 - Especificaciones: `docs/specs/` (leer la spec antes de tocar una funcionalidad).
@@ -47,7 +51,8 @@ src/
   lib/data/            ÚNICA puerta a los datos (catalog.ts). fixtures.ts = datos de maqueta
                        database.types.ts = tipos generados de Supabase (no editar a mano)
   lib/routes.ts        Constructores de URL: nunca armar rutas a mano
-supabase/migrations/   Migraciones SQL, con el mismo nombre y versión que en Supabase
+supabase/migrations/   Migraciones SQL aplicadas, con el mismo nombre y versión que en Supabase
+supabase/pending/      Migraciones escritas que aún no se aplicaron (al aplicarlas pasan a migrations/)
 supabase/tests/        Pruebas SQL de RLS y triggers (se deshacen solas, no dejan datos)
 docs/specs/            Especificaciones funcionales y técnicas
 ```
