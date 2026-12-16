@@ -112,6 +112,7 @@ docs/specs/            Especificaciones funcionales y técnicas
 - Toda escritura (Server Actions / Route Handlers) valida la entrada en el servidor y comprueba la sesión y el rol; nunca confiar en la validación del cliente.
 - Los borradores y el Estudio son privados: solo el rol autor puede leerlos o escribirlos (ver spec 0003).
 - Cambios de esquema solo mediante migraciones versionadas; nunca editar la base de producción a mano.
+- El MCP de Supabase pide confirmación para SQL destructivo (`drop`, `delete`, `update`, `truncate`) y, si la sesión no puede mostrarla, lo rechaza. En migraciones preferir alternativas no destructivas (`alter policy` en vez de `drop` + `create`); lo que de verdad necesite `drop`, `update` o `delete` (incluidas las pruebas de `supabase/tests/`) se ejecuta en el SQL Editor de Supabase o en una sesión interactiva.
 
 **Veracidad y eficiencia de cada consulta** (obligatorio antes de dar por buena una consulta):
 

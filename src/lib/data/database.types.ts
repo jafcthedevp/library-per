@@ -27,6 +27,7 @@ export type Database = {
           created_at: string
           hook: string | null
           id: string
+          owner_id: string | null
           position: number
           shelf: Database["public"]["Enums"]["shelf"]
           slug: string
@@ -47,6 +48,7 @@ export type Database = {
           created_at?: string
           hook?: string | null
           id?: string
+          owner_id?: string | null
           position: number
           shelf: Database["public"]["Enums"]["shelf"]
           slug: string
@@ -66,6 +68,7 @@ export type Database = {
           created_at?: string
           hook?: string | null
           id?: string
+          owner_id?: string | null
           position?: number
           shelf?: Database["public"]["Enums"]["shelf"]
           slug?: string
@@ -76,7 +79,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "books_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chapters: {
         Row: {

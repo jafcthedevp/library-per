@@ -149,15 +149,15 @@ lectores no pueden escribir `hidden_at` directamente.
 
 ## Avance
 
-| Paso                                                                      | Estado                                                                                      |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad                                                |
-| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado sin datos       |
-| Tipos generados (`database.types.ts`) y prueba de contrato con el dominio | Hecho (`database-contract.test.ts`)                                                         |
-| Pruebas SQL de reglas (`supabase/tests/0002_reglas.sql`)                  | Escritas, **sin ejecutar todavía**: crean usuarios de prueba y lo deshacen todo al terminar |
-| Libros con dueño (`supabase/pending/libros_con_dueno.sql`)                | Escrita, **sin aplicar**: se rechazó el permiso para aplicarla                              |
-| Datos iniciales (libros propios y clásicos)                               | Pendiente                                                                                   |
-| `catalog.ts` lee de Supabase                                              | Pendiente (necesita datos y el cliente de 0003)                                             |
+| Paso                                                                      | Estado                                                                                                                                                                          |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad                                                                                                                                    |
+| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado sin datos                                                                                           |
+| Tipos generados (`database.types.ts`) y prueba de contrato con el dominio | Hecho (`database-contract.test.ts`)                                                                                                                                             |
+| Pruebas SQL de reglas (`supabase/tests/0002_reglas.sql`)                  | Escritas, **sin ejecutar**: el MCP de Supabase pide confirmación para SQL con `update`/`delete` y esta sesión no puede mostrarla. Ejecutar en el SQL Editor (se deshacen solas) |
+| Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                                             |
+| Datos iniciales (libros propios y clásicos)                               | Pendiente                                                                                                                                                                       |
+| `catalog.ts` lee de Supabase                                              | Pendiente (necesita datos y el cliente de 0003)                                                                                                                                 |
 
 Notas de implementación:
 

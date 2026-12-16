@@ -10,22 +10,16 @@ alter table public.books
 create index books_owner_idx on public.books (owner_id);
 
 -- Solo quien tiene el rol `author` crea libros (fase 1). Los propios, siempre a su nombre;
--- y solo su dueño los edita o borra.
-drop policy "libros: el autor crea" on public.books;
-drop policy "libros: el autor edita" on public.books;
-drop policy "libros: el autor borra" on public.books;
-
-create policy "libros: el autor crea los suyos o clásicos"
-  on public.books for insert
-  to authenticated
+-- y solo su dueño los edita o borra. Los clásicos los gestiona el autor.
+alter policy "libros: el autor crea"
+  on public.books
   with check (
     (select private.is_author())
     and (owner_id = (select auth.uid()) or shelf = 'classics')
   );
 
-create policy "libros: el dueño edita los suyos; el autor, los clásicos"
-  on public.books for update
-  to authenticated
+alter policy "libros: el autor edita"
+  on public.books
   using (
     (select private.is_author())
     and (owner_id = (select auth.uid()) or shelf = 'classics')
@@ -35,9 +29,8 @@ create policy "libros: el dueño edita los suyos; el autor, los clásicos"
     and (owner_id = (select auth.uid()) or shelf = 'classics')
   );
 
-create policy "libros: el dueño borra los suyos; el autor, los clásicos"
-  on public.books for delete
-  to authenticated
+alter policy "libros: el autor borra"
+  on public.books
   using (
     (select private.is_author())
     and (owner_id = (select auth.uid()) or shelf = 'classics')
