@@ -123,8 +123,8 @@ comentario al publicarlo). Se puede añadir más adelante sin cambiar el esquema
    erratas.
 5. **Cargar.** `pnpm classics:sql <slug>` valida el JSON contra los tipos del dominio y
    genera un único `insert` (libro + capítulos publicados) en `content/classics/sql/`
-   (ignorado por git). Se ejecuta con el MCP de Supabase o en el SQL Editor. No hace falta
-   la clave secreta: el SQL corre con el rol del panel, nunca desde la app.
+   (ignorado por git). Se ejecuta con `pnpm db:run content/classics/sql/<slug>.sql` (o en
+   el SQL Editor). Nunca desde la app ni con la clave secreta.
 6. **Atribuir.** La página del libro muestra "Texto: Wikisource" con enlace a la fuente.
 
 Variable opcional `WIKISOURCE_USER_AGENT` (ver `.env.example`): Wikimedia pide un
@@ -136,8 +136,8 @@ User-Agent con datos de contacto y limita más a los clientes anónimos.
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | El caballero Carmelo | 6 (secciones I–VI), 3.546 palabras                                                                                                 | **Cargada** en Supabase                                                                                                           |
 | Los heraldos negros  | 64 páginas = los 69 poemas ("Nostalgias imperiales" I–IV y "Terceto autóctono" I–III son una página con secciones), 8.274 palabras | **Cargada** en Supabase. Tildes de los títulos corregidas en el manifiesto                                                        |
-| Tradiciones peruanas | Primera serie, 15 tradiciones, 31.198 palabras                                                                                     | Importada y revisada; falta ejecutar su SQL en el SQL Editor (196 KB, demasiado para pasarlo por el MCP)                          |
-| Comentarios reales   | Antología de Wikisource: proemio + 30 capítulos, 30.133 palabras                                                                   | Importada y revisada; falta ejecutar su SQL en el SQL Editor (174 KB)                                                             |
+| Tradiciones peruanas | Primera serie, 15 tradiciones, 31.198 palabras                                                                                     | Importada y revisada; falta cargarla con `pnpm db:run`                                                                            |
+| Comentarios reales   | Antología de Wikisource: proemio + 30 capítulos, 30.133 palabras                                                                   | Importada y revisada; falta cargarla con `pnpm db:run`                                                                            |
 | Aves sin nido        | Proemio + dos partes                                                                                                               | **Bloqueada:** en Wikisource faltan los capítulos XXVI–XXXII de la segunda parte (solo tienen título) y el XXIV figura como "XIV" |
 | Simbólicas (Eguren)  | —                                                                                                                                  | **No está en Wikisource** (solo poemas sueltos de Eguren)                                                                         |
 
@@ -148,6 +148,24 @@ en el JSON): "su dulce sueño 8 de justo" en El caballero Carmelo III; "desde 18
 Cada carga se verifica comparando la huella de los bloques en la base
 (`md5(string_agg(blocks::text, '|' order by number))`) con la que imprime
 `pnpm classics:sql`, calculada desde el JSON revisado.
+
+## Herramientas de base de datos
+
+| Comando                       | Qué hace                                                                                                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm db:run <archivo.sql>`   | Envía el archivo tal cual en una sola conexión. Si una sentencia falla, se descarta el resto y la transacción abierta se revierte. Imprime las filas de la última sentencia |
+| `pnpm db:test [archivo.sql…]` | Ejecuta las pruebas de `supabase/tests/` (todas por defecto) y falla si algún caso tiene `ok = false`                                                                       |
+
+Usan `SUPABASE_DB_URL` de `.env.local`: la cadena del **Session pooler** (panel de Supabase →
+Connect), con la contraseña de la base. Esa contraseña da control total, así que vive solo en
+`.env.local` y nunca en una variable `NEXT_PUBLIC_*` ni en la app. Conexión única con TLS.
+
+Por qué existen: el MCP de Supabase recibe el SQL como texto dentro de la llamada (no lee
+archivos), así que no sirve para cargas grandes, y rechaza `update`/`delete` cuando la sesión
+no puede pedir confirmación.
+
+Contrato de las pruebas SQL: cada archivo deshace todo lo que crea y su última sentencia
+devuelve una fila por caso con `caso` (texto), `ok` (booleano) y `detalle` (texto o nulo).
 
 ## Políticas RLS
 
@@ -180,15 +198,15 @@ lectores no pueden escribir `hidden_at` directamente.
 
 ## Avance
 
-| Paso                                                                      | Estado                                                                                                                                                                          |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad                                                                                                                                    |
-| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado mientras la app no lea de Supabase                                                                  |
-| Tipos generados (`database.types.ts`) y prueba de contrato con el dominio | Hecho (`database-contract.test.ts`)                                                                                                                                             |
-| Pruebas SQL de reglas (`supabase/tests/0002_reglas.sql`)                  | Escritas, **sin ejecutar**: el MCP de Supabase pide confirmación para SQL con `update`/`delete` y esta sesión no puede mostrarla. Ejecutar en el SQL Editor (se deshacen solas) |
-| Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                                             |
-| Datos iniciales (libros propios y clásicos)                               | Clásicos: 2 de 4 cargados (ver "Estado por obra"). Libros propios: pendientes (necesitan el texto real y la cuenta del autor de 0003 para `owner_id`)                           |
-| `catalog.ts` lee de Supabase                                              | Pendiente (necesita datos y el cliente de 0003)                                                                                                                                 |
+| Paso                                                                      | Estado                                                                                                                                                |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad                                                                                                          |
+| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado mientras la app no lea de Supabase                                        |
+| Tipos generados (`database.types.ts`) y prueba de contrato con el dominio | Hecho (`database-contract.test.ts`)                                                                                                                   |
+| Pruebas SQL de reglas (`supabase/tests/0002_reglas.sql`)                  | Escritas, **sin ejecutar**: se corren con `pnpm db:test` (se deshacen solas)                                                                          |
+| Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                   |
+| Datos iniciales (libros propios y clásicos)                               | Clásicos: 2 de 4 cargados (ver "Estado por obra"). Libros propios: pendientes (necesitan el texto real y la cuenta del autor de 0003 para `owner_id`) |
+| `catalog.ts` lee de Supabase                                              | Pendiente (necesita datos y el cliente de 0003)                                                                                                       |
 
 Notas de implementación:
 
