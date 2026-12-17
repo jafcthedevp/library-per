@@ -103,20 +103,51 @@ comentario al publicarlo). Se puede añadir más adelante sin cambiar el esquema
 ## Carga de los clásicos (Wikisource)
 
 1. **Dominio público verificado.** En Perú los derechos duran la vida del autor + 70 años
-   (D. Leg. 822). Los seis clásicos de la maqueta cumplen: Garcilaso († 1616), Matto de
-   Turner († 1909), Palma († 1919), Valdelomar († 1919), Vallejo († 1938) y Eguren († 1942).
+   (D. Leg. 822). Los clásicos de la maqueta cumplen: Garcilaso († 1616), Matto de Turner
+   († 1909), Palma († 1919), Valdelomar († 1919), Vallejo († 1938) y Eguren († 1942).
    Cualquier clásico nuevo se comprueba antes de importarlo.
-2. **Importar.** `pnpm import:classic <página de es.wikisource.org>` usa la API de
-   MediaWiki y convierte el texto en capítulos y bloques (`ChapterBlock`). Guarda la URL y
-   la revisión exacta (`source_revision`), para saber de qué versión viene el texto.
-3. **Revisar.** El resultado se guarda en `content/classics/<slug>.json`, versionado en
-   git. Tú revisas el texto (cortes de capítulo, notas al pie, erratas) antes de cargarlo.
-4. **Cargar.** `pnpm load:classics` valida los JSON contra los tipos del dominio y hace un
-   _upsert_ por `slug`. Corre solo en local, con la clave secreta en `.env.local`.
-5. **Atribuir.** La página del libro muestra "Texto: Wikisource" con enlace a la fuente.
+2. **Describir la obra.** `content/classics/<slug>.manifest.json`: datos del libro, página
+   de Wikisource y cómo se divide en capítulos (`index-links`: un capítulo por enlace del
+   índice; `split`: se corta una página por sus títulos o líneas en negrita).
+3. **Importar.** `pnpm classics:import <slug>` usa la API de MediaWiki (peticiones en serie,
+   pausa de 1,5 s, `maxlag` y reintentos que respetan `Retry-After`), convierte el HTML en
+   bloques (`paragraph` para prosa, `verse` para poemas —en `.poem` o en texto
+   preformateado—, `heading` para las secciones de un capítulo, como el "II" de una
+   tradición) y guarda la URL y la revisión exacta de cada página. Ningún título se
+   descarta en silencio: el que repite el del capítulo se omite y el resto pasa a ser
+   sección. Falla si un capítulo queda vacío, si un enlace apunta a una página que no
+   existe o si una exclusión o corrección de título del manifiesto ya no coincide con
+   nada, en lugar de cargar una obra incompleta.
+4. **Revisar.** El resultado se guarda en `content/classics/<slug>.json`, versionado en git:
+   cortes de capítulo, títulos (los nombres propios en títulos que venían en mayúsculas),
+   erratas.
+5. **Cargar.** `pnpm classics:sql <slug>` valida el JSON contra los tipos del dominio y
+   genera un único `insert` (libro + capítulos publicados) en `content/classics/sql/`
+   (ignorado por git). Se ejecuta con el MCP de Supabase o en el SQL Editor. No hace falta
+   la clave secreta: el SQL corre con el rol del panel, nunca desde la app.
+6. **Atribuir.** La página del libro muestra "Texto: Wikisource" con enlace a la fuente.
 
-Cómo se divide cada obra en capítulos (una tradición, un cuento o un poema por capítulo)
-se decide al importarla y se anota en su JSON.
+Variable opcional `WIKISOURCE_USER_AGENT` (ver `.env.example`): Wikimedia pide un
+User-Agent con datos de contacto y limita más a los clientes anónimos.
+
+### Estado por obra
+
+| Obra                 | Capítulos                                                                                                                          | Estado                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| El caballero Carmelo | 6 (secciones I–VI), 3.546 palabras                                                                                                 | **Cargada** en Supabase                                                                                                           |
+| Los heraldos negros  | 64 páginas = los 69 poemas ("Nostalgias imperiales" I–IV y "Terceto autóctono" I–III son una página con secciones), 8.274 palabras | **Cargada** en Supabase. Tildes de los títulos corregidas en el manifiesto                                                        |
+| Tradiciones peruanas | Primera serie, 15 tradiciones, 31.198 palabras                                                                                     | Importada y revisada; falta ejecutar su SQL en el SQL Editor (196 KB, demasiado para pasarlo por el MCP)                          |
+| Comentarios reales   | Antología de Wikisource: proemio + 30 capítulos, 30.133 palabras                                                                   | Importada y revisada; falta ejecutar su SQL en el SQL Editor (174 KB)                                                             |
+| Aves sin nido        | Proemio + dos partes                                                                                                               | **Bloqueada:** en Wikisource faltan los capítulos XXVI–XXXII de la segunda parte (solo tienen título) y el XXIV figura como "XIV" |
+| Simbólicas (Eguren)  | —                                                                                                                                  | **No está en Wikisource** (solo poemas sueltos de Eguren)                                                                         |
+
+Erratas de la fuente que se conservan (se corrigen en Wikisource y se reimporta, no a mano
+en el JSON): "su dulce sueño 8 de justo" en El caballero Carmelo III; "desde 18 40" en
+"Predestinación" (Tradiciones); "Estás evufermo" en el poema "¿…?" de Los heraldos negros.
+
+Cada carga se verifica comparando la huella de los bloques en la base
+(`md5(string_agg(blocks::text, '|' order by number))`) con la que imprime
+`pnpm classics:sql`, calculada desde el JSON revisado.
 
 ## Políticas RLS
 
@@ -152,11 +183,11 @@ lectores no pueden escribir `hidden_at` directamente.
 | Paso                                                                      | Estado                                                                                                                                                                          |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad                                                                                                                                    |
-| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado sin datos                                                                                           |
+| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado mientras la app no lea de Supabase                                                                  |
 | Tipos generados (`database.types.ts`) y prueba de contrato con el dominio | Hecho (`database-contract.test.ts`)                                                                                                                                             |
 | Pruebas SQL de reglas (`supabase/tests/0002_reglas.sql`)                  | Escritas, **sin ejecutar**: el MCP de Supabase pide confirmación para SQL con `update`/`delete` y esta sesión no puede mostrarla. Ejecutar en el SQL Editor (se deshacen solas) |
 | Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                                             |
-| Datos iniciales (libros propios y clásicos)                               | Pendiente                                                                                                                                                                       |
+| Datos iniciales (libros propios y clásicos)                               | Clásicos: 2 de 4 cargados (ver "Estado por obra"). Libros propios: pendientes (necesitan el texto real y la cuenta del autor de 0003 para `owner_id`)                           |
 | `catalog.ts` lee de Supabase                                              | Pendiente (necesita datos y el cliente de 0003)                                                                                                                                 |
 
 Notas de implementación:

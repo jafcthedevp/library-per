@@ -1,0 +1,27 @@
+{
+  "slug": "tradiciones-peruanas",
+  "title": "Tradiciones peruanas",
+  "category": "Narrativa",
+  "coverColor": "#7A4A22",
+  "synopsis": "Relatos breves que mezclan historia, leyenda y humor criollo sobre el Perú virreinal y republicano. Esta edición reúne la primera serie de las tradiciones de Ricardo Palma.",
+  "position": 1,
+  "author": {
+    "name": "Ricardo Palma",
+    "bornYear": 1833,
+    "diedYear": 1919
+  },
+  "sourcePage": "Tradiciones peruanas - Primera serie",
+  "unwrapLines": false,
+  "chapters": {
+    "strategy": "index-links",
+    "exclude": [
+      "Tradiciones peruanas - Primera serie/Advertencia de los editores",
+      "Tradiciones peruanas - Primera serie/Juicios literarios"
+    ],
+    "titleFrom": "label"
+  },
+  "titleOverrides": {
+    "El Cristo de la agonia": "El Cristo de la agonía",
+    "¡Pues bonita soy yo la Castellanos!": "¡Pues bonita soy yo, la Castellanos!"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "los-heraldos-negros",
+  "title": "Los heraldos negros",
+  "category": "Poesía",
+  "coverColor": "#3D4A5C",
+  "synopsis": "Primer poemario de César Vallejo (1918): el dolor, la fe, el amor y la tierra andina, desde los versos que lo abren: «Hay golpes en la vida, tan fuertes… ¡Yo no sé!».",
+  "position": 2,
+  "author": { "name": "César Vallejo", "bornYear": 1892, "diedYear": 1938 },
+  "sourcePage": "Los heraldos negros (1918)",
+  "unwrapLines": false,
+  "chapters": {
+    "strategy": "index-links",
+    "exclude": [],
+    "titleFrom": "label"
+  },
+  "titleOverrides": {
+    "Deshojacion sagrada": "Deshojación sagrada",
+    "Comunion": "Comunión",
+    "Nervazon de angustia": "Nervazón de angustia",
+    "Bajo los alamos": "Bajo los álamos",
+    "Romeria": "Romería",
+    "Hojas de ebano": "Hojas de ébano",
+    "Oracion del camino": "Oración del camino",
+    "Lineas": "Líneas",
+    "La de mil": "La de a mil"
+  }
+}

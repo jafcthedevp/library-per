@@ -1,0 +1,37 @@
+{
+  "slug": "aves-sin-nido",
+  "title": "Aves sin nido",
+  "category": "Narrativa",
+  "coverColor": "#3F5E3A",
+  "synopsis": "Novela de Clorinda Matto de Turner (1889) que denuncia los abusos contra los indígenas en Killac, un pueblo andino, a través de las familias Yupanqui y Marín.",
+  "position": 4,
+  "author": {
+    "name": "Clorinda Matto de Turner",
+    "bornYear": 1852,
+    "diedYear": 1909
+  },
+  "sourcePage": "Aves sin nido (Matto de Turner)",
+  "unwrapLines": false,
+  "chapters": {
+    "strategy": "split",
+    "marker": "heading",
+    "pattern": "^Capítulo [IVXLC]+$",
+    "pages": [
+      {
+        "page": "Aves sin nido (Matto de Turner)/Proemio",
+        "leadTitle": "Proemio",
+        "titlePrefix": ""
+      },
+      {
+        "page": "Aves sin nido (Matto de Turner)/Primera Parte",
+        "leadTitle": null,
+        "titlePrefix": "Primera parte · "
+      },
+      {
+        "page": "Aves sin nido (Matto de Turner)/Segunda Parte",
+        "leadTitle": null,
+        "titlePrefix": "Segunda parte · "
+      }
+    ]
+  }
+}

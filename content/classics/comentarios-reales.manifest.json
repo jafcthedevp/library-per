@@ -1,0 +1,36 @@
+{
+  "slug": "comentarios-reales",
+  "title": "Comentarios reales",
+  "category": "Crónica",
+  "coverColor": "#5C3A28",
+  "synopsis": "Selección de la primera parte (1609) de la obra del Inca Garcilaso de la Vega sobre el origen, la historia y las costumbres de los incas: el proemio y treinta capítulos.",
+  "position": 5,
+  "author": {
+    "name": "Inca Garcilaso de la Vega",
+    "bornYear": 1539,
+    "diedYear": 1616
+  },
+  "sourcePage": "Comentarios reales (Primera parte)",
+  "unwrapLines": false,
+  "chapters": {
+    "strategy": "index-links",
+    "exclude": ["Comentarios reales de los incas"],
+    "titleFrom": "heading"
+  },
+  "titleOverrides": {
+    "Proemio. Proemio al lector": "Proemio al lector",
+    "Advertencias acerca de la lengua general de los indios del perú": "Advertencias acerca de la lengua general de los indios del Perú",
+    "II. La descripción del perú": "II. La descripción del Perú",
+    "III. El origen de los incas, reyes del perú": "III. El origen de los incas, reyes del Perú",
+    "IV. La fundación del cozco, ciudad imperial": "IV. La fundación del Cozco, ciudad imperial",
+    "VI. Testamento y muerte del inca manco cápac": "VI. Testamento y muerte del Inca Manco Cápac",
+    "VIII. La descripción del templo del sol y sus grandes riquezas": "VIII. La descripción del templo del Sol y sus grandes riquezas",
+    "IX. Del claustro del templo, y la de los aposentos de la luna y estrellas, trueno y relámpago, y arco del cielo": "IX. Del claustro del templo, y la de los aposentos de la Luna y estrellas, trueno y relámpago, y arco del cielo",
+    "X. Del famoso templo de titicaca, y de sus fábulas y alegorías": "X. Del famoso templo de Titicaca, y de sus fábulas y alegorías",
+    "XI. La casa de las vírgenes dedicadas al sol": "XI. La casa de las vírgenes dedicadas al Sol",
+    "XIII. Nuevas provincias que el inca sujeta, y una acequia para regar los pastos": "XIII. Nuevas provincias que el Inca sujeta, y una acequia para regar los pastos",
+    "XX. La descripción de la imperial ciudad del cozco": "XX. La descripción de la imperial ciudad del Cozco",
+    "XXI. La fortaleza del cozco. El grandor de sus piedras": "XXI. La fortaleza del Cozco. El grandor de sus piedras",
+    "XXX. De la vid, y el primero que metió uvas en el cozco": "XXX. De la vid, y el primero que metió uvas en el Cozco"
+  }
+}

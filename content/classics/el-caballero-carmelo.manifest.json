@@ -1,0 +1,27 @@
+{
+  "slug": "el-caballero-carmelo",
+  "title": "El caballero Carmelo",
+  "category": "Narrativa",
+  "coverColor": "#8A6A1F",
+  "synopsis": "Cuento de Abraham Valdelomar: la llegada a una casa de Pisco de un gallo de pelea, el Carmelo, y su último combate, recordados por los niños de la familia.",
+  "position": 3,
+  "author": {
+    "name": "Abraham Valdelomar",
+    "bornYear": 1888,
+    "diedYear": 1919
+  },
+  "sourcePage": "El caballero Carmelo (1918)",
+  "unwrapLines": true,
+  "chapters": {
+    "strategy": "split",
+    "marker": "bold",
+    "pattern": "^[IVXLC]+$",
+    "pages": [
+      {
+        "page": "El caballero Carmelo (1918)",
+        "leadTitle": null,
+        "titlePrefix": "Capítulo "
+      }
+    ]
+  }
+}
