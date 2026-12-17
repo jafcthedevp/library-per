@@ -136,8 +136,8 @@ User-Agent con datos de contacto y limita más a los clientes anónimos.
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | El caballero Carmelo | 6 (secciones I–VI), 3.546 palabras                                                                                                 | **Cargada** en Supabase                                                                                                           |
 | Los heraldos negros  | 64 páginas = los 69 poemas ("Nostalgias imperiales" I–IV y "Terceto autóctono" I–III son una página con secciones), 8.274 palabras | **Cargada** en Supabase. Tildes de los títulos corregidas en el manifiesto                                                        |
-| Tradiciones peruanas | Primera serie, 15 tradiciones, 31.198 palabras                                                                                     | Importada y revisada; falta cargarla con `pnpm db:run`                                                                            |
-| Comentarios reales   | Antología de Wikisource: proemio + 30 capítulos, 30.133 palabras                                                                   | Importada y revisada; falta cargarla con `pnpm db:run`                                                                            |
+| Tradiciones peruanas | Primera serie, 15 tradiciones, 31.198 palabras                                                                                     | **Cargada** en Supabase                                                                                                           |
+| Comentarios reales   | Antología de Wikisource: proemio + 30 capítulos, 30.133 palabras                                                                   | **Cargada** en Supabase                                                                                                           |
 | Aves sin nido        | Proemio + dos partes                                                                                                               | **Bloqueada:** en Wikisource faltan los capítulos XXVI–XXXII de la segunda parte (solo tienen título) y el XXIV figura como "XIV" |
 | Simbólicas (Eguren)  | —                                                                                                                                  | **No está en Wikisource** (solo poemas sueltos de Eguren)                                                                         |
 
@@ -198,15 +198,15 @@ lectores no pueden escribir `hidden_at` directamente.
 
 ## Avance
 
-| Paso                                                                      | Estado                                                                                                                                                |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad                                                                                                          |
-| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado mientras la app no lea de Supabase                                        |
-| Tipos generados (`database.types.ts`) y prueba de contrato con el dominio | Hecho (`database-contract.test.ts`)                                                                                                                   |
-| Pruebas SQL de reglas (`supabase/tests/0002_reglas.sql`)                  | Hecho: 46 de 46 casos pasan con `pnpm db:test` (incluye las reglas de dueño de los libros propios; se deshacen solas)                                 |
-| Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                   |
-| Datos iniciales (libros propios y clásicos)                               | Clásicos: 2 de 4 cargados (ver "Estado por obra"). Libros propios: pendientes (necesitan el texto real y la cuenta del autor de 0003 para `owner_id`) |
-| `catalog.ts` lee de Supabase                                              | Pendiente (necesita datos y el cliente de 0003)                                                                                                       |
+| Paso                                                                      | Estado                                                                                                                                                            |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad                                                                                                                      |
+| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado mientras la app no lea de Supabase                                                    |
+| Tipos generados (`database.types.ts`) y prueba de contrato con el dominio | Hecho (`database-contract.test.ts`)                                                                                                                               |
+| Pruebas SQL de reglas (`supabase/tests/0002_reglas.sql`)                  | Hecho: 46 de 46 casos pasan con `pnpm db:test` (incluye las reglas de dueño de los libros propios; se deshacen solas)                                             |
+| Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                               |
+| Datos iniciales (libros propios y clásicos)                               | Clásicos: 4 de 4 importables cargados (ver "Estado por obra"). Libros propios: pendientes (necesitan el texto real y la cuenta del autor de 0003 para `owner_id`) |
+| `catalog.ts` lee de Supabase                                              | Pendiente (necesita datos y el cliente de 0003)                                                                                                                   |
 
 Notas de implementación:
 
