@@ -43,3 +43,6 @@ next-env.d.ts
 
 # configuración local de Claude Code
 .claude/settings.local.json
+
+# SQL de carga de clásicos (se regenera desde content/classics/*.json)
+/content/classics/sql/

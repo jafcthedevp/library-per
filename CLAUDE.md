@@ -50,7 +50,10 @@ src/
   lib/domain/          Tipos del dominio (types.ts) y reglas de negocio puras
   lib/data/            ÚNICA puerta a los datos (catalog.ts). fixtures.ts = datos de maqueta
                        database.types.ts = tipos generados de Supabase (no editar a mano)
+  lib/classics/        Importación de clásicos desde Wikisource (lógica pura, con pruebas)
   lib/routes.ts        Constructores de URL: nunca armar rutas a mano
+scripts/classics/      Comandos `pnpm classics:import` y `pnpm classics:sql` (ver spec 0002)
+content/classics/      Manifiestos y textos importados de los clásicos (se revisan en git)
 supabase/migrations/   Migraciones SQL aplicadas, con el mismo nombre y versión que en Supabase
 supabase/pending/      Migraciones escritas que aún no se aplicaron (al aplicarlas pasan a migrations/)
 supabase/tests/        Pruebas SQL de RLS y triggers (se deshacen solas, no dejan datos)

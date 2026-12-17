@@ -13,7 +13,9 @@
     "test:run": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm typecheck && pnpm lint && pnpm test:run && pnpm format:check"
+    "check": "pnpm typecheck && pnpm lint && pnpm test:run && pnpm format:check",
+    "classics:import": "tsx scripts/classics/import.ts",
+    "classics:sql": "tsx scripts/classics/sql.ts"
   },
   "dependencies": {
     "next": "16.5.2",
@@ -33,9 +35,11 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
     "jsdom": "^31.3.0",
+    "node-html-parser": "^9.0.22",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }
