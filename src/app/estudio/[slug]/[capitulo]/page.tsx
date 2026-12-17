@@ -5,6 +5,8 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { getShelfBooks, getStudioChapter } from "@/lib/data/catalog";
 import {
+  blockText,
+  isQuotable,
   countWords,
   estimateReadingMinutes,
   formatOrdinal,
@@ -62,9 +64,7 @@ export default async function StudioPage({
 
   const { book, chapter, ownBooks } = context;
   const words = countWords(chapter.blocks);
-  const quoteCandidates = chapter.blocks.filter(
-    (block) => block.text.length > 0,
-  );
+  const quoteCandidates = chapter.blocks.filter(isQuotable);
 
   return (
     <div className="min-h-screen bg-paper-studio font-sans text-ink">
@@ -222,9 +222,17 @@ export default async function StudioPage({
               ))}
             </div>
             <div className="flex flex-col gap-5 font-serif text-[19px] leading-[1.7]">
-              {chapter.blocks.map((block, index) => (
-                <p key={index}>{block.text}</p>
-              ))}
+              {chapter.blocks.map((block, index) =>
+                block.kind === "heading" ? (
+                  <h2 key={index} className="text-center font-semibold">
+                    {block.text}
+                  </h2>
+                ) : (
+                  <p key={index} className="whitespace-pre-line">
+                    {blockText(block)}
+                  </p>
+                ),
+              )}
             </div>
           </div>
           <p className="border-t border-sand-subtle px-6 py-3 text-[13px] text-ink-muted">
@@ -304,7 +312,7 @@ export default async function StudioPage({
                       className="mt-0.5 size-5 flex-none accent-crimson"
                     />
                     <span className="font-serif text-[15px] leading-[1.4]">
-                      “{block.text}”
+                      “{blockText(block)}”
                     </span>
                   </label>
                 </li>

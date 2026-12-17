@@ -27,6 +27,10 @@ export type ChapterStatus = "publicado" | "borrador";
 /** Un bloque del texto de un capítulo. */
 export type ChapterBlock =
   | { kind: "paragraph"; text: string }
+  /** Título de una sección dentro del capítulo (p. ej. "II" en una tradición de Palma). */
+  | { kind: "heading"; text: string }
+  /** Estrofa de un poema: cada verso conserva su línea. */
+  | { kind: "verse"; lines: readonly string[] }
   /** Fragmento que también se publicó como Quote; el lector puede llegar aquí desde el feed. */
   | { kind: "quote"; quoteId: string; text: string };
 

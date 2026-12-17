@@ -18,9 +18,26 @@ export function publishedChapters(book: Book): Chapter[] {
     .toSorted((a, b) => a.number - b.number);
 }
 
+/** Texto plano de un bloque; los versos se unen con saltos de línea. */
+export function blockText(block: ChapterBlock): string {
+  switch (block.kind) {
+    case "paragraph":
+    case "heading":
+    case "quote":
+      return block.text;
+    case "verse":
+      return block.lines.join("\n");
+  }
+}
+
+/** Un bloque puede volverse Quote si es texto de la obra (no un título de sección) y no está vacío. */
+export function isQuotable(block: ChapterBlock): boolean {
+  return block.kind !== "heading" && blockText(block).trim().length > 0;
+}
+
 export function countWords(blocks: readonly ChapterBlock[]): number {
   return blocks.reduce((total, block) => {
-    const words = block.text.trim().split(/\s+/u).filter(Boolean);
+    const words = blockText(block).trim().split(/\s+/u).filter(Boolean);
     return total + words.length;
   }, 0);
 }

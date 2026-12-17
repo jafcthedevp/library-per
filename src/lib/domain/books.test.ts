@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  blockText,
   countWords,
   estimateReadingMinutes,
   formatDate,
   formatOrdinal,
   formatShortDate,
+  isQuotable,
   pluralize,
   publishedChapters,
   readingProgressPercent,
@@ -52,18 +54,51 @@ describe("publishedChapters", () => {
   });
 });
 
+describe("blockText", () => {
+  it("devuelve el texto de párrafos, secciones y Quotes", () => {
+    expect(blockText({ kind: "paragraph", text: "Hola" })).toBe("Hola");
+    expect(blockText({ kind: "heading", text: "II" })).toBe("II");
+    expect(blockText({ kind: "quote", quoteId: "q", text: "Frase" })).toBe(
+      "Frase",
+    );
+  });
+
+  it("une los versos con saltos de línea", () => {
+    expect(blockText({ kind: "verse", lines: ["uno", "dos"] })).toBe(
+      "uno\ndos",
+    );
+  });
+});
+
 describe("countWords", () => {
   it("cuenta palabras de todos los bloques ignorando espacios extra", () => {
     expect(
       countWords([
         { kind: "paragraph", text: "  una  dos\ntres " },
         { kind: "quote", quoteId: "q", text: "cuatro" },
+        { kind: "verse", lines: ["cinco seis", "siete"] },
+        { kind: "heading", text: "ocho" },
       ]),
-    ).toBe(4);
+    ).toBe(8);
   });
 
   it("devuelve 0 para bloques vacíos", () => {
     expect(countWords([{ kind: "paragraph", text: "   " }])).toBe(0);
+  });
+});
+
+describe("isQuotable", () => {
+  it("acepta párrafos, versos y Quotes con texto", () => {
+    expect(isQuotable({ kind: "paragraph", text: "Hola" })).toBe(true);
+    expect(isQuotable({ kind: "verse", lines: ["uno"] })).toBe(true);
+    expect(isQuotable({ kind: "quote", quoteId: "q", text: "Frase" })).toBe(
+      true,
+    );
+  });
+
+  it("descarta los títulos de sección y los bloques vacíos", () => {
+    expect(isQuotable({ kind: "heading", text: "II" })).toBe(false);
+    expect(isQuotable({ kind: "paragraph", text: "  " })).toBe(false);
   });
 });
 
