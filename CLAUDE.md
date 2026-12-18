@@ -85,7 +85,7 @@ docs/specs/            Especificaciones funcionales y técnicas
 ### 2. Nada de trucos para que algo "pase"
 
 - **Nunca** condicionar ni hardcodear una función o feature para que pase una prueba: nada de `if (process.env.NODE_ENV === "test")`, valores mágicos que casualmente coinciden con la aserción, ni ramas especiales para un caso de prueba.
-- No usar `.skip`, `.only` (Vitest falla con `.only`: `allowOnly: false`), ni borrar o debilitar una prueba que falla. No cambiar lo esperado para que coincida con un resultado incorrecto.
+- No usar `.skip` ni `.only` (los rechaza ESLint con `vitest/no-disabled-tests` y `vitest/no-focused-tests`; Vitest además falla con `.only`). Una prueba pendiente se declara con `it.todo`. Tampoco borrar o debilitar una prueba que falla. No cambiar lo esperado para que coincida con un resultado incorrecto.
 - No usar `@ts-ignore`, `@ts-expect-error` ni `eslint-disable` para callar un error (ESLint ignora los comentarios de configuración, `noInlineConfig`, y `pnpm lint` falla con cualquier advertencia). No `try/catch` que se trague el error en silencio.
 - No mockear justo lo que se quiere probar. Los mocks se limitan a los límites del sistema (red, `next/navigation`, reloj).
 - Si algo falla: reproducirlo, encontrar la causa raíz y corregirla. Toda corrección de un bug trae una prueba que lo reproduce.

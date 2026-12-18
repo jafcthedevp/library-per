@@ -1,3 +1,4 @@
+import vitest from "@vitest/eslint-plugin";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
@@ -54,6 +55,15 @@ const eslintConfig = defineConfig([
             "Sin colores hexadecimales en componentes: usa un token de globals.css.",
         },
       ],
+    },
+  },
+  {
+    // Una prueba desactivada sigue en verde y deja de proteger: se corrige o se borra.
+    files: ["**/*.test.{ts,tsx}"],
+    plugins: { vitest },
+    rules: {
+      "vitest/no-disabled-tests": "error",
+      "vitest/no-focused-tests": "error",
     },
   },
   // Override default ignores of eslint-config-next.
