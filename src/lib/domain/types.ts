@@ -34,10 +34,17 @@ export type ChapterBlock =
   /** Fragmento que también se publicó como Quote; el lector puede llegar aquí desde el feed. */
   | { kind: "quote"; quoteId: string; text: string };
 
-export interface Chapter {
+/** Lo que se sabe de un capítulo sin descargar su texto (lista de capítulos de un libro). */
+export interface ChapterSummary {
   number: number;
   title: string;
   status: ChapterStatus;
+  /** Palabras del texto; la base las calcula con la misma regla que `countWords`. */
+  wordCount: number;
+}
+
+/** Un capítulo con su texto: se pide de uno en uno (lector, Citar, Estudio). */
+export interface Chapter extends ChapterSummary {
   blocks: readonly ChapterBlock[];
 }
 
@@ -47,7 +54,7 @@ export interface ClassicAuthor {
   diedYear: number;
 }
 
-interface BookBase {
+interface BookInfoBase {
   id: string;
   slug: string;
   /** Posición en el estante, empieza en 1. */
@@ -57,22 +64,40 @@ interface BookBase {
   coverColor: HexColor;
   status: BookStatus;
   updatedAt: IsoDate;
-  chapters: readonly Chapter[];
 }
 
-export interface OwnBook extends BookBase {
+export interface OwnBookInfo extends BookInfoBase {
   shelf: "mine";
   category: OwnCategory;
   /** Frase gancho que se muestra en la galería. */
   hook: string;
 }
 
-export interface ClassicBook extends BookBase {
+/** Revisión exacta de Wikisource de la que se importó el texto de un clásico. */
+export interface ClassicSource {
+  url: string;
+  revision: number;
+}
+
+export interface ClassicBookInfo extends BookInfoBase {
   shelf: "classics";
   category: ClassicCategory;
   author: ClassicAuthor;
+  source: ClassicSource;
 }
 
+/** Datos de un libro sin sus capítulos (p. ej. el libro de un Quote en el feed). */
+export type BookInfo = OwnBookInfo | ClassicBookInfo;
+
+export interface OwnBook extends OwnBookInfo {
+  chapters: readonly ChapterSummary[];
+}
+
+export interface ClassicBook extends ClassicBookInfo {
+  chapters: readonly ChapterSummary[];
+}
+
+/** Un libro con la lista de sus capítulos, sin el texto. */
 export type Book = OwnBook | ClassicBook;
 
 export const REACTION_KINDS = [

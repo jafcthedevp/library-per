@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   blockText,
+  bookReadingMinutes,
   countWords,
   estimateReadingMinutes,
   formatDate,
@@ -11,10 +12,14 @@ import {
   publishedChapters,
   readingProgressPercent,
 } from "@/lib/domain/books";
-import type { Book, Chapter } from "@/lib/domain/types";
+import type { Book, ChapterSummary } from "@/lib/domain/types";
 
-function chapter(number: number, status: Chapter["status"]): Chapter {
-  return { number, title: `Cap ${number}`, status, blocks: [] };
+function chapter(
+  number: number,
+  status: ChapterSummary["status"],
+  wordCount = 0,
+): ChapterSummary {
+  return { number, title: `Cap ${number}`, status, wordCount };
 }
 
 const book: Book = {
@@ -30,9 +35,9 @@ const book: Book = {
   status: "en-curso",
   updatedAt: "2026-12-10",
   chapters: [
-    chapter(3, "publicado"),
-    chapter(1, "publicado"),
-    chapter(2, "borrador"),
+    chapter(3, "publicado", 1500),
+    chapter(1, "publicado", 900),
+    chapter(2, "borrador", 4000),
   ],
 };
 
@@ -84,6 +89,33 @@ describe("countWords", () => {
 
   it("devuelve 0 para bloques vacíos", () => {
     expect(countWords([{ kind: "paragraph", text: "   " }])).toBe(0);
+  });
+
+  // Los mismos casos están en supabase/tests/0002_conteo_de_palabras.sql para
+  // `private.count_words`: las dos reglas deben dar siempre el mismo número.
+  it("separa también con espacios Unicode (no separable, ideográfico, BOM)", () => {
+    expect(
+      countWords([
+        {
+          kind: "paragraph",
+          text: "uno\u00a0dos\u2003tres\u3000cuatro\ufeffcinco",
+        },
+      ]),
+    ).toBe(5);
+  });
+
+  it("no separa con signos de puntuación ni con el espacio de ancho cero", () => {
+    expect(countWords([{ kind: "paragraph", text: "¡Hola!—dijo él." }])).toBe(
+      2,
+    );
+    expect(countWords([{ kind: "paragraph", text: "uno\u200bdos" }])).toBe(1);
+  });
+});
+
+describe("bookReadingMinutes", () => {
+  it("suma las palabras de los capítulos publicados, sin los borradores", () => {
+    // 900 + 1500 = 2400 palabras → 12 minutos; el borrador (4000) no cuenta.
+    expect(bookReadingMinutes(book)).toBe(12);
   });
 });
 

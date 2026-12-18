@@ -100,6 +100,7 @@ export type Database = {
           status: Database["public"]["Enums"]["chapter_status"]
           title: string
           updated_at: string
+          word_count: number
         }
         ComputedFields: never
         Insert: {
@@ -112,6 +113,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["chapter_status"]
           title: string
           updated_at?: string
+          word_count?: never
         }
         Update: {
           blocks?: NonNullable<Json>
@@ -123,6 +125,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["chapter_status"]
           title?: string
           updated_at?: string
+          word_count?: never
         }
         Relationships: [
           {

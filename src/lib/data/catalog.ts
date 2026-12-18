@@ -1,13 +1,14 @@
 /**
  * Capa de acceso a datos. Es la ÚNICA puerta de la UI hacia los datos.
  *
- * Hoy lee de `fixtures.ts`; cuando se conecte Supabase, solo cambia la
- * implementación de estas funciones y sus firmas se mantienen.
+ * Hoy lee de `fixtures.ts`; con Supabase cambia la implementación de estas
+ * funciones y sus firmas se mantienen (spec 0002, "Lectura desde Supabase").
  */
-import { publishedChapters } from "@/lib/domain/books";
 import type {
   Book,
+  BookInfo,
   Chapter,
+  ChapterSummary,
   Comment,
   CommentTarget,
   OwnBook,
@@ -17,38 +18,76 @@ import type {
   Thread,
 } from "@/lib/domain/types";
 import {
-  books,
   comments,
   emptyReactionCounts,
+  fixtureBooks,
   quotes,
   threads,
+  type FixtureBook,
 } from "@/lib/data/fixtures";
 
 export interface ChapterContext {
   book: Book;
+  /** El capítulo pedido, con su texto. */
   chapter: Chapter;
-  /** Capítulos publicados del libro, en orden. */
-  chapters: readonly Chapter[];
+  /** Capítulos publicados del libro, en orden y sin texto. */
+  chapters: readonly ChapterSummary[];
   /** Posición (desde 1) del capítulo entre los publicados. */
   position: number;
 }
 
 export interface QuoteContext {
   quote: Quote;
-  book: Book;
-  chapter: Chapter;
+  book: BookInfo;
+  chapter: ChapterSummary;
+}
+
+function toChapterSummary(chapter: Chapter): ChapterSummary {
+  return {
+    number: chapter.number,
+    title: chapter.title,
+    status: chapter.status,
+    wordCount: chapter.wordCount,
+  };
+}
+
+function toBook(fixture: FixtureBook): Book {
+  return { ...fixture, chapters: fixture.chapters.map(toChapterSummary) };
+}
+
+function toBookInfo(fixture: FixtureBook): BookInfo {
+  const { chapters: _chapters, ...info } = fixture;
+  return info;
+}
+
+function isOwnFixture(
+  fixture: FixtureBook,
+): fixture is Extract<FixtureBook, { shelf: "mine" }> {
+  return fixture.shelf === "mine";
+}
+
+function findFixture(slug: string): FixtureBook | undefined {
+  return fixtureBooks.find((book) => book.slug === slug);
+}
+
+/** Capítulos publicados, con su texto, ordenados por número. */
+function publishedFixtureChapters(fixture: FixtureBook): Chapter[] {
+  return fixture.chapters
+    .filter((chapter) => chapter.status === "publicado")
+    .toSorted((a, b) => a.number - b.number);
 }
 
 export async function getShelfBooks(shelf: ShelfId): Promise<readonly Book[]> {
-  return books.filter((book) => book.shelf === shelf);
+  return fixtureBooks.filter((book) => book.shelf === shelf).map(toBook);
 }
 
 export async function getAllBooks(): Promise<readonly Book[]> {
-  return books;
+  return fixtureBooks.map(toBook);
 }
 
 export async function getBookBySlug(slug: string): Promise<Book | null> {
-  return books.find((book) => book.slug === slug) ?? null;
+  const fixture = findFixture(slug);
+  return fixture ? toBook(fixture) : null;
 }
 
 /** Devuelve el capítulo solo si está publicado: los borradores no son públicos. */
@@ -56,13 +95,18 @@ export async function getPublishedChapter(
   slug: string,
   chapterNumber: number,
 ): Promise<ChapterContext | null> {
-  const book = await getBookBySlug(slug);
-  if (!book) return null;
-  const chapters = publishedChapters(book);
-  const index = chapters.findIndex((c) => c.number === chapterNumber);
-  const chapter = chapters[index];
+  const fixture = findFixture(slug);
+  if (!fixture) return null;
+  const published = publishedFixtureChapters(fixture);
+  const index = published.findIndex((c) => c.number === chapterNumber);
+  const chapter = published[index];
   if (!chapter) return null;
-  return { book, chapter, chapters, position: index + 1 };
+  return {
+    book: toBook(fixture),
+    chapter,
+    chapters: published.map(toChapterSummary),
+    position: index + 1,
+  };
 }
 
 export interface StudioContext {
@@ -80,30 +124,39 @@ export async function getStudioChapter(
   slug: string,
   chapterNumber: number,
 ): Promise<StudioContext | null> {
-  const ownBooks = books.filter(
-    (book): book is OwnBook => book.shelf === "mine",
-  );
-  const book = ownBooks.find((b) => b.slug === slug);
-  const chapter = book?.chapters.find((c) => c.number === chapterNumber);
-  if (!book || !chapter) return null;
-  return { book, chapter, ownBooks };
+  const ownFixtures = fixtureBooks.filter(isOwnFixture);
+  const fixture = ownFixtures.find((b) => b.slug === slug);
+  const chapter = fixture?.chapters.find((c) => c.number === chapterNumber);
+  if (!fixture || !chapter) return null;
+  return {
+    book: { ...fixture, chapters: fixture.chapters.map(toChapterSummary) },
+    chapter,
+    ownBooks: ownFixtures.map((own) => ({
+      ...own,
+      chapters: own.chapters.map(toChapterSummary),
+    })),
+  };
 }
 
-async function toQuoteContext(quote: Quote): Promise<QuoteContext | null> {
-  const context = await getPublishedChapter(
-    quote.bookSlug,
-    quote.chapterNumber,
+function toQuoteContext(quote: Quote): QuoteContext | null {
+  const fixture = findFixture(quote.bookSlug);
+  if (!fixture) return null;
+  const chapter = publishedFixtureChapters(fixture).find(
+    (c) => c.number === quote.chapterNumber,
   );
-  if (!context) return null;
-  return { quote, book: context.book, chapter: context.chapter };
+  if (!chapter) return null;
+  return {
+    quote,
+    book: toBookInfo(fixture),
+    chapter: toChapterSummary(chapter),
+  };
 }
 
 /** Quotes cuyo capítulo está publicado, en el orden del feed. */
 export async function getQuoteFeed(): Promise<readonly QuoteContext[]> {
-  const contexts = await Promise.all(quotes.map(toQuoteContext));
-  return contexts.filter(
-    (context): context is QuoteContext => context !== null,
-  );
+  return quotes
+    .map(toQuoteContext)
+    .filter((context): context is QuoteContext => context !== null);
 }
 
 export async function getQuoteById(id: string): Promise<QuoteContext | null> {

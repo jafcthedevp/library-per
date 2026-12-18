@@ -7,13 +7,13 @@
  * través de las funciones de `catalog.ts`, así el cambio a Supabase no toca la UI.
  * Ver docs/specs/0002-modelo-de-datos.md.
  */
+import { countWords } from "@/lib/domain/books";
 import type {
-  Book,
   Chapter,
   ChapterBlock,
-  ClassicBook,
+  ClassicBookInfo,
   Comment,
-  OwnBook,
+  OwnBookInfo,
   Quote,
   ReactionCounts,
   Reader,
@@ -73,14 +73,24 @@ function chapterBlocks(
 function placeholderChapters(bookSlug: string): Chapter[] {
   return Array.from({ length: CHAPTERS_PER_BOOK }, (_, index) => {
     const number = index + 1;
+    const blocks = chapterBlocks(bookSlug, number);
     return {
       number,
       title: "[Título del capítulo]",
       status: number <= LAST_PUBLISHED_CHAPTER ? "publicado" : "borrador",
-      blocks: chapterBlocks(bookSlug, number),
+      wordCount: countWords(blocks),
+      blocks,
     };
   });
 }
+
+/**
+ * Libro de maqueta con el texto de cada capítulo (en la base vive en `chapters.blocks`).
+ * `catalog.ts` lo convierte en `Book`, que solo lleva la lista de capítulos sin texto.
+ */
+export type FixtureBook =
+  | (OwnBookInfo & { chapters: readonly Chapter[] })
+  | (ClassicBookInfo & { chapters: readonly Chapter[] });
 
 const ownBookSeeds = [
   { category: "Romance", coverColor: "#8C2F39" },
@@ -88,9 +98,9 @@ const ownBookSeeds = [
   { category: "Historias", coverColor: "#3B3F8C" },
   { category: "Romance", coverColor: "#6B3A5E" },
   { category: "Anécdotas", coverColor: "#9A4E24" },
-] as const satisfies readonly Pick<OwnBook, "category" | "coverColor">[];
+] as const satisfies readonly Pick<OwnBookInfo, "category" | "coverColor">[];
 
-const ownBooks: OwnBook[] = ownBookSeeds.map((seed, index) => {
+const ownBooks: FixtureBook[] = ownBookSeeds.map((seed, index) => {
   const number = index + 1;
   const slug = `libro-${String(number).padStart(2, "0")}`;
   return {
@@ -162,17 +172,22 @@ const classicSeeds = [
     coverColor: "#4A3F6B",
   },
 ] as const satisfies readonly Pick<
-  ClassicBook,
+  ClassicBookInfo,
   "slug" | "title" | "author" | "category" | "coverColor"
 >[];
 
-const classicBooks: ClassicBook[] = classicSeeds.map((seed, index) => ({
+const classicBooks: FixtureBook[] = classicSeeds.map((seed, index) => ({
   id: `classic-${index + 1}`,
   slug: seed.slug,
   shelf: "classics",
   number: index + 1,
   title: seed.title,
   author: seed.author,
+  // Fuente de maqueta: la real (URL y revisión importadas) está en la base.
+  source: {
+    url: `https://es.wikisource.org/wiki/${encodeURIComponent(seed.title)}`,
+    revision: 1,
+  },
   synopsis:
     "[Sinopsis: de qué trata la obra, en 2 o 3 líneas que inviten a abrirla]",
   category: seed.category,
@@ -182,7 +197,10 @@ const classicBooks: ClassicBook[] = classicSeeds.map((seed, index) => ({
   chapters: placeholderChapters(seed.slug),
 }));
 
-export const books: readonly Book[] = [...ownBooks, ...classicBooks];
+export const fixtureBooks: readonly FixtureBook[] = [
+  ...ownBooks,
+  ...classicBooks,
+];
 
 export const readers = {
   author: {

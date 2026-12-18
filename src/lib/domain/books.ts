@@ -1,4 +1,4 @@
-import type { Book, Chapter, ChapterBlock } from "@/lib/domain/types";
+import type { Book, ChapterBlock, ChapterSummary } from "@/lib/domain/types";
 
 /** Palabras por minuto usadas para estimar el tiempo de lectura en español. */
 export const WORDS_PER_MINUTE = 200;
@@ -12,7 +12,7 @@ export function formatOrdinal(n: number): string {
 }
 
 /** Solo los capítulos que un lector puede ver, ordenados por número. */
-export function publishedChapters(book: Book): Chapter[] {
+export function publishedChapters(book: Book): ChapterSummary[] {
   return book.chapters
     .filter((chapter) => chapter.status === "publicado")
     .toSorted((a, b) => a.number - b.number);
@@ -35,6 +35,11 @@ export function isQuotable(block: ChapterBlock): boolean {
   return block.kind !== "heading" && blockText(block).trim().length > 0;
 }
 
+/**
+ * Palabras de un texto: tramos sin espacios en blanco (los de `\s` de JavaScript).
+ * La columna `chapters.word_count` de la base aplica esta misma regla
+ * (`private.count_words`); si cambia aquí, cambia allí con una migración.
+ */
 export function countWords(blocks: readonly ChapterBlock[]): number {
   return blocks.reduce((total, block) => {
     const words = blockText(block).trim().split(/\s+/u).filter(Boolean);
@@ -51,9 +56,10 @@ export function estimateReadingMinutes(wordCount: number): number {
   return Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE));
 }
 
+/** Minutos de lectura de los capítulos publicados, sin necesidad de su texto. */
 export function bookReadingMinutes(book: Book): number {
   const words = publishedChapters(book).reduce(
-    (total, chapter) => total + countWords(chapter.blocks),
+    (total, chapter) => total + chapter.wordCount,
     0,
   );
   return estimateReadingMinutes(words);

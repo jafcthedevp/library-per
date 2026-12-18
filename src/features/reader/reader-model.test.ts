@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Chapter } from "@/lib/domain/types";
+import type { ChapterSummary } from "@/lib/domain/types";
 import {
   QUOTE_MAX_LENGTH,
   adjacentChapters,
@@ -9,11 +9,11 @@ import {
   parseChapterParam,
 } from "@/features/reader/reader-model";
 
-const chapters: Chapter[] = [1, 2, 3].map((number) => ({
+const chapters: ChapterSummary[] = [1, 2, 3].map((number) => ({
   number,
   title: `Cap ${number}`,
   status: "publicado",
-  blocks: [],
+  wordCount: 100,
 }));
 
 describe("parseChapterParam", () => {

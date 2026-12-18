@@ -51,13 +51,31 @@ describe("catálogo (integración con los datos de maqueta)", () => {
 
   it("cada Quote aparece dentro del texto de su capítulo", async () => {
     const feed = await getQuoteFeed();
-    for (const { quote, chapter } of feed) {
+    for (const { quote } of feed) {
+      const context = await getPublishedChapter(
+        quote.bookSlug,
+        quote.chapterNumber,
+      );
       expect(
-        chapter.blocks.some(
+        context?.chapter.blocks.some(
           (b) => b.kind === "quote" && b.quoteId === quote.id,
         ),
       ).toBe(true);
     }
+  });
+
+  it("la lista de capítulos de un libro no lleva el texto", async () => {
+    const book = await getBookBySlug("libro-01");
+    expect(book?.chapters.length).toBeGreaterThan(0);
+    for (const chapter of book?.chapters ?? []) {
+      expect(chapter).not.toHaveProperty("blocks");
+      expect(chapter.wordCount).toBeGreaterThan(0);
+    }
+  });
+
+  it("el feed trae el libro sin su lista de capítulos", async () => {
+    const [first] = await getQuoteFeed();
+    expect(first?.book).not.toHaveProperty("chapters");
   });
 
   it("busca un Quote por id", async () => {

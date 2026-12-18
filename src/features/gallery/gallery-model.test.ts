@@ -21,8 +21,8 @@ const ownBook: OwnBook = {
   status: "en-curso",
   updatedAt: "2026-12-10",
   chapters: [
-    { number: 1, title: "Uno", status: "publicado", blocks: [] },
-    { number: 2, title: "Dos", status: "borrador", blocks: [] },
+    { number: 1, title: "Uno", status: "publicado", wordCount: 120 },
+    { number: 2, title: "Dos", status: "borrador", wordCount: 80 },
   ],
 };
 
@@ -33,6 +33,10 @@ const classicBook: ClassicBook = {
   number: 1,
   title: "Tradiciones peruanas",
   author: { name: "Ricardo Palma", bornYear: 1833, diedYear: 1919 },
+  source: {
+    url: "https://es.wikisource.org/wiki/Tradiciones_peruanas_-_Primera_serie",
+    revision: 1,
+  },
   synopsis: "Sinopsis",
   category: "Narrativa",
   coverColor: "#7A4A22",

@@ -211,11 +211,22 @@ público y lo limita RLS. La lectura con sesión (borradores, Estudio) llega con
 
 ### Recuento de palabras en la base
 
-`chapters.word_count integer generated always as (private.count_words(blocks)) stored`.
-La función es `immutable` y aplica la misma regla que `countWords` del dominio (texto de
-cada bloque, versos unidos por salto de línea, palabras separadas por espacios). Así la
-ficha del libro calcula los minutos de lectura sin descargar el texto. Una prueba compara
-`word_count` con `countWords` en todos los capítulos cargados.
+`chapters.word_count integer generated always as (private.count_words(blocks)) stored`
+(migración `20261218015259_conteo_de_palabras`). La función es `immutable` y aplica la
+misma regla que `countWords` del dominio: una palabra es un tramo sin espacios en blanco,
+con los mismos espacios que `\s` de JavaScript (incluidos el no separable, los de U+2000
+a U+200A, el ideográfico y el BOM); los versos cuentan como si se unieran con saltos de
+línea. Así la ficha del libro calcula los minutos de lectura sin descargar el texto.
+
+- Un bloque que el dominio rechazaría (tipo desconocido, sin texto, versos que no son
+  texto) también lo rechaza la base con `jf_invalid_blocks`: no se guarda un capítulo que
+  la app no podría mostrar.
+- La columna no se escribe a mano y no se recalcula sola si la regla cambia: la
+  migración que la cambie vuelve a escribir los capítulos.
+- `supabase/tests/0002_conteo_de_palabras.sql` usa los mismos casos que `books.test.ts`.
+  Al aplicar la migración se comparó `word_count` con `countWords` de los textos de
+  `content/classics/` en los 116 capítulos cargados: 0 diferencias. La comparación
+  permanente contra la base llega con `pnpm test:db` (paso 2).
 
 ### Consultas
 
@@ -303,13 +314,13 @@ que no supera la validación de la URL y responde 404, como indica la guía de N
 
 | Paso                                                                      | Estado                                                                                                                                                            |
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad                                                                                                                      |
+| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad, libros con dueño, recuento de palabras                                                                              |
 | `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado mientras la app no lea de Supabase                                                    |
 | Tipos generados (`database.types.ts`) y prueba de contrato con el dominio | Hecho (`database-contract.test.ts`)                                                                                                                               |
-| Pruebas SQL de reglas (`supabase/tests/0002_reglas.sql`)                  | Hecho: 46 de 46 casos pasan con `pnpm db:test` (incluye las reglas de dueño de los libros propios; se deshacen solas)                                             |
+| Pruebas SQL (`supabase/tests/`)                                           | Hecho: reglas 46 de 46 y recuento de palabras 15 de 15 con `pnpm db:test` (se deshacen solas)                                                                     |
 | Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                               |
 | Datos iniciales (libros propios y clásicos)                               | Clásicos: 4 de 4 importables cargados (ver "Estado por obra"). Libros propios: pendientes (necesitan el texto real y la cuenta del autor de 0003 para `owner_id`) |
-| `catalog.ts` lee de Supabase                                              | Pendiente: plan aprobado en "Lectura desde Supabase"                                                                                                              |
+| `catalog.ts` lee de Supabase                                              | Paso 1 hecho (tipos del dominio y `word_count`); pasos 2 y 3 pendientes                                                                                           |
 
 Notas de implementación:
 
@@ -343,7 +354,7 @@ lector y autor). Entre paréntesis, lo que aún falta probar.
 - [ ] Un clásico sin `source_url` es rechazado por la base; la página del libro enlaza a su fuente. (Probado el rechazo; falta el enlace, paso 2.)
 - [x] Un libro propio siempre tiene dueño; solo su dueño lo edita o borra y nadie crea libros a nombre de otro.
 - [ ] Las consultas de la galería, el libro, el lector y el feed hacen una sola petición cada una (sin N+1).
-- [ ] `word_count` coincide con `countWords` en todos los capítulos cargados (`pnpm test:db`).
+- [ ] `word_count` coincide con `countWords` en todos los capítulos cargados. (Comprobado al aplicar la migración, 116 de 116; falta la prueba permanente con `pnpm test:db`.)
 - [ ] Sin libros propios ni Quotes, la galería y el feed muestran su estado vacío y el build pasa (parámetro de relleno → 404).
 - [x] `get_advisors` de seguridad no devuelve avisos; el de rendimiento solo "índice sin usar" (se revisa con datos reales).
 - [ ] Las pruebas `*.db.test.ts` pasan contra Supabase como anónimo (`pnpm test:db`).

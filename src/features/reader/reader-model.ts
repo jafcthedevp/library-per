@@ -1,4 +1,4 @@
-import type { Chapter } from "@/lib/domain/types";
+import type { ChapterSummary } from "@/lib/domain/types";
 
 export type ReaderTheme = "light" | "dark";
 
@@ -27,7 +27,7 @@ export interface ChapterNavItem {
 }
 
 export function chapterNavItems(
-  chapters: readonly Chapter[],
+  chapters: readonly ChapterSummary[],
   currentNumber: number,
 ): ChapterNavItem[] {
   return chapters.map((chapter) => ({
@@ -43,9 +43,9 @@ export function chapterNavItems(
 }
 
 export function adjacentChapters(
-  chapters: readonly Chapter[],
+  chapters: readonly ChapterSummary[],
   currentNumber: number,
-): { previous: Chapter | null; next: Chapter | null } {
+): { previous: ChapterSummary | null; next: ChapterSummary | null } {
   const index = chapters.findIndex(
     (chapter) => chapter.number === currentNumber,
   );
