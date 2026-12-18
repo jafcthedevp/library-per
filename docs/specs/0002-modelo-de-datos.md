@@ -7,8 +7,9 @@
 ## Problema
 
 Hoy los datos salen de `src/lib/data/fixtures.ts`. Hay que guardarlos en Supabase
-(Postgres) sin cambiar la UI: solo cambia la implementación de `src/lib/data/catalog.ts`,
-que mantiene sus firmas.
+(Postgres) cambiando lo mínimo la UI: `src/lib/data/catalog.ts` sigue siendo la única puerta
+a los datos. Solo cambian los tipos que hacen falta para no descargar texto de más
+(ver "Lectura desde Supabase").
 
 ## Alcance
 
@@ -187,14 +188,116 @@ El ocultado automático lo hace un trigger `after insert` en `reports` (`securit
 cuando el destino suma 3 reportes de usuarios distintos, pone `hidden_at = now()`. Los
 lectores no pueden escribir `hidden_at` directamente.
 
-## Mapeo al dominio
+## Lectura desde Supabase
 
-- Generar tipos con `generate_typescript_types` y guardarlos en `src/lib/data/database.types.ts`.
-- `catalog.ts` mapea las filas a `Book`, `Chapter`, `Comment`… y valida `blocks` (jsonb) antes de devolverlo.
-- Las funciones mantienen sus firmas actuales; `getComments(target)` y `getThreads(bookSlug)` filtran en la consulta.
-- `ClassicBook` gana `source: { url: string; revision: number }`.
-- `Comment` y `Thread` ganan `editedAt: IsoDate | null`. Los ocultos no llegan a los
-  lectores (los filtra RLS), así que el dominio público no necesita `hiddenAt`.
+> **Estado de esta sección:** Aprobada (2026-12-17).
+
+La app deja de leer `fixtures.ts`. `catalog.ts` sigue siendo la única puerta a los datos y
+consulta Supabase como **anónimo** con la clave publicable: todo lo que se lee aquí es
+público y lo limita RLS. La lectura con sesión (borradores, Estudio) llega con 0003.
+
+### Tipos del dominio
+
+- `ChapterSummary { number, title, status, wordCount }` y `Chapter extends ChapterSummary { blocks }`.
+  Un libro lleva la lista de sus capítulos **sin texto**; el texto se pide capítulo a capítulo.
+- `BookInfo` = datos del libro sin capítulos (`OwnBookInfo | ClassicBookInfo`) y
+  `Book = BookInfo & { chapters: readonly ChapterSummary[] }`.
+- `ClassicBook` gana `source: { url: string; revision: number }`; la página del libro
+  muestra "Texto: Wikisource" con enlace a la revisión importada.
+- `QuoteContext.book` pasa a `BookInfo`: el feed no necesita la lista de capítulos.
+- Comentarios (paso 3): `Comment` y `Thread` ganan `editedAt: IsoDate | null`; `Thread`
+  gana `body` y `createdAt`; `CommentTarget` gana `{ kind: "thread"; threadId }`. Los
+  ocultos no llegan a los lectores (los filtra RLS), así que el dominio no necesita `hiddenAt`.
+
+### Recuento de palabras en la base
+
+`chapters.word_count integer generated always as (private.count_words(blocks)) stored`.
+La función es `immutable` y aplica la misma regla que `countWords` del dominio (texto de
+cada bloque, versos unidos por salto de línea, palabras separadas por espacios). Así la
+ficha del libro calcula los minutos de lectura sin descargar el texto. Una prueba compara
+`word_count` con `countWords` en todos los capítulos cargados.
+
+### Consultas
+
+Una petición por función (sin N+1), solo las columnas que se usan, filtradas y ordenadas
+en la base. Cada fila se valida y se convierte al dominio (`catalog-mappers.ts`, funciones
+puras); una fila inválida lanza un error con su ruta, nunca se descarta en silencio.
+
+| Función                            | La usa                                  | Consulta                                                                                                    | Índice                            |
+| ---------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `getShelfBooks(shelf)`             | Galería                                 | `books` del estante + `chapters(number, title, status, word_count)`, por `position`                         | `(shelf, position)`               |
+| `getAllBooks()`                    | `generateStaticParams`                  | Igual, sin filtro de estante                                                                                | —                                 |
+| `getBookBySlug(slug)`              | Ficha del libro                         | Un libro + la lista de capítulos                                                                            | `unique(slug)`                    |
+| `getPublishedChapter(slug, n)`     | Lector, Citar, comentarios del capítulo | Un libro + la lista de capítulos + `blocks` **solo** del capítulo `n` (embebido con alias y filtro)         | `unique(slug)`, parcial publicado |
+| `getQuoteFeed()`                   | Feed                                    | `quotes` + su capítulo (número, título) + su libro (`BookInfo`), por `feed_position`                        | `(feed_position)`                 |
+| `getQuoteById(id)`                 | Comentarios de un Quote                 | Igual, un `id`                                                                                              | clave primaria                    |
+| `getComments(target)` (paso 3)     | Ficha, capítulo, Quote                  | Comentarios raíz del destino + autor (`profiles`) + respuestas embebidas, fijados primero y luego por fecha | por destino + `created_at`        |
+| `getThreads(bookSlug)` (paso 3)    | Ficha y hojas de comentarios            | Hilos del libro + quien lo abrió + `comments(count)`, del más nuevo al más antiguo                          | `(book_id, created_at desc)`      |
+| `getReactionCounts(slug)` (paso 3) | Ficha                                   | Función `public.reaction_counts(book_slug)` (`stable`, `security invoker`): `count` por `kind` en la base   | por destino                       |
+
+Los parámetros de URL se validan antes de consultar (slug con el formato de la base, id de
+Quote como UUID): un valor inválido responde 404 sin llegar a Supabase.
+
+### Caché
+
+Cada función usa `'use cache'` con `cacheLife` explícito y `cacheTag`:
+
+- Catálogo (libros, capítulos, Quotes): `cacheLife('hours')`, etiqueta `catalog`. Publicar
+  en el Estudio (0004) la invalida con `updateTag`. Un cambio que entra directo a la base
+  (`pnpm db:run`, SQL Editor) no avisa a la app: se ve al revalidar (máximo 1 hora), al
+  desplegar o al ejecutar `pnpm cache:refresh`.
+- Comunidad (paso 3): `cacheLife('minutes')`, etiquetas por destino; cada escritura las
+  invalida con `updateTag` para que quien escribe vea su comentario al instante.
+
+### Refrescar el catálogo a mano (`pnpm cache:refresh`)
+
+Para ver al momento lo cargado por terminal, sin esperar la hora:
+
+- **Ruta** `POST /api/cache/refresh` (Route Handler). Llama a
+  `revalidateTag("catalog", { expire: 0 })`: la siguiente visita consulta Supabase en vez de
+  servir la copia vieja. Solo refresca la etiqueta `catalog`; no acepta otras.
+- **Protección:** cabecera `Authorization: Bearer <CACHE_REFRESH_SECRET>`, comparada en
+  tiempo constante. Sin secreto configurado la ruta responde 404 (queda apagada); con un
+  secreto incorrecto o ausente responde 401 y no refresca nada. El secreto vive en
+  `.env.local` (mínimo 32 caracteres, nunca `NEXT_PUBLIC_*`) y se documenta vacío en
+  `.env.example`.
+- **Comando** `pnpm cache:refresh [--url <origen>]`: lee `.env.local`, llama a la ruta y
+  muestra el resultado. Por defecto apunta al servidor de desarrollo
+  (`http://localhost:3000`); `--url` sirve para producción, donde solo funciona si el
+  secreto también está configurado ahí.
+- La validación de los argumentos, del secreto y de la cabecera son funciones puras con
+  pruebas.
+
+### Cliente y configuración
+
+- `src/lib/data/supabase.ts` crea el cliente anónimo con `NEXT_PUBLIC_SUPABASE_URL` y
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (validadas; sin sesión ni cookies). Solo servidor.
+- Si una consulta falla, la página falla (límite de error de Next); nunca se muestra un
+  estante vacío por un error de red.
+
+### Rutas sin datos
+
+Con Cache Components, `generateStaticParams` debe devolver al menos un parámetro. Si una
+lista está vacía (hoy: Quotes y libros propios), se devuelve un **parámetro de relleno**
+que no supera la validación de la URL y responde 404, como indica la guía de Next
+(`empty-generate-static-params`). Lo resuelve una función pura con pruebas.
+
+### Pruebas
+
+- Unitarias: los mapeos de filas al dominio (casos válidos, bordes y errores) y el
+  parámetro de relleno.
+- Contra la base: `pnpm test:db` ejecuta `*.db.test.ts` como anónimo (solo lectura):
+  catálogo real, borradores invisibles, `word_count` igual a `countWords`. Necesita las
+  variables públicas de Supabase y falla si faltan. No forma parte de `pnpm check`, que
+  debe poder correr sin red; se ejecuta antes de cada commit que toque `src/lib/data`.
+
+### Orden de implementación
+
+1. Tipos del dominio + migración `word_count`.
+2. Catálogo: libros, capítulos y Quotes desde Supabase (y estados vacíos de 0001), con
+   `pnpm cache:refresh`.
+3. Comunidad: comentarios, hilos y reacciones desde Supabase (solo lectura; escribir
+   llega con 0003, que da la sesión).
 
 ## Avance
 
@@ -206,7 +309,7 @@ lectores no pueden escribir `hidden_at` directamente.
 | Pruebas SQL de reglas (`supabase/tests/0002_reglas.sql`)                  | Hecho: 46 de 46 casos pasan con `pnpm db:test` (incluye las reglas de dueño de los libros propios; se deshacen solas)                                             |
 | Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                               |
 | Datos iniciales (libros propios y clásicos)                               | Clásicos: 4 de 4 importables cargados (ver "Estado por obra"). Libros propios: pendientes (necesitan el texto real y la cuenta del autor de 0003 para `owner_id`) |
-| `catalog.ts` lee de Supabase                                              | Pendiente (necesita datos y el cliente de 0003)                                                                                                                   |
+| `catalog.ts` lee de Supabase                                              | Pendiente: plan aprobado en "Lectura desde Supabase"                                                                                                              |
 
 Notas de implementación:
 
@@ -221,23 +324,30 @@ Notas de implementación:
 
 ## Criterios de aceptación
 
-- [ ] Un usuario anónimo no puede leer un capítulo en borrador (probado contra la base con la clave publicable).
-- [ ] Un lector no puede crear un comentario ni un hilo a nombre de otro, ni modificar un libro.
-- [ ] Un comentario vacío o de más de 1000 caracteres es rechazado por la base, no solo por la UI.
-- [ ] Un comentario que apunta a dos destinos, o una respuesta a una respuesta, es rechazado por la base.
-- [ ] El sexto comentario de un usuario en un minuto, o el 31.º en una hora, es rechazado con un mensaje claro.
-- [ ] El mismo texto del mismo usuario dentro de 24 horas es rechazado; un texto con 3 enlaces también.
-- [ ] Una cuenta con menos de 24 horas no puede publicar enlaces.
-- [ ] Con 3 reportes de usuarios distintos el comentario se oculta a los lectores; el mismo usuario no puede reportar dos veces.
-- [ ] El dueño puede editar su comentario y queda marcado "editado"; nadie más puede cambiar su texto.
-- [ ] Un lector no puede cambiar `pinned`, `hidden_at`, `edited_at`, el destino ni el dueño de un comentario.
-- [ ] Un hilo siempre pertenece a un libro y su lista muestra el número correcto de respuestas.
-- [ ] Un lector no puede tener dos reacciones en el mismo libro.
-- [ ] El autor puede borrar cualquier comentario; un lector solo los suyos.
-- [ ] Un clásico sin `source_url` es rechazado por la base; la página del libro enlaza a su fuente.
+Marcados los que ya prueba `pnpm db:test` (`supabase/tests/0002_reglas.sql`, como `anon`,
+lector y autor). Entre paréntesis, lo que aún falta probar.
+
+- [x] Un usuario anónimo no puede leer un capítulo en borrador ni sus Quotes. (Falta repetirlo por la API con la clave publicable: `pnpm test:db`.)
+- [ ] Un lector no puede crear un comentario ni un hilo a nombre de otro, ni modificar un libro. (Probado: comentario y libro; falta: hilo.)
+- [x] Un comentario vacío o de más de 1000 caracteres es rechazado por la base, no solo por la UI.
+- [x] Un comentario que apunta a dos destinos, o una respuesta a una respuesta, es rechazado por la base.
+- [ ] El sexto comentario de un usuario en un minuto, o el 31.º en una hora, es rechazado con un mensaje claro. (Probado: el sexto en un minuto; falta: el 31.º en una hora y el mensaje en la UI.)
+- [x] El mismo texto del mismo usuario dentro de 24 horas es rechazado; un texto con 3 enlaces también.
+- [x] Una cuenta con menos de 24 horas no puede publicar enlaces.
+- [x] Con 3 reportes de usuarios distintos el comentario se oculta a los lectores; el mismo usuario no puede reportar dos veces.
+- [x] El dueño puede editar su comentario y queda marcado "editado"; nadie más puede cambiar su texto.
+- [ ] Un lector no puede cambiar `pinned`, `hidden_at`, `edited_at`, el destino ni el dueño de un comentario. (Probado: `pinned` y `edited_at`; falta: `hidden_at`, destino y dueño.)
+- [ ] Un hilo siempre pertenece a un libro y su lista muestra el número correcto de respuestas. (Probado el conteo en la base; falta la lista en la app, paso 3.)
+- [x] Un lector no puede tener dos reacciones en el mismo libro.
+- [x] El autor puede borrar cualquier comentario (y con él sus respuestas); un lector no borra los ajenos.
+- [ ] Un clásico sin `source_url` es rechazado por la base; la página del libro enlaza a su fuente. (Probado el rechazo; falta el enlace, paso 2.)
+- [x] Un libro propio siempre tiene dueño; solo su dueño lo edita o borra y nadie crea libros a nombre de otro.
 - [ ] Las consultas de la galería, el libro, el lector y el feed hacen una sola petición cada una (sin N+1).
+- [ ] `word_count` coincide con `countWords` en todos los capítulos cargados (`pnpm test:db`).
+- [ ] Sin libros propios ni Quotes, la galería y el feed muestran su estado vacío y el build pasa (parámetro de relleno → 404).
 - [x] `get_advisors` de seguridad no devuelve avisos; el de rendimiento solo "índice sin usar" (se revisa con datos reales).
-- [ ] Las pruebas de `catalog.test.ts` pasan contra la base de datos de pruebas.
+- [ ] Las pruebas `*.db.test.ts` pasan contra Supabase como anónimo (`pnpm test:db`).
+- [ ] Un libro cargado con `pnpm db:run` aparece en la galería justo después de `pnpm cache:refresh`; sin el secreto correcto la ruta responde 401 (o 404 si no hay secreto configurado) y no refresca nada.
 
 ## Preguntas abiertas
 

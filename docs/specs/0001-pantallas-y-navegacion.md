@@ -48,11 +48,12 @@ Las URLs se construyen con `src/lib/routes.ts`.
 - Tarjetas en acordeón: la activa se expande a color; las demás quedan plegadas en gris con un texto vertical (categoría o autor).
 - Pasar el ratón abre una tarjeta. Con teclado, cada tarjeta plegada es un botón "Mostrar …"; al activarlo, el foco pasa a "Ver libro".
 - Los clásicos muestran el autor con sus años y la nota de dominio público.
-- Estado vacío si un filtro no tiene libros.
+- Estado vacío si un filtro no tiene libros, y también si el estante entero está vacío (hoy "Mis libros", hasta que se carguen los libros propios): "Aún no hay libros en este estante."
 
 ### 2. Vista del libro
 
-- Portada grande con animación de acercamiento; datos calculados: capítulos publicados, minutos de lectura (200 palabras/min) y fecha de actualización.
+- Portada grande con animación de acercamiento; datos calculados: capítulos publicados, minutos de lectura (200 palabras/min, a partir del recuento de palabras que guarda la base) y fecha de actualización.
+- Los clásicos muestran "Texto: Wikisource" con enlace a la revisión importada (se abre en otra pestaña, avisado en el nombre accesible).
 - Panel de comunidad: reacciones (una por lector, se puede quitar), pestañas Comentarios/Hilos con el patrón ARIA de pestañas y flechas del teclado, hilos desplegables y caja para comentar con validación (no vacío, máximo 1000 caracteres).
 
 ### 3. Quotes (feed)
@@ -61,6 +62,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 - "Para ti" muestra todo; "Este libro" filtra por el libro del fragmento actual.
 - Me gusta (por fragmento), Comentar, Citar (lleva el texto) y Compartir (Web Share API o copia del enlace).
 - "Leer este capítulo" abre el lector en el fragmento (`#quote-<id>`).
+- Sin Quotes publicados: "Todavía no hay Quotes publicados." con un enlace a la galería.
 
 ### 4. Lector
 
@@ -74,6 +76,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 - Hoja inferior sobre el color del libro, con el texto comentado de fondo.
 - Pestañas Comentarios/Hilos, Me gusta, Responder (lleva el foco a la caja) y hilos desplegables; el primer hilo con respuestas abre desplegado.
+- Sin comentarios: "Todavía no hay comentarios. Escribe el primero." (igual en el panel de la ficha del libro). Sin hilos: "Todavía no hay hilos. Abre el primero."
 
 ### 6. Citar un fragmento
 
@@ -120,3 +123,4 @@ Las URLs se construyen con `src/lib/routes.ts`.
 - **Estudio**: la maqueta mostraba "Guardado automáticamente"; como aún no se guarda nada, se muestra el estado real del capítulo.
 - **Fragmentos para Quotes**: se listan los pasajes del capítulo; la sugerencia automática de Claude llega con la spec 0004.
 - **Estantes**: botones con `aria-pressed` en lugar de pestañas ARIA, porque no controlan un panel separado.
+- **Fin de los datos de maqueta** (spec 0002, "Lectura desde Supabase"): el sitio muestra solo lo que hay en la base. Los libros, Quotes y comentarios de la maqueta quedan en `fixtures.ts` únicamente para las pruebas de componentes; nunca se cargan en la base de producción. Mientras no haya libros propios ni Quotes, se ven los estados vacíos.
