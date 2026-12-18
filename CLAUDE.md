@@ -63,6 +63,8 @@ src/
 scripts/classics/      Comandos `pnpm classics:import` y `pnpm classics:sql` (ver spec 0002)
 scripts/db/            Comandos `pnpm db:run` y `pnpm db:test` (ver spec 0002)
 scripts/cache/         Comando `pnpm cache:refresh` (ver spec 0002)
+scripts/git/           Activa los hooks de `.githooks/` al hacer `pnpm install`
+.githooks/             Hook `pre-commit` versionado (ver "8. Git")
 content/classics/      Manifiestos y textos importados de los clásicos (se revisan en git)
 supabase/migrations/   Migraciones SQL aplicadas, con el mismo nombre y versión que en Supabase
 supabase/pending/      Migraciones escritas que aún no se aplicaron (al aplicarlas pasan a migrations/)
@@ -75,7 +77,7 @@ docs/specs/            Especificaciones funcionales y técnicas
 ### 1. Tipar siempre
 
 - TypeScript en modo `strict` + `noUncheckedIndexedAccess`. Prohibido `any` (usar `unknown` y estrechar).
-- Prohibido el operador `!` de no-nulo y los `as` que mienten al compilador. Permitidos: `as const` y `satisfies`.
+- Prohibido el operador `!` de no-nulo y las aserciones `as`. Permitidos: `as const` y `satisfies`. Lo comprueba ESLint (`consistent-type-assertions`); si un tipo externo se queda corto, se amplía con una declaración (ver `src/types/react-css.d.ts`), no con un `as`.
 - Todo dato del dominio usa los tipos de `src/lib/domain/types.ts`. Si el dominio cambia, se cambia ahí primero.
 - Funciones exportadas con tipos de retorno claros; uniones discriminadas en vez de campos opcionales ambiguos.
 - Validar en el borde todo lo que entra de fuera (params de URL, `searchParams`, formularios, respuestas de Supabase o de APIs) y convertirlo a tipos del dominio antes de usarlo. Ejemplo: `parseChapterParam`.
@@ -83,8 +85,8 @@ docs/specs/            Especificaciones funcionales y técnicas
 ### 2. Nada de trucos para que algo "pase"
 
 - **Nunca** condicionar ni hardcodear una función o feature para que pase una prueba: nada de `if (process.env.NODE_ENV === "test")`, valores mágicos que casualmente coinciden con la aserción, ni ramas especiales para un caso de prueba.
-- No usar `.skip`, `.only`, ni borrar o debilitar una prueba que falla. No cambiar lo esperado para que coincida con un resultado incorrecto.
-- No usar `@ts-ignore`, `@ts-expect-error` ni `eslint-disable` para callar un error. No `try/catch` que se trague el error en silencio.
+- No usar `.skip`, `.only` (Vitest falla con `.only`: `allowOnly: false`), ni borrar o debilitar una prueba que falla. No cambiar lo esperado para que coincida con un resultado incorrecto.
+- No usar `@ts-ignore`, `@ts-expect-error` ni `eslint-disable` para callar un error (ESLint ignora los comentarios de configuración, `noInlineConfig`, y `pnpm lint` falla con cualquier advertencia). No `try/catch` que se trague el error en silencio.
 - No mockear justo lo que se quiere probar. Los mocks se limitan a los límites del sistema (red, `next/navigation`, reloj).
 - Si algo falla: reproducirlo, encontrar la causa raíz y corregirla. Toda corrección de un bug trae una prueba que lo reproduce.
 - Si no se puede resolver bien, decirlo explícitamente (qué falla, por qué y qué opciones hay) en lugar de esconderlo.
@@ -92,26 +94,27 @@ docs/specs/            Especificaciones funcionales y técnicas
 
 ### 3. Convenciones de código
 
-- Identificadores en inglés; textos de la UI, comentarios y documentación en español.
+- Identificadores en inglés; textos de la UI, comentarios y documentación en español. Excepción: los valores que se guardan en la base o viajan en URLs y errores (`publicado`/`borrador`, ids de colores como `vino`, códigos `jf_*`, nombres de migraciones) ya están en español y se quedan así; la UI los muestra a través de etiquetas (`chapterStatusLabel`).
 - Archivos en `kebab-case`; componentes en `PascalCase`; funciones y variables en `camelCase`; constantes globales en `UPPER_SNAKE_CASE`.
 - Server Components por defecto. `"use client"` solo en el componente más pequeño que necesita interactividad.
 - No enviar al cliente objetos completos del dominio cuando basta un modelo de vista (ver `toFeedItem`, `toGalleryCard`).
 - La lógica de negocio va en funciones puras (`*-model.ts` o `lib/domain`), no dentro de componentes.
 - Componentes pequeños, de una sola responsabilidad. Sin código muerto ni comentarios de código viejo.
-- Importaciones con el alias `@/`. Importaciones de tipos con `import type`.
+- Importaciones con el alias `@/` (ESLint rechaza `../`). Importaciones de tipos con `import type`.
 - Formato con Prettier; no discutir estilo a mano.
 
 ### 4. Estilos y diseño
 
-- Tailwind 4. Los colores y fuentes viven como tokens en `src/app/globals.css` (`@theme`). **Prohibido escribir colores en hexadecimal dentro de componentes**; usar tokens o la paleta `zinc`/`stone` de Tailwind.
-- `style={{}}` solo para valores que vienen de los datos (color de portada de un libro, porcentaje de progreso).
+- Tailwind 4. Los colores y fuentes viven como tokens en `src/app/globals.css` (`@theme`). **Prohibido escribir colores en hexadecimal dentro de componentes**; usar tokens o la paleta `zinc`/`stone` de Tailwind. Lo comprueba ESLint en `src/**/*.tsx` (salvo pruebas); los colores que son datos (portadas, tarjetas de cita) llegan por props.
+- `style={{}}` solo para valores calculados en tiempo de ejecución, de los datos o del estado (color de portada de un libro, porcentaje de progreso, posición de la barra de selección).
 - Fuentes: Inter (texto) y Newsreader (títulos y lectura) vía `next/font`.
 - Fidelidad a la maqueta: cualquier desviación intencional se anota en la spec correspondiente.
 
 ### 5. Accesibilidad (WCAG 2.2 AA)
 
 - HTML semántico: `<button>` para acciones, `<a>`/`<Link>` para navegar. Nunca `onClick` en un `div`.
-- Contraste mínimo de 4.5:1 en texto normal (3:1 en texto ≥ 24 px). Áreas táctiles ≥ 44 px.
+- Contraste mínimo de 4.5:1 en texto normal (3:1 en texto grande: ≥ 24 px, o ≥ 18,7 px en negrita).
+- Áreas táctiles ≥ 44 px. Es una decisión propia, más exigente que AA (que pide 24 × 24 px, criterio 2.5.8; 44 px es el nivel AAA, 2.5.5).
 - Botones de solo icono con `aria-label`; SVG decorativos con `aria-hidden`.
 - Estados con ARIA: `aria-pressed` (alternar), `aria-selected` + patrón de pestañas (`PillTabs`), `aria-expanded`, `aria-current`.
 - El foco nunca se pierde: si un elemento desaparece al activarlo, mover el foco a un destino lógico.
@@ -130,11 +133,11 @@ docs/specs/            Especificaciones funcionales y técnicas
 
 **Veracidad y eficiencia de cada consulta** (obligatorio antes de dar por buena una consulta):
 
-1. **Veraz**: comprobar que devuelve exactamente lo esperado con datos reales, incluidos los casos borde (vacío, borradores, otro usuario). Probarla como usuario anónimo, como lector y como autor para validar las políticas RLS.
+1. **Veraz**: comprobar que devuelve exactamente lo esperado con datos reales, incluidos los casos borde (vacío, borradores, otro usuario). Probarla como usuario anónimo, como lector y como autor para validar las políticas RLS. Mientras la app no tenga sesión (spec 0003), lector y autor se prueban en SQL (`pnpm db:test`) y `pnpm test:db` solo como anónimo.
 2. **Mínima**: seleccionar solo las columnas necesarias (nunca `select("*")` en código de producción) y filtrar, ordenar y paginar en la base de datos, no en JavaScript.
 3. **Sin N+1**: traer relaciones con joins o embebidos de PostgREST en una sola consulta.
-4. **Con índices**: toda columna usada en `where`, `order by` o en un join tiene índice. Revisar el plan con `explain analyze` en consultas nuevas o lentas.
-5. **Revisada**: ejecutar los asesores de seguridad y rendimiento de Supabase (`get_advisors`) después de cada migración y resolver los avisos.
+4. **Con índices**: las consultas sobre tablas que crecen (comentarios, reacciones, Me gusta, Quotes) filtran, ordenan y unen por columnas con índice. En tablas pequeñas y casi fijas (libros, perfiles de autor) Postgres prefiere leer la tabla entera y un índice solo encarece las escrituras. Se decide con `explain analyze` en consultas nuevas o lentas, no por regla fija.
+5. **Revisada**: ejecutar los asesores de seguridad y rendimiento de Supabase (`get_advisors`) después de cada migración y resolver los avisos, o anotar en la spec por qué se acepta uno (por ejemplo, "índice sin usar" mientras la tabla no tiene datos).
 6. **Tipada**: usar los tipos generados de Supabase y mapear a los tipos del dominio en `src/lib/data`.
 
 ### 7. Pruebas
@@ -142,7 +145,7 @@ docs/specs/            Especificaciones funcionales y técnicas
 - **Unitarias** (Vitest): toda función de `*-model.ts` y `lib/domain` → casos normales, bordes y errores.
 - **Integración** (Vitest + Testing Library): componentes interactivos y la capa de datos. Probar el comportamiento como lo ve el usuario, buscando por rol y nombre accesible (`getByRole`), no por clases ni por la estructura interna.
 - Archivos `*.test.ts(x)` junto al código que prueban.
-- Los Server Components asíncronos y los flujos completos se probarán con Playwright (E2E) cuando se conecte Supabase.
+- Los Server Components asíncronos y los flujos completos necesitan pruebas E2E con Playwright, que aún no está instalado (deuda pendiente: Supabase ya está conectado). Mientras tanto los cubren `pnpm test:db` (consultas) y la revisión en navegador del punto 4 de "Definición de terminado".
 - Contra la base (`*.db.test.ts`, `pnpm test:db`): las consultas de `src/lib/data` como anónimo. No entran en `pnpm check` (sin red); se ejecutan antes de cada commit que toque `src/lib/data`.
 - Una funcionalidad sin pruebas no está terminada.
 
@@ -160,7 +163,7 @@ docs/specs/            Especificaciones funcionales y técnicas
   Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `perf`, `chore`, `build`.
   Ejemplo: `fix(libro): conservar el día de las fechas sin hora`.
 
-- No se commitea nada que no pase `pnpm check`. Nunca commitear `.env*`, secretos ni archivos generados por el build. Excepción: `src/lib/data/database.types.ts` sí se commitea (el build lo necesita) y se regenera tras cada migración.
+- No se commitea nada que no pase `pnpm check`. Lo hace cumplir el hook `.githooks/pre-commit` (se activa con `pnpm install`): ejecuta `pnpm check` y, si el commit toca `src/lib/data`, también `pnpm test:db`. No saltarlo con `--no-verify`. Nunca commitear `.env*`, secretos ni archivos generados por el build. Excepción: `src/lib/data/database.types.ts` sí se commitea (el build lo necesita) y se regenera tras cada migración.
 - Claude solo hace commit o push cuando se le pide.
 
 ## Definición de terminado
