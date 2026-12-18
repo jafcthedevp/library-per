@@ -24,18 +24,18 @@ export default async function ChapterCommentsPage({
   const context = await getPublishedChapter(slug, chapterNumber);
   if (!context) notFound();
 
-  const target = { kind: "chapter", bookSlug: slug, chapterNumber } as const;
+  const { book } = context;
   const [comments, threads] = await Promise.all([
-    getComments(target),
-    getThreads(target),
+    getComments({ kind: "chapter", bookSlug: book.slug, chapterNumber }),
+    getThreads(book.slug),
   ]);
 
   return (
     <div className="bg-night">
       <CommentsSheet
         contextText={`Capítulo ${chapterNumber} · ${context.chapter.title}`}
-        backgroundColor={deepCoverColor(context.book.coverColor)}
-        closeHref={routes.chapter(slug, chapterNumber)}
+        backgroundColor={deepCoverColor(book.coverColor)}
+        closeHref={routes.chapter(book.slug, chapterNumber)}
         comments={comments}
         threads={threads}
       />

@@ -117,11 +117,19 @@ export const SITE_TIME_ZONE = "America/Lima";
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/u;
 
-type DateStyle = "long" | "short";
+type DateStyle = "long" | "short" | "dateTime";
 
 const formatOptions: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   long: { day: "numeric", month: "short", year: "numeric" },
   short: { day: "numeric", month: "short" },
+  dateTime: {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  },
 };
 
 /**
@@ -147,6 +155,14 @@ export function formatDate(iso: string): string {
 
 export function formatShortDate(iso: string): string {
   return formatIso(iso, "short");
+}
+
+/** Día y hora (24 h) en la hora de Lima, p. ej. para "editado". */
+export function formatDateTime(iso: string): string {
+  if (DATE_ONLY.test(iso)) {
+    throw new RangeError(`Se esperaba una fecha con hora: ${iso}`);
+  }
+  return formatIso(iso, "dateTime");
 }
 
 export function pluralize(

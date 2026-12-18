@@ -116,10 +116,16 @@ export interface Reader {
   isAuthor: boolean;
 }
 
-export interface CitedFragment {
-  text: string;
+/** De dónde viene una cita: libro (posición en el estante) y capítulo. */
+export interface CitationSource {
   bookNumber: number;
   chapterNumber: number;
+}
+
+export interface CitedFragment {
+  text: string;
+  /** `null` si el capítulo citado volvió a borrador: el lector ya no puede verlo. */
+  source: CitationSource | null;
 }
 
 export interface Comment {
@@ -127,10 +133,13 @@ export interface Comment {
   author: Reader;
   body: string;
   createdAt: IsoDate;
+  /** Hora de la última edición; `null` si nunca se editó. */
+  editedAt: IsoDate | null;
   /** Presente cuando el comentario cita una frase del libro. */
   citation: CitedFragment | null;
   replies: readonly Comment[];
   pinned: boolean;
+  likeCount: number;
 }
 
 export interface Thread {
@@ -138,6 +147,15 @@ export interface Thread {
   topic: string;
   openedBy: Reader;
   replyCount: number;
+}
+
+/**
+ * Los primeros elementos de una lista que la base corta (comentarios, hilos).
+ * `hasMore` indica que hay más de los que se muestran.
+ */
+export interface LimitedList<T> {
+  items: readonly T[];
+  hasMore: boolean;
 }
 
 export interface Quote {

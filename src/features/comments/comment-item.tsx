@@ -6,7 +6,10 @@ import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/domain/books";
 import type { Comment, Reader } from "@/lib/domain/types";
 import {
+  COMING_SOON,
   citationSource,
+  editedTitle,
+  likeLabel,
   threadToggleLabel,
 } from "@/features/comments/comment-model";
 
@@ -79,13 +82,25 @@ function AuthorName({ reader, tone }: { reader: Reader; tone: CommentTone }) {
   );
 }
 
+/** "· editado", con la hora de la edición en `title` y en `<time dateTime>`. */
+function EditedMark({ editedAt }: { editedAt: string | null }) {
+  if (editedAt === null) return null;
+  return (
+    <>
+      {" · "}
+      <time dateTime={editedAt} title={editedTitle(editedAt)}>
+        editado
+      </time>
+    </>
+  );
+}
+
 interface CommentItemProps {
   comment: Comment;
   tone: CommentTone;
   /** Muestra las acciones "Me gusta" y "Responder" (hoja de comentarios). */
   showActions?: boolean;
   defaultThreadOpen?: boolean;
-  onReply?: (comment: Comment) => void;
 }
 
 export function CommentItem({
@@ -93,11 +108,9 @@ export function CommentItem({
   tone,
   showActions = false,
   defaultThreadOpen = false,
-  onReply,
 }: CommentItemProps) {
   const styles = toneStyles[tone];
   const [threadOpen, setThreadOpen] = useState(defaultThreadOpen);
-  const [liked, setLiked] = useState(false);
   const hasReplies = comment.replies.length > 0;
 
   return (
@@ -121,6 +134,7 @@ export function CommentItem({
                 </time>
               </>
             )}
+            <EditedMark editedAt={comment.editedAt} />
           </span>
         </p>
 
@@ -133,9 +147,11 @@ export function CommentItem({
             >
               “{comment.citation.text}”
             </blockquote>
-            <figcaption className={cn("mt-1", styles.citationSource)}>
-              {citationSource(comment.citation)}
-            </figcaption>
+            {comment.citation.source && (
+              <figcaption className={cn("mt-1", styles.citationSource)}>
+                {citationSource(comment.citation.source)}
+              </figcaption>
+            )}
           </figure>
         )}
 
@@ -155,19 +171,17 @@ export function CommentItem({
               <>
                 <button
                   type="button"
-                  aria-pressed={liked}
-                  onClick={() => setLiked((value) => !value)}
-                  className={cn(
-                    "min-h-9 cursor-pointer border-0 bg-transparent px-2 text-inherit",
-                    liked && "font-semibold",
-                  )}
+                  disabled
+                  title={COMING_SOON}
+                  className="min-h-9 cursor-not-allowed border-0 bg-transparent px-2 text-inherit"
                 >
-                  Me gusta
+                  {likeLabel(comment.likeCount)}
                 </button>
                 <button
                   type="button"
-                  onClick={() => onReply?.(comment)}
-                  className="min-h-9 cursor-pointer border-0 bg-transparent px-2 text-inherit"
+                  disabled
+                  title={COMING_SOON}
+                  className="min-h-9 cursor-not-allowed border-0 bg-transparent px-2 text-inherit"
                 >
                   Responder
                 </button>
@@ -202,6 +216,9 @@ export function CommentItem({
                 <div className="min-w-0">
                   <p className="text-[13px]">
                     <AuthorName reader={reply.author} tone={tone} />
+                    <span className={styles.meta}>
+                      <EditedMark editedAt={reply.editedAt} />
+                    </span>
                   </p>
                   <p className={cn("mt-1 leading-[1.45]", styles.replyBody)}>
                     {reply.body}

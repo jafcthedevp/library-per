@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { commentsTag, reactionsTag, threadsTag } from "@/lib/data/cache-tags";
+
+describe("etiquetas de caché de la comunidad", () => {
+  it("separa los comentarios por destino", () => {
+    expect(commentsTag({ kind: "book", bookSlug: "tradiciones" })).toBe(
+      "comments:book:tradiciones",
+    );
+    expect(
+      commentsTag({
+        kind: "chapter",
+        bookSlug: "tradiciones",
+        chapterNumber: 3,
+      }),
+    ).toBe("comments:chapter:tradiciones:3");
+    expect(
+      commentsTag({
+        kind: "quote",
+        quoteId: "0b6c9a52-3f4e-4f1a-9a39-6c2a1f0e7d11",
+      }),
+    ).toBe("comments:quote:0b6c9a52-3f4e-4f1a-9a39-6c2a1f0e7d11");
+  });
+
+  it("el libro y uno de sus capítulos no comparten etiqueta", () => {
+    expect(commentsTag({ kind: "book", bookSlug: "a" })).not.toBe(
+      commentsTag({ kind: "chapter", bookSlug: "a", chapterNumber: 1 }),
+    );
+  });
+
+  it("hilos y reacciones van por libro", () => {
+    expect(threadsTag("tradiciones")).toBe("threads:tradiciones");
+    expect(reactionsTag("tradiciones")).toBe("reactions:tradiciones");
+  });
+});

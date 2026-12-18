@@ -78,12 +78,12 @@ function isHexColor(value: string): value is HexColor {
   return /^#[0-9A-Fa-f]{6}$/u.test(value);
 }
 
-function required<T>(value: T | null, path: string): T {
+export function required<T>(value: T | null, path: string): T {
   if (value === null) throw new CatalogRowError(path, "no puede ser nulo");
   return value;
 }
 
-function positiveInteger(value: number, path: string): number {
+export function positiveInteger(value: number, path: string): number {
   if (!Number.isInteger(value) || value < 1) {
     throw new CatalogRowError(
       path,

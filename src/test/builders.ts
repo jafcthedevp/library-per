@@ -2,7 +2,16 @@
  * Constructores de datos para las pruebas de componentes. Devuelven tipos del dominio
  * válidos con valores por defecto; cada prueba cambia solo lo que le importa.
  */
-import type { ChapterSummary, ClassicBook, OwnBook } from "@/lib/domain/types";
+import type {
+  ChapterSummary,
+  ClassicBook,
+  Comment,
+  LimitedList,
+  OwnBook,
+  ReactionCounts,
+  Reader,
+  Thread,
+} from "@/lib/domain/types";
 
 export function chapterSummary(
   number: number,
@@ -62,3 +71,51 @@ export function classicBook(
     ...overrides,
   };
 }
+
+export function reader(id: string, overrides: Partial<Reader> = {}): Reader {
+  return {
+    id,
+    displayName: `Lector ${id}`,
+    initials: "LE",
+    isAuthor: false,
+    ...overrides,
+  };
+}
+
+export function comment(id: string, overrides: Partial<Comment> = {}): Comment {
+  return {
+    id,
+    author: reader(`autor-de-${id}`),
+    body: `Comentario ${id}`,
+    createdAt: "2026-12-14T15:00:00-05:00",
+    editedAt: null,
+    citation: null,
+    replies: [],
+    pinned: false,
+    likeCount: 0,
+    ...overrides,
+  };
+}
+
+export function thread(id: string, overrides: Partial<Thread> = {}): Thread {
+  return {
+    id,
+    topic: `Tema ${id}`,
+    openedBy: reader(`autor-de-${id}`),
+    replyCount: 0,
+    ...overrides,
+  };
+}
+
+export function limitedList<T>(
+  items: readonly T[],
+  hasMore = false,
+): LimitedList<T> {
+  return { items, hasMore };
+}
+
+export const NO_REACTIONS: ReactionCounts = {
+  "Me encantó": 0,
+  "Me hizo reír": 0,
+  "Me dejó pensando": 0,
+};

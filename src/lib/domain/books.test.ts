@@ -7,6 +7,7 @@ import {
   estimateReadingMinutes,
   formatDate,
   formatOrdinal,
+  formatDateTime,
   formatShortDate,
   isQuotable,
   pluralize,
@@ -174,6 +175,19 @@ describe("formatDate", () => {
   it("una fecha con hora se muestra en la hora de Lima", () => {
     // 03:00 UTC del 11 de diciembre son las 22:00 del 10 en Lima.
     expect(formatShortDate("2026-12-11T03:00:00Z")).toMatch(/^10 dic\.?$/u);
+  });
+
+  it("formatDateTime muestra día y hora de Lima en 24 horas", () => {
+    expect(formatDateTime("2026-12-14T20:05:00Z")).toMatch(
+      /^14 dic\.? 2026,? 15:05$/u,
+    );
+    expect(formatDateTime("2026-12-15T03:30:00Z")).toMatch(
+      /^14 dic\.? 2026,? 22:30$/u,
+    );
+  });
+
+  it("formatDateTime rechaza una fecha sin hora", () => {
+    expect(() => formatDateTime("2026-12-14")).toThrow(RangeError);
   });
 
   it("rechaza fechas inválidas", () => {

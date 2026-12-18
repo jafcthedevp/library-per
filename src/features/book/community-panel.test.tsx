@@ -1,49 +1,74 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { comments, emptyReactionCounts, threads } from "@/lib/data/fixtures";
+import {
+  NO_REACTIONS,
+  comment,
+  limitedList,
+  reader,
+  thread,
+} from "@/test/builders";
 import { CommunityPanel } from "@/features/book/community-panel";
 
-function renderPanel() {
+const threads = limitedList([
+  thread("t-1", { topic: "¿Quién es el narrador?", replyCount: 2 }),
+  thread("t-2", { topic: "Lugares reales", replyCount: 1 }),
+]);
+
+function renderPanel(
+  overrides: Partial<Parameters<typeof CommunityPanel>[0]> = {},
+) {
   render(
     <CommunityPanel
-      comments={comments}
+      comments={limitedList([
+        comment("c-1", {
+          body: "Qué final",
+          replies: [
+            comment("c-1-1", {
+              body: "Respuesta del autor",
+              author: reader("autor", { displayName: "Autor", isAuthor: true }),
+            }),
+          ],
+        }),
+      ])}
       threads={threads}
-      reactionCounts={emptyReactionCounts}
+      reactionCounts={NO_REACTIONS}
+      {...overrides}
     />,
   );
 }
 
 describe("Panel de comunidad del libro", () => {
-  it("marca y desmarca una reacción sumando la propia", async () => {
-    const user = userEvent.setup();
-    renderPanel();
+  it("muestra el número real de cada reacción, solo si hay alguna", () => {
+    renderPanel({
+      reactionCounts: { ...NO_REACTIONS, "Me encantó": 3 },
+    });
 
-    await user.click(screen.getByRole("button", { name: "Me encantó" }));
-    const selected = screen.getByRole("button", { name: "Me encantó · 1" });
-    expect(selected).toHaveAttribute("aria-pressed", "true");
-
-    await user.click(selected);
-    expect(screen.getByRole("button", { name: "Me encantó" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    expect(
+      screen.getByRole("button", { name: "Me encantó · 3" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Me hizo reír" }),
+    ).toBeInTheDocument();
   });
 
-  it("solo permite una reacción a la vez", async () => {
-    const user = userEvent.setup();
+  it("las reacciones quedan deshabilitadas hasta que exista la sesión", () => {
     renderPanel();
 
-    await user.click(screen.getByRole("button", { name: "Me encantó" }));
-    await user.click(screen.getByRole("button", { name: "Me hizo reír" }));
+    for (const name of ["Me encantó", "Me hizo reír", "Me dejó pensando"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("title", "Disponible pronto");
+    }
+  });
 
-    expect(screen.getByRole("button", { name: "Me encantó" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+  it("la caja de comentario está deshabilitada y no finge publicar", () => {
+    renderPanel();
+
+    expect(screen.getByLabelText("Escribe un comentario")).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Me hizo reír · 1" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      screen.getByRole("button", { name: "Enviar comentario" }),
+    ).toBeDisabled();
   });
 
   it("alterna entre comentarios e hilos con las pestañas", async () => {
@@ -57,8 +82,8 @@ describe("Panel de comunidad del libro", () => {
     await user.click(screen.getByRole("tab", { name: "Hilos" }));
 
     const panel = screen.getByRole("tabpanel");
-    for (const thread of threads) {
-      expect(within(panel).getByText(thread.topic)).toBeInTheDocument();
+    for (const item of threads.items) {
+      expect(within(panel).getByText(item.topic)).toBeInTheDocument();
     }
   });
 
@@ -79,7 +104,7 @@ describe("Panel de comunidad del libro", () => {
     renderPanel();
 
     const toggle = screen.getByRole("button", {
-      name: "Ver hilo · 2 respuestas",
+      name: "Ver hilo · 1 respuesta",
     });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await user.click(toggle);
@@ -87,35 +112,12 @@ describe("Panel de comunidad del libro", () => {
     expect(
       screen.getByRole("button", { name: "Ocultar hilo" }),
     ).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("[Respuesta del autor]")).toBeInTheDocument();
+    expect(screen.getByText("Respuesta del autor")).toBeInTheDocument();
   });
 
-  it("publica un comentario válido y limpia el campo", async () => {
-    const user = userEvent.setup();
-    renderPanel();
+  it("sin comentarios muestra el estado vacío", () => {
+    renderPanel({ comments: limitedList([]) });
 
-    const input = screen.getByLabelText("Escribe un comentario");
-    await user.type(input, "  Qué capítulo tan bueno  ");
-    await user.click(screen.getByRole("button", { name: "Enviar comentario" }));
-
-    expect(screen.getByText("Qué capítulo tan bueno")).toBeInTheDocument();
-    expect(input).toHaveValue("");
-  });
-
-  it("no publica un comentario vacío y muestra el error", async () => {
-    const user = userEvent.setup();
-    renderPanel();
-    const before = screen.getAllByRole("article").length;
-
-    await user.click(screen.getByRole("button", { name: "Enviar comentario" }));
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Escribe algo antes de enviar.",
-    );
-    expect(screen.getByLabelText("Escribe un comentario")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
-    expect(screen.getAllByRole("article")).toHaveLength(before);
+    expect(screen.getByText("Todavía no hay comentarios.")).toBeInTheDocument();
   });
 });

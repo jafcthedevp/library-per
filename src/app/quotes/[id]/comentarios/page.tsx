@@ -31,10 +31,9 @@ export default async function QuoteCommentsPage({
   const context = await getQuoteById(id);
   if (!context) notFound();
 
-  const target = { kind: "quote", quoteId: id } as const;
   const [comments, threads] = await Promise.all([
-    getComments(target),
-    getThreads(target),
+    getComments({ kind: "quote", quoteId: context.quote.id }),
+    getThreads(context.book.slug),
   ]);
 
   return (

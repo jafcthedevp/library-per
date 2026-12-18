@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   COMMENT_MAX_LENGTH,
-  CURRENT_READER,
   citationSource,
-  createLocalComment,
+  editedTitle,
+  likeLabel,
   threadToggleLabel,
+  truncatedListNote,
   validateCommentBody,
 } from "@/features/comments/comment-model";
 
@@ -30,25 +31,9 @@ describe("validateCommentBody", () => {
   });
 });
 
-describe("createLocalComment", () => {
-  it("crea un comentario sin respuestas ni cita", () => {
-    const date = new Date("2026-12-15T10:00:00Z");
-    const comment = createLocalComment("id-1", "Hola", CURRENT_READER, date);
-    expect(comment).toEqual({
-      id: "id-1",
-      author: CURRENT_READER,
-      body: "Hola",
-      createdAt: "2026-12-15T10:00:00.000Z",
-      citation: null,
-      replies: [],
-      pinned: false,
-    });
-  });
-});
-
 describe("textos", () => {
   it("indica de dónde viene la cita", () => {
-    expect(citationSource({ text: "x", bookNumber: 1, chapterNumber: 3 })).toBe(
+    expect(citationSource({ bookNumber: 1, chapterNumber: 3 })).toBe(
       "Libro 01 · Cap. 3",
     );
   });
@@ -57,5 +42,25 @@ describe("textos", () => {
     expect(threadToggleLabel(false, 2)).toBe("Ver hilo · 2 respuestas");
     expect(threadToggleLabel(false, 1)).toBe("Ver hilo · 1 respuesta");
     expect(threadToggleLabel(true, 2)).toBe("Ocultar hilo");
+  });
+
+  it("muestra el número de Me gusta solo si hay alguno", () => {
+    expect(likeLabel(0)).toBe("Me gusta");
+    expect(likeLabel(3)).toBe("Me gusta · 3");
+  });
+
+  it("explica cuándo se editó", () => {
+    expect(editedTitle("2026-12-14T20:05:00Z")).toMatch(
+      /^Editado el 14 dic\.? 2026,? 15:05$/u,
+    );
+  });
+
+  it("avisa que la lista se cortó en 50", () => {
+    expect(truncatedListNote("comments")).toBe(
+      "Se muestran 50 comentarios: los fijados y los más recientes.",
+    );
+    expect(truncatedListNote("threads")).toBe(
+      "Se muestran los 50 hilos más recientes.",
+    );
   });
 });

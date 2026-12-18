@@ -1,7 +1,12 @@
 import { pluralize } from "@/lib/domain/books";
-import type { Thread } from "@/lib/domain/types";
+import type { LimitedList, Thread } from "@/lib/domain/types";
 import { cn } from "@/lib/cn";
 import type { CommentTone } from "@/features/comments/comment-item";
+import {
+  COMING_SOON,
+  EMPTY_THREADS_MESSAGE,
+  truncatedListNote,
+} from "@/features/comments/comment-model";
 
 const toneStyles = {
   dark: {
@@ -19,23 +24,23 @@ const toneStyles = {
 } as const satisfies Record<CommentTone, Record<string, string>>;
 
 interface ThreadListProps {
-  threads: readonly Thread[];
+  threads: LimitedList<Thread>;
   tone: CommentTone;
 }
 
 /**
- * Lista de hilos. Abrir un hilo y crear uno nuevo quedan deshabilitados hasta
- * que existan en Supabase (docs/specs/0002-modelo-de-datos.md).
+ * Lista de hilos del libro. Abrir un hilo y crear uno nuevo quedan deshabilitados
+ * hasta que exista el inicio de sesión (spec 0003).
  */
 export function ThreadList({ threads, tone }: ThreadListProps) {
   const styles = toneStyles[tone];
   return (
     <div className="flex flex-col gap-[18px]">
-      {threads.length === 0 ? (
-        <p className={styles.meta}>Todavía no hay hilos. Abre el primero.</p>
+      {threads.items.length === 0 ? (
+        <p className={styles.meta}>{EMPTY_THREADS_MESSAGE}</p>
       ) : (
         <ul className="flex list-none flex-col gap-3 p-0">
-          {threads.map((thread) => (
+          {threads.items.map((thread) => (
             <li key={thread.id} className={styles.item}>
               <p className={cn("font-semibold", styles.topic)}>
                 {thread.topic}
@@ -48,10 +53,13 @@ export function ThreadList({ threads, tone }: ThreadListProps) {
           ))}
         </ul>
       )}
+      {threads.hasMore && (
+        <p className={styles.meta}>{truncatedListNote("threads")}</p>
+      )}
       <button
         type="button"
         disabled
-        title="Disponible pronto"
+        title={COMING_SOON}
         className={cn(
           "cursor-not-allowed rounded-full border border-dashed bg-transparent text-sm font-medium",
           styles.newThread,

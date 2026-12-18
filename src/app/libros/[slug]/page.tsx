@@ -46,7 +46,7 @@ export default async function BookPage({
   const target: CommentTarget = { kind: "book", bookSlug: book.slug };
   const [comments, threads, reactionCounts] = await Promise.all([
     getComments(target),
-    getThreads(target),
+    getThreads(book.slug),
     getReactionCounts(book.slug),
   ]);
 

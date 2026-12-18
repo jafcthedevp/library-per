@@ -1,16 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { CloseIcon } from "@/components/ui/icons";
 import { PillTabs, type PillTab } from "@/components/ui/pill-tabs";
-import type { Comment, Thread } from "@/lib/domain/types";
+import type { Comment, LimitedList, Thread } from "@/lib/domain/types";
 import { CommentComposer } from "@/features/comments/comment-composer";
-import { CommentItem } from "@/features/comments/comment-item";
-import {
-  CURRENT_READER,
-  createLocalComment,
-} from "@/features/comments/comment-model";
+import { CommentList } from "@/features/comments/comment-list";
 import { ThreadList } from "@/features/comments/thread-list";
 
 type SheetTab = "comments" | "threads";
@@ -26,8 +22,8 @@ interface CommentsSheetProps {
   /** Fondo detrás de la hoja (color profundo de la portada). */
   backgroundColor: string;
   closeHref: string;
-  comments: readonly Comment[];
-  threads: readonly Thread[];
+  comments: LimitedList<Comment>;
+  threads: LimitedList<Thread>;
 }
 
 /** Hoja inferior de comentarios e hilos (pantalla móvil). */
@@ -39,20 +35,6 @@ export function CommentsSheet({
   threads,
 }: CommentsSheetProps) {
   const [tab, setTab] = useState<SheetTab>("comments");
-  const [localComments, setLocalComments] = useState<readonly Comment[]>([]);
-  const composerRef = useRef<HTMLInputElement>(null);
-  // El primer hilo con respuestas se muestra abierto para invitar a leerlo.
-  const firstThreadId = comments.find((c) => c.replies.length > 0)?.id ?? null;
-
-  function addComment(body: string) {
-    const comment = createLocalComment(
-      crypto.randomUUID(),
-      body,
-      CURRENT_READER,
-      new Date(),
-    );
-    setLocalComments((current) => [...current, comment]);
-  }
 
   return (
     <div
@@ -96,29 +78,19 @@ export function CommentsSheet({
           panelClassName="flex-1 overflow-y-auto p-4"
         >
           {tab === "comments" ? (
-            <ul className="flex list-none flex-col gap-5 p-0">
-              {[...comments, ...localComments].map((comment) => (
-                <li key={comment.id}>
-                  <CommentItem
-                    comment={comment}
-                    tone="light"
-                    showActions
-                    defaultThreadOpen={comment.id === firstThreadId}
-                    onReply={() => composerRef.current?.focus()}
-                  />
-                </li>
-              ))}
-            </ul>
+            // El primer hilo con respuestas se muestra abierto para invitar a leerlo.
+            <CommentList
+              comments={comments}
+              tone="light"
+              showActions
+              openFirstThread
+            />
           ) : (
             <ThreadList threads={threads} tone="light" />
           )}
         </PillTabs>
 
-        <CommentComposer
-          tone="light"
-          onSubmit={addComment}
-          inputRef={composerRef}
-        />
+        <CommentComposer tone="light" />
       </section>
     </div>
   );

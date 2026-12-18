@@ -1,9 +1,12 @@
 /**
  * Capa de acceso a datos. Es la ÚNICA puerta de la UI hacia los datos.
  *
- * El catálogo (libros, capítulos y Quotes) se lee de Supabase como anónimo y se
- * guarda en caché hasta 1 hora con la etiqueta `catalog` (spec 0002, "Lectura desde
- * Supabase"). Los parámetros de URL se validan antes de consultar.
+ * Todo se lee de Supabase como anónimo (spec 0002, "Lectura desde Supabase"):
+ * - El catálogo (libros, capítulos y Quotes), en caché hasta 1 hora con la etiqueta
+ *   `catalog`.
+ * - La comunidad (comentarios, hilos y reacciones), en caché de minutos con una
+ *   etiqueta por destino, para que las escrituras de 0003 la refresquen al momento.
+ * Los parámetros de URL se validan antes de consultar.
  */
 import "server-only";
 
@@ -15,12 +18,18 @@ import type {
   Chapter,
   Comment,
   CommentTarget,
+  LimitedList,
   OwnBook,
   ReactionCounts,
   ShelfId,
   Thread,
 } from "@/lib/domain/types";
-import { CATALOG_TAG } from "@/lib/data/cache-tags";
+import {
+  CATALOG_TAG,
+  commentsTag,
+  reactionsTag,
+  threadsTag,
+} from "@/lib/data/cache-tags";
 import type { QuoteContext } from "@/lib/data/catalog-mappers";
 import {
   queryAllBooks,
@@ -31,7 +40,11 @@ import {
   queryShelfBooks,
   type ChapterContext,
 } from "@/lib/data/catalog-queries";
-import { comments, emptyReactionCounts, threads } from "@/lib/data/fixtures";
+import {
+  queryComments,
+  queryReactionCounts,
+  queryThreads,
+} from "@/lib/data/community-queries";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
 
 export type { ChapterContext, QuoteContext };
@@ -131,22 +144,77 @@ export async function getQuoteById(id: string): Promise<QuoteContext | null> {
   return cachedQuoteById(id);
 }
 
-// Pendiente (spec 0002, paso 3): comentarios, hilos y reacciones desde Supabase.
-// Hasta entonces la maqueta usa el mismo conjunto para cualquier destino.
-export async function getComments(
-  _target: CommentTarget,
-): Promise<readonly Comment[]> {
-  return comments;
+function cacheCommunity(tag: string): void {
+  cacheLife("minutes");
+  cacheTag(tag);
 }
 
+function isValidTarget(target: CommentTarget): boolean {
+  switch (target.kind) {
+    case "book":
+      return isBookSlug(target.bookSlug);
+    case "chapter":
+      return (
+        isBookSlug(target.bookSlug) &&
+        Number.isInteger(target.chapterNumber) &&
+        target.chapterNumber >= 1
+      );
+    case "quote":
+      return isQuoteId(target.quoteId);
+  }
+}
+
+async function cachedComments(
+  target: CommentTarget,
+): Promise<LimitedList<Comment>> {
+  "use cache";
+  cacheCommunity(commentsTag(target));
+  return queryComments(anonClient(), target);
+}
+
+/**
+ * Comentarios raíz de un destino con sus respuestas (máximo 50). Las páginas lo
+ * llaman después de comprobar que el destino existe; un destino mal formado es un
+ * error de programación, no una lista vacía.
+ */
+export async function getComments(
+  target: CommentTarget,
+): Promise<LimitedList<Comment>> {
+  if (!isValidTarget(target)) {
+    throw new RangeError(
+      `Destino de comentarios inválido: ${JSON.stringify(target)}`,
+    );
+  }
+  return cachedComments(target);
+}
+
+async function cachedThreads(bookSlug: string): Promise<LimitedList<Thread>> {
+  "use cache";
+  cacheCommunity(threadsTag(bookSlug));
+  return queryThreads(anonClient(), bookSlug);
+}
+
+/** Hilos del libro, del más nuevo al más antiguo (máximo 50). */
 export async function getThreads(
-  _target: CommentTarget,
-): Promise<readonly Thread[]> {
-  return threads;
+  bookSlug: string,
+): Promise<LimitedList<Thread>> {
+  if (!isBookSlug(bookSlug)) {
+    throw new RangeError(`Slug de libro inválido: ${bookSlug}`);
+  }
+  return cachedThreads(bookSlug);
+}
+
+async function cachedReactionCounts(bookSlug: string): Promise<ReactionCounts> {
+  "use cache";
+  cacheCommunity(reactionsTag(bookSlug));
+  return queryReactionCounts(anonClient(), bookSlug);
 }
 
 export async function getReactionCounts(
-  _bookSlug: string,
+  bookSlug: string,
 ): Promise<ReactionCounts> {
-  return emptyReactionCounts;
+  if (!isBookSlug(bookSlug)) {
+    throw new RangeError(`Slug de libro inválido: ${bookSlug}`);
+  }
+  return cachedReactionCounts(bookSlug);
 }
