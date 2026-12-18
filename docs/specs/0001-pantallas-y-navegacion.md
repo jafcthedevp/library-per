@@ -1,6 +1,6 @@
 # 0001 · Pantallas y navegación
 
-- **Estado:** Implementada (con datos de maqueta)
+- **Estado:** Implementada (lee de Supabase; la escritura llega con 0003)
 - **Fecha:** 2026-12-15
 - **Depende de:** 0005 (sistema de diseño). La persistencia depende de 0002 y 0003.
 - **Maqueta:** https://claude.ai/code/artifact/0c9ba0e0-e9c6-47ae-848c-af2b95ec70a6
@@ -109,7 +109,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 | ---------------------------------------------------------- | --------------------------------------- | ---- |
 | Comentar, responder, reaccionar y dar Me gusta             | Deshabilitado (se ven los datos reales) | 0003 |
 | Abrir y crear hilos                                        | Deshabilitado                           | 0003 |
-| Publicar una cita / compartirla como imagen                | Deshabilitado                           | 0002 |
+| Publicar una cita / compartirla como imagen                | Deshabilitado                           | 0006 |
 | Entrar (iniciar sesión)                                    | Deshabilitado                           | 0003 |
 | Editar, guardar y publicar en el Estudio; asistente Claude | Deshabilitado                           | 0004 |
 | Portada animada en loop                                    | Etiqueta de la maqueta                  | —    |

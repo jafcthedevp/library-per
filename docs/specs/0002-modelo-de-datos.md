@@ -2,14 +2,15 @@
 
 - **Estado:** En curso (aprobada el 2026-12-16)
 - **Fecha:** 2026-12-16
-- **Depende de:** 0003 (roles para las políticas RLS)
+- **Depende de:** 0001 (pantallas). Los roles y `is_author()` se definen aquí; la escritura
+  con sesión (comentar, reaccionar, Me gusta) la habilita 0003.
 
 ## Problema
 
-Hoy los datos salen de `src/lib/data/fixtures.ts`. Hay que guardarlos en Supabase
-(Postgres) cambiando lo mínimo la UI: `src/lib/data/catalog.ts` sigue siendo la única puerta
-a los datos. Solo cambian los tipos que hacen falta para no descargar texto de más
-(ver "Lectura desde Supabase").
+Los datos salían de `src/lib/data/fixtures.ts` (datos de maqueta). Había que guardarlos en
+Supabase (Postgres) cambiando lo mínimo la UI: `src/lib/data/catalog.ts` sigue siendo la
+única puerta a los datos. Solo cambian los tipos que hacen falta para no descargar texto de
+más (ver "Lectura desde Supabase").
 
 ## Alcance
 
@@ -41,9 +42,15 @@ Todas las tablas: `id uuid primary key default gen_random_uuid()`, `created_at t
 | `threads`       | `book_id`, `opened_by`, `topic`, `body`, `edited_at`, `hidden_at`                                                                                                                                                                                                          | `book_id not null`; `check (char_length(topic) between 1 and 120)`; `check (char_length(body) between 1 and 1000)`; índices `(book_id, created_at desc)` y `(opened_by, created_at)` (límite de frecuencia)                                                                                                                           |
 | `comments`      | `author_id`, `book_id`, `chapter_id`, `quote_id`, `thread_id`, `parent_id`, `body`, `citation_text`, `citation_chapter_id`, `pinned`, `edited_at`, `hidden_at`                                                                                                             | `check` de que se apunta **exactamente a uno** de `book_id`/`chapter_id`/`quote_id`/`thread_id`; `check (char_length(body) between 1 and 1000)`; índices por cada destino + `created_at`, por `parent_id` y `(author_id, created_at)` (límite de frecuencia)                                                                          |
 | `reports`       | `reporter_id`, `comment_id`, `thread_id`, `reason`                                                                                                                                                                                                                         | `check` de que se apunta exactamente a uno de `comment_id`/`thread_id`; únicos parciales `(reporter_id, comment_id)` y `(reporter_id, thread_id)`; índices por destino                                                                                                                                                                |
-| `reactions`     | `user_id`, `book_id`, `chapter_id`, `kind`                                                                                                                                                                                                                                 | Una reacción por usuario y destino: índices únicos parciales `(user_id, book_id)` y `(user_id, chapter_id)`; índice por destino para contar                                                                                                                                                                                           |
+| `reactions`     | `user_id`, `book_id`, `chapter_id`, `kind`                                                                                                                                                                                                                                 | `check` de que se apunta exactamente a uno de `book_id`/`chapter_id`; una reacción por usuario y destino: `unique (user_id, book_id)` y `unique (user_id, chapter_id)`; índices `(book_id, kind)` y `(chapter_id, kind)` para contar                                                                                                  |
 | `quote_likes`   | `user_id`, `quote_id`                                                                                                                                                                                                                                                      | clave primaria `(user_id, quote_id)`; índice `(quote_id)`                                                                                                                                                                                                                                                                             |
 | `comment_likes` | `user_id`, `comment_id`                                                                                                                                                                                                                                                    | clave primaria `(user_id, comment_id)`; índice `(comment_id)`                                                                                                                                                                                                                                                                         |
+
+`chapters.blocks` es un arreglo de `ChapterBlock` (`src/lib/domain/types.ts`): `paragraph`
+(prosa), `heading` (sección dentro del capítulo), `verse` (estrofa, con sus líneas) y
+`quote` (fragmento que también se publicó como Quote, con `quoteId` y `text`). El bloque
+`quote` repite `quotes.text` y su `quoteId` no tiene clave foránea (ver "Preguntas
+abiertas").
 
 Reglas que un `check` no puede expresar, aplicadas con un trigger `before insert`:
 
@@ -334,8 +341,8 @@ Mientras no haya libros propios, `/estudio` responde "no existe".
 
 Solo lectura: comentarios, lista de hilos y recuento de reacciones salen de Supabase. Nadie
 puede escribir hasta 0003 (no hay sesión), así que hoy la base no tiene comentarios, hilos
-ni reacciones y el sitio muestra los estados vacíos. `fixtures.ts` deja de usarse en la app
-y pasa a `src/test/` (solo pruebas de componentes).
+ni reacciones y el sitio muestra los estados vacíos. `fixtures.ts` se eliminó: las pruebas
+de componentes usan los constructores de datos de `src/test/builders.ts`.
 
 **Dominio** (`types.ts`):
 
@@ -482,8 +489,13 @@ Entre paréntesis, lo que aún falta probar.
 
 ## Preguntas abiertas
 
-Ninguna. La tarjeta de "Publicar en {SITE_NAME}" (pantalla Citar) va al perfil de quien la
-publica y al feed de sus seguidores: se define en 0006 (fase 2). En el MVP el botón sigue
+- **Bloque `quote` y tabla `quotes`:** el texto de un Quote vive en los dos sitios y nada
+  garantiza que `quoteId` exista ni que los textos coincidan. Hay que decidir una sola
+  fuente de verdad antes del Estudio (0004), que crea Quotes, y de los Quotes de lectores
+  (0006), que no pueden escribir en los bloques del capítulo.
+
+La tarjeta de "Publicar en {SITE_NAME}" (pantalla Citar) va al perfil de quien la publica y
+al feed de sus seguidores: se define en 0006 (fase 2). En el MVP el botón sigue
 deshabilitado.
 
 ## Preparación para la plataforma abierta (fase 3)

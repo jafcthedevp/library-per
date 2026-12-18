@@ -25,6 +25,7 @@ protección del Estudio y botón "Entrar" / menú de usuario.
 ## Seguridad
 
 - Sesión con `@supabase/ssr` en cookies HTTP-only; `getUser()` en el servidor (no confiar en `getSession()` para decisiones de acceso).
+- La sesión se refresca en `proxy.ts`: en Next 16 `middleware.ts` está obsoleto y pasó a llamarse `proxy.ts` (guía `file-conventions/proxy.md`).
 - Comprobación del rol en el servidor (layout de `/estudio`, Server Actions) **y** en la base (RLS con `is_author()`). Las dos capas son obligatorias.
 - El rol `author` no se puede asignar desde la app.
 - Redirecciones solo a rutas internas (lista permitida) para evitar redirecciones abiertas.
@@ -39,4 +40,4 @@ protección del Estudio y botón "Entrar" / menú de usuario.
 
 ## Decisiones
 
-- Mientras no exista esta spec implementada, `src/app/estudio/layout.tsx` responde 404 en producción.
+- Mientras no exista esta spec implementada, `src/app/estudio/layout.tsx` responde 404 en producción (condición sobre `NODE_ENV`). Al implementarla, esa condición se reemplaza por la comprobación de sesión y rol en el servidor, igual en desarrollo y en producción.
