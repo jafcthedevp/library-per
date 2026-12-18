@@ -13,11 +13,11 @@ para que el flujo del lector se pueda probar antes de conectar la base de datos.
 ## Alcance
 
 **Incluye:** las 7 pantallas, sus rutas, la navegación entre ellas y toda la interacción
-local (filtros, pestañas, reacciones, tema del lector, selección de texto, etc.).
+local (filtros, pestañas, tema del lector, selección de texto, etc.).
 
 **No incluye:** guardar datos (comentarios, reacciones, Me gusta, citas), inicio de sesión
-ni el asistente Claude. Esas acciones existen en la UI pero no persisten o están
-deshabilitadas (ver "Pendiente").
+ni el asistente Claude. Esas acciones se ven en la UI pero están deshabilitadas (ver
+"Pendiente"); hasta el paso 3 de 0002 algunas guardaban solo en el navegador.
 
 ## Flujo del lector
 
@@ -54,7 +54,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 - Portada grande con animación de acercamiento; datos calculados: capítulos publicados, minutos de lectura (200 palabras/min, a partir del recuento de palabras que guarda la base) y fecha de actualización.
 - Los clásicos muestran "Texto: Wikisource" con enlace a la revisión importada (se abre en otra pestaña, avisado en el nombre accesible).
-- Panel de comunidad: reacciones (una por lector, se puede quitar), pestañas Comentarios/Hilos con el patrón ARIA de pestañas y flechas del teclado, hilos desplegables y caja para comentar con validación (no vacío, máximo 1000 caracteres).
+- Panel de comunidad: reacciones con su número real, pestañas Comentarios/Hilos con el patrón ARIA de pestañas y flechas del teclado, hilos desplegables y caja para comentar. Reaccionar y comentar quedan deshabilitados hasta el inicio de sesión (0003); la validación (no vacío, máximo 1000 caracteres) vive en `comment-model.ts` para la Server Action de 0003.
 
 ### 3. Quotes (feed)
 
@@ -75,8 +75,8 @@ Las URLs se construyen con `src/lib/routes.ts`.
 ### 5. Comentarios e hilos (móvil)
 
 - Hoja inferior sobre el color del libro, con el texto comentado de fondo.
-- Pestañas Comentarios/Hilos, Me gusta, Responder (lleva el foco a la caja) y hilos desplegables; el primer hilo con respuestas abre desplegado.
-- Sin comentarios: "Todavía no hay comentarios. Escribe el primero." (igual en el panel de la ficha del libro; llega con los comentarios reales, paso 3 de 0002). Sin hilos: "Todavía no hay hilos. Abre el primero."
+- Pestañas Comentarios/Hilos, Me gusta (con su número), Responder y hilos desplegables; el primer hilo con respuestas abre desplegado. Me gusta, Responder y la caja quedan deshabilitados hasta 0003.
+- Sin comentarios: "Todavía no hay comentarios." (igual en el panel de la ficha del libro). Sin hilos: "Todavía no hay hilos." Sin la invitación ("Escribe el primero", "Abre el primero") mientras comentar y abrir hilos estén deshabilitados (spec 0002, paso 3); vuelve con 0003.
 
 ### 6. Citar un fragmento
 
@@ -97,7 +97,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 - [x] Cada pantalla de la maqueta tiene su ruta y se ve igual en escritorio y móvil.
 - [x] Galería: estantes, filtros, acordeón y foco con teclado (pruebas en `gallery.test.tsx`).
-- [x] Libro: reacciones, pestañas con teclado, hilos y validación de comentarios (`community-panel.test.tsx`).
+- [x] Libro: reacciones con su número, pestañas con teclado, hilos y acciones deshabilitadas (`community-panel.test.tsx`); comentarios, citas, "editado" y estados vacíos (`comment-list.test.tsx`, `thread-list.test.tsx`).
 - [x] Feed: avanzar, Me gusta por fragmento, "Este libro" y enlaces correctos (`quote-feed.test.tsx`).
 - [x] Lector: tema y tamaño de letra (`reader-shell.test.tsx`); índice, progreso y selección (`reader-model.test.ts`).
 - [x] Citar: texto desde la URL, estado vacío y colores (`quote-composer.test.tsx`, `cite-model.test.ts`).
@@ -105,15 +105,15 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 ## Pendiente (otras specs)
 
-| Acción                                                     | Estado actual                   | Spec |
-| ---------------------------------------------------------- | ------------------------------- | ---- |
-| Guardar comentarios, reacciones y Me gusta                 | Solo en la sesión del navegador | 0002 |
-| Abrir y crear hilos                                        | Deshabilitado                   | 0002 |
-| Publicar una cita / compartirla como imagen                | Deshabilitado                   | 0002 |
-| Entrar (iniciar sesión)                                    | Deshabilitado                   | 0003 |
-| Editar, guardar y publicar en el Estudio; asistente Claude | Deshabilitado                   | 0004 |
-| Portada animada en loop                                    | Etiqueta de la maqueta          | —    |
-| Recordar tema y tamaño de letra del lector                 | No persiste                     | —    |
+| Acción                                                     | Estado actual                           | Spec |
+| ---------------------------------------------------------- | --------------------------------------- | ---- |
+| Comentar, responder, reaccionar y dar Me gusta             | Deshabilitado (se ven los datos reales) | 0003 |
+| Abrir y crear hilos                                        | Deshabilitado                           | 0003 |
+| Publicar una cita / compartirla como imagen                | Deshabilitado                           | 0002 |
+| Entrar (iniciar sesión)                                    | Deshabilitado                           | 0003 |
+| Editar, guardar y publicar en el Estudio; asistente Claude | Deshabilitado                           | 0004 |
+| Portada animada en loop                                    | Etiqueta de la maqueta                  | —    |
+| Recordar tema y tamaño de letra del lector                 | No persiste                             | —    |
 
 ## Decisiones y desviaciones
 
@@ -123,4 +123,4 @@ Las URLs se construyen con `src/lib/routes.ts`.
 - **Estudio**: la maqueta mostraba "Guardado automáticamente"; como aún no se guarda nada, se muestra el estado real del capítulo.
 - **Fragmentos para Quotes**: se listan los pasajes del capítulo; la sugerencia automática de Claude llega con la spec 0004.
 - **Estantes**: botones con `aria-pressed` en lugar de pestañas ARIA, porque no controlan un panel separado.
-- **Fin de los datos de maqueta** (spec 0002, "Lectura desde Supabase"): el sitio muestra solo lo que hay en la base. Las pruebas de componentes usan constructores de datos (`src/test/builders.ts`) y los comentarios de la maqueta (`fixtures.ts`, que el sitio usa hasta el paso 3 de 0002); nunca se cargan en la base de producción. Mientras no haya libros propios ni Quotes, se ven los estados vacíos.
+- **Fin de los datos de maqueta** (spec 0002, "Lectura desde Supabase"): el sitio muestra solo lo que hay en la base. Las pruebas de componentes usan constructores de datos (`src/test/builders.ts`); los datos de maqueta (`fixtures.ts`) se eliminaron con el paso 3 de 0002 y nunca se cargaron en la base. Mientras no haya libros propios ni Quotes, se ven los estados vacíos.

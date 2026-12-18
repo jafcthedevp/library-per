@@ -52,8 +52,8 @@ src/
   components/ui/       Piezas reutilizables sin lógica de dominio (icons, avatar, pill-tabs)
   components/layout/   Cabeceras y marcos compartidos
   lib/domain/          Tipos del dominio (types.ts) y reglas de negocio puras
-  lib/data/            ÚNICA puerta a los datos (catalog.ts, con caché). catalog-queries.ts = consultas
-                       a Supabase; catalog-mappers.ts = filas → dominio; fixtures.ts = comentarios de maqueta
+  lib/data/            ÚNICA puerta a los datos (catalog.ts, con caché). catalog-queries.ts y
+                       community-queries.ts = consultas a Supabase; *-mappers.ts = filas → dominio
                        database.types.ts = tipos generados de Supabase (no editar a mano)
   lib/classics/        Importación de clásicos desde Wikisource (lógica pura, con pruebas)
   lib/db/              Lógica pura de los comandos `pnpm db:*` (validar la conexión, leer resultados)

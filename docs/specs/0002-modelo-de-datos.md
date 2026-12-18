@@ -32,17 +32,18 @@ de los clásicos desde Wikisource.
 
 Todas las tablas: `id uuid primary key default gen_random_uuid()`, `created_at timestamptz not null default now()` y **RLS activado**.
 
-| Tabla         | Columnas clave                                                                                                                                                                                                                                                             | Restricciones e índices                                                                                                                                                                                                                                                                                                               |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profiles`    | `id` (= `auth.users.id`), `display_name`, `initials`, `role` (`reader` \| `author`)                                                                                                                                                                                        | `role` con valor por defecto `reader`                                                                                                                                                                                                                                                                                                 |
-| `books`       | `owner_id` (solo libros propios), `slug`, `shelf` (`mine` \| `classics`), `position`, `title`, `hook`, `synopsis`, `category`, `cover_color`, `status`, `updated_at`, `classic_author_name`, `classic_author_born`, `classic_author_died`, `source_url`, `source_revision` | `unique(slug)`; `unique(shelf, position)`; `check (cover_color ~ '^#[0-9A-Fa-f]{6}$')`; `check` de categoría válida por estante; `check` de que los campos de autor y de fuente existen **solo y siempre** en clásicos; `check` de que `owner_id` existe solo y siempre en libros propios; índices `(shelf, position)` y `(owner_id)` |
-| `chapters`    | `book_id`, `number`, `title`, `status` (`publicado` \| `borrador`), `published_at`, `blocks jsonb`                                                                                                                                                                         | `unique(book_id, number)`; índice parcial `(book_id, number) where status = 'publicado'`                                                                                                                                                                                                                                              |
-| `quotes`      | `chapter_id`, `text`, `feed_position`                                                                                                                                                                                                                                      | `check (char_length(text) between 1 and 280)`; índice `(feed_position)` y `(chapter_id)`                                                                                                                                                                                                                                              |
-| `threads`     | `book_id`, `opened_by`, `topic`, `body`, `edited_at`, `hidden_at`                                                                                                                                                                                                          | `book_id not null`; `check (char_length(topic) between 1 and 120)`; `check (char_length(body) between 1 and 1000)`; índices `(book_id, created_at desc)` y `(opened_by, created_at)` (límite de frecuencia)                                                                                                                           |
-| `comments`    | `author_id`, `book_id`, `chapter_id`, `quote_id`, `thread_id`, `parent_id`, `body`, `citation_text`, `citation_chapter_id`, `pinned`, `edited_at`, `hidden_at`                                                                                                             | `check` de que se apunta **exactamente a uno** de `book_id`/`chapter_id`/`quote_id`/`thread_id`; `check (char_length(body) between 1 and 1000)`; índices por cada destino + `created_at`, por `parent_id` y `(author_id, created_at)` (límite de frecuencia)                                                                          |
-| `reports`     | `reporter_id`, `comment_id`, `thread_id`, `reason`                                                                                                                                                                                                                         | `check` de que se apunta exactamente a uno de `comment_id`/`thread_id`; únicos parciales `(reporter_id, comment_id)` y `(reporter_id, thread_id)`; índices por destino                                                                                                                                                                |
-| `reactions`   | `user_id`, `book_id`, `chapter_id`, `kind`                                                                                                                                                                                                                                 | Una reacción por usuario y destino: índices únicos parciales `(user_id, book_id)` y `(user_id, chapter_id)`; índice por destino para contar                                                                                                                                                                                           |
-| `quote_likes` | `user_id`, `quote_id`                                                                                                                                                                                                                                                      | clave primaria `(user_id, quote_id)`; índice `(quote_id)`                                                                                                                                                                                                                                                                             |
+| Tabla           | Columnas clave                                                                                                                                                                                                                                                             | Restricciones e índices                                                                                                                                                                                                                                                                                                               |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`      | `id` (= `auth.users.id`), `display_name`, `initials`, `role` (`reader` \| `author`)                                                                                                                                                                                        | `role` con valor por defecto `reader`                                                                                                                                                                                                                                                                                                 |
+| `books`         | `owner_id` (solo libros propios), `slug`, `shelf` (`mine` \| `classics`), `position`, `title`, `hook`, `synopsis`, `category`, `cover_color`, `status`, `updated_at`, `classic_author_name`, `classic_author_born`, `classic_author_died`, `source_url`, `source_revision` | `unique(slug)`; `unique(shelf, position)`; `check (cover_color ~ '^#[0-9A-Fa-f]{6}$')`; `check` de categoría válida por estante; `check` de que los campos de autor y de fuente existen **solo y siempre** en clásicos; `check` de que `owner_id` existe solo y siempre en libros propios; índices `(shelf, position)` y `(owner_id)` |
+| `chapters`      | `book_id`, `number`, `title`, `status` (`publicado` \| `borrador`), `published_at`, `blocks jsonb`                                                                                                                                                                         | `unique(book_id, number)`; índice parcial `(book_id, number) where status = 'publicado'`                                                                                                                                                                                                                                              |
+| `quotes`        | `chapter_id`, `text`, `feed_position`                                                                                                                                                                                                                                      | `check (char_length(text) between 1 and 280)`; índice `(feed_position)` y `(chapter_id)`                                                                                                                                                                                                                                              |
+| `threads`       | `book_id`, `opened_by`, `topic`, `body`, `edited_at`, `hidden_at`                                                                                                                                                                                                          | `book_id not null`; `check (char_length(topic) between 1 and 120)`; `check (char_length(body) between 1 and 1000)`; índices `(book_id, created_at desc)` y `(opened_by, created_at)` (límite de frecuencia)                                                                                                                           |
+| `comments`      | `author_id`, `book_id`, `chapter_id`, `quote_id`, `thread_id`, `parent_id`, `body`, `citation_text`, `citation_chapter_id`, `pinned`, `edited_at`, `hidden_at`                                                                                                             | `check` de que se apunta **exactamente a uno** de `book_id`/`chapter_id`/`quote_id`/`thread_id`; `check (char_length(body) between 1 and 1000)`; índices por cada destino + `created_at`, por `parent_id` y `(author_id, created_at)` (límite de frecuencia)                                                                          |
+| `reports`       | `reporter_id`, `comment_id`, `thread_id`, `reason`                                                                                                                                                                                                                         | `check` de que se apunta exactamente a uno de `comment_id`/`thread_id`; únicos parciales `(reporter_id, comment_id)` y `(reporter_id, thread_id)`; índices por destino                                                                                                                                                                |
+| `reactions`     | `user_id`, `book_id`, `chapter_id`, `kind`                                                                                                                                                                                                                                 | Una reacción por usuario y destino: índices únicos parciales `(user_id, book_id)` y `(user_id, chapter_id)`; índice por destino para contar                                                                                                                                                                                           |
+| `quote_likes`   | `user_id`, `quote_id`                                                                                                                                                                                                                                                      | clave primaria `(user_id, quote_id)`; índice `(quote_id)`                                                                                                                                                                                                                                                                             |
+| `comment_likes` | `user_id`, `comment_id`                                                                                                                                                                                                                                                    | clave primaria `(user_id, comment_id)`; índice `(comment_id)`                                                                                                                                                                                                                                                                         |
 
 Reglas que un `check` no puede expresar, aplicadas con un trigger `before insert`:
 
@@ -170,16 +171,16 @@ devuelve una fila por caso con `caso` (texto), `ok` (booleano) y `detalle` (text
 
 ## Políticas RLS
 
-| Tabla                      | Leer                                                                               | Crear                                                 | Editar / borrar                                                                |
-| -------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `books`                    | Todos                                                                              | Autor: los suyos (`owner_id = auth.uid()`) o clásicos | Libros propios: su dueño (con rol autor); clásicos: el autor                   |
-| `chapters`                 | Todos si `status = 'publicado'`; autor todos                                       | Autor                                                 | Autor                                                                          |
-| `quotes`                   | Todos si su capítulo está publicado                                                | Autor                                                 | Autor                                                                          |
-| `threads`                  | Todos si `hidden_at is null`; el dueño y el autor siempre                          | Usuario con sesión, `opened_by = auth.uid()`          | Editar: el dueño; borrar: el dueño o el autor; ocultar o mostrar: autor        |
-| `comments`                 | Todos si `hidden_at is null` (de contenido publicado); el dueño y el autor siempre | Usuario con sesión, `author_id = auth.uid()`          | Editar: el dueño; borrar: el dueño o el autor; fijar, ocultar o mostrar: autor |
-| `reports`                  | Solo el autor                                                                      | Usuario con sesión, `reporter_id = auth.uid()`        | Borrar: autor (al resolver)                                                    |
-| `reactions`, `quote_likes` | Todos (agregados)                                                                  | Usuario con sesión, `user_id = auth.uid()`            | Solo el dueño                                                                  |
-| `profiles`                 | Todos (`display_name`, `initials`)                                                 | Trigger al registrarse                                | El dueño, sin cambiar `role`                                                   |
+| Tabla                                       | Leer                                                                               | Crear                                                 | Editar / borrar                                                                |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `books`                                     | Todos                                                                              | Autor: los suyos (`owner_id = auth.uid()`) o clásicos | Libros propios: su dueño (con rol autor); clásicos: el autor                   |
+| `chapters`                                  | Todos si `status = 'publicado'`; autor todos                                       | Autor                                                 | Autor                                                                          |
+| `quotes`                                    | Todos si su capítulo está publicado                                                | Autor                                                 | Autor                                                                          |
+| `threads`                                   | Todos si `hidden_at is null`; el dueño y el autor siempre                          | Usuario con sesión, `opened_by = auth.uid()`          | Editar: el dueño; borrar: el dueño o el autor; ocultar o mostrar: autor        |
+| `comments`                                  | Todos si `hidden_at is null` (de contenido publicado); el dueño y el autor siempre | Usuario con sesión, `author_id = auth.uid()`          | Editar: el dueño; borrar: el dueño o el autor; fijar, ocultar o mostrar: autor |
+| `reports`                                   | Solo el autor                                                                      | Usuario con sesión, `reporter_id = auth.uid()`        | Borrar: autor (al resolver)                                                    |
+| `reactions`, `quote_likes`, `comment_likes` | Todos (agregados)                                                                  | Usuario con sesión, `user_id = auth.uid()`            | Solo el dueño                                                                  |
+| `profiles`                                  | Todos (`display_name`, `initials`)                                                 | Trigger al registrarse                                | El dueño, sin cambiar `role`                                                   |
 
 El rol de autor se comprueba con una función `is_author()` `security definer` y `stable`
 que lee `profiles.role`; cambiar `role` solo es posible desde una migración o el panel.
@@ -205,9 +206,8 @@ público y lo limita RLS. La lectura con sesión (borradores, Estudio) llega con
 - `ClassicBook` gana `source: { url: string; revision: number }`; la página del libro
   muestra "Texto: Wikisource" con enlace a la revisión importada.
 - `QuoteContext.book` pasa a `BookInfo`: el feed no necesita la lista de capítulos.
-- Comentarios (paso 3): `Comment` y `Thread` ganan `editedAt: IsoDate | null`; `Thread`
-  gana `body` y `createdAt`; `CommentTarget` gana `{ kind: "thread"; threadId }`. Los
-  ocultos no llegan a los lectores (los filtra RLS), así que el dominio no necesita `hiddenAt`.
+- Comentarios (paso 3): ver "Comunidad (paso 3)". Los ocultos no llegan a los lectores
+  (los filtra RLS), así que el dominio no necesita `hiddenAt`.
 
 ### Recuento de palabras en la base
 
@@ -234,17 +234,17 @@ Una petición por función (sin N+1), solo las columnas que se usan, filtradas y
 en la base. Cada fila se valida y se convierte al dominio (`catalog-mappers.ts`, funciones
 puras); una fila inválida lanza un error con su ruta, nunca se descarta en silencio.
 
-| Función                            | La usa                                  | Consulta                                                                                                    | Índice                            |
-| ---------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `getShelfBooks(shelf)`             | Galería                                 | `books` del estante + `chapters(number, title, status, word_count)`, por `position`                         | `(shelf, position)`               |
-| `getAllBooks()`                    | `generateStaticParams`                  | Igual, sin filtro de estante                                                                                | —                                 |
-| `getBookBySlug(slug)`              | Ficha del libro                         | Un libro + la lista de capítulos                                                                            | `unique(slug)`                    |
-| `getPublishedChapter(slug, n)`     | Lector, Citar, comentarios del capítulo | Un libro + la lista de capítulos + `blocks` **solo** del capítulo `n` (embebido con alias y filtro)         | `unique(slug)`, parcial publicado |
-| `getQuoteFeed()`                   | Feed                                    | `quotes` + su capítulo (número, título) + su libro (`BookInfo`), por `feed_position`                        | `(feed_position)`                 |
-| `getQuoteById(id)`                 | Comentarios de un Quote                 | Igual, un `id`                                                                                              | clave primaria                    |
-| `getComments(target)` (paso 3)     | Ficha, capítulo, Quote                  | Comentarios raíz del destino + autor (`profiles`) + respuestas embebidas, fijados primero y luego por fecha | por destino + `created_at`        |
-| `getThreads(bookSlug)` (paso 3)    | Ficha y hojas de comentarios            | Hilos del libro + quien lo abrió + `comments(count)`, del más nuevo al más antiguo                          | `(book_id, created_at desc)`      |
-| `getReactionCounts(slug)` (paso 3) | Ficha                                   | Función `public.reaction_counts(book_slug)` (`stable`, `security invoker`): `count` por `kind` en la base   | por destino                       |
+| Función                            | La usa                                  | Consulta                                                                                            | Índice                            |
+| ---------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `getShelfBooks(shelf)`             | Galería                                 | `books` del estante + `chapters(number, title, status, word_count)`, por `position`                 | `(shelf, position)`               |
+| `getAllBooks()`                    | `generateStaticParams`                  | Igual, sin filtro de estante                                                                        | —                                 |
+| `getBookBySlug(slug)`              | Ficha del libro                         | Un libro + la lista de capítulos                                                                    | `unique(slug)`                    |
+| `getPublishedChapter(slug, n)`     | Lector, Citar, comentarios del capítulo | Un libro + la lista de capítulos + `blocks` **solo** del capítulo `n` (embebido con alias y filtro) | `unique(slug)`, parcial publicado |
+| `getQuoteFeed()`                   | Feed                                    | `quotes` + su capítulo (número, título) + su libro (`BookInfo`), por `feed_position`                | `(feed_position)`                 |
+| `getQuoteById(id)`                 | Comentarios de un Quote                 | Igual, un `id`                                                                                      | clave primaria                    |
+| `getComments(target)` (paso 3)     | Ficha, capítulo, Quote                  | Ver "Comunidad (paso 3)"                                                                            | por destino + `created_at`        |
+| `getThreads(bookSlug)` (paso 3)    | Ficha y hojas de comentarios            | Ver "Comunidad (paso 3)"                                                                            | `(book_id, created_at desc)`      |
+| `getReactionCounts(slug)` (paso 3) | Ficha                                   | Ver "Comunidad (paso 3)"                                                                            | `(book_id, kind)`                 |
 
 Los parámetros de URL se validan antes de consultar (slug con el formato de la base, id de
 Quote como UUID, `src/lib/domain/identifiers.ts`): un valor inválido muestra la página
@@ -264,10 +264,17 @@ Cada función usa `'use cache'` con `cacheLife` explícito y `cacheTag`:
 
 - Catálogo (libros, capítulos, Quotes): `cacheLife('hours')`, etiqueta `catalog`. Publicar
   en el Estudio (0004) la invalida con `updateTag`. Un cambio que entra directo a la base
-  (`pnpm db:run`, SQL Editor) no avisa a la app: se ve al revalidar (máximo 1 hora), al
-  desplegar o al ejecutar `pnpm cache:refresh`.
-- Comunidad (paso 3): `cacheLife('minutes')`, etiquetas por destino; cada escritura las
-  invalida con `updateTag` para que quien escribe vea su comentario al instante.
+  (`pnpm db:run`, SQL Editor) no avisa a la app: se ve al revalidar (máximo 1 hora) o al
+  ejecutar `pnpm cache:refresh`.
+- **El build reutiliza la caché de datos.** Next guarda las respuestas de Supabase en
+  `.next/cache/fetch-cache`, que se conserva entre builds (y entre despliegues si la
+  plataforma restaura `.next/cache`). Un build hecho antes de que venza una entrada usa
+  los datos guardados, no los de la base (se comprobó el 2026-12-18: un build tres
+  minutos después de borrar datos de prueba aún los mostraba). Para un build con datos
+  frescos se borra `.next/cache/fetch-cache` antes de `pnpm build`.
+- Comunidad (paso 3): `cacheLife('minutes')` (se revalida cada minuto), etiquetas por
+  destino (ver "Comunidad (paso 3)"); cada escritura (0003) las invalidará con
+  `updateTag` para que quien escribe vea su comentario al instante.
 
 ### Refrescar el catálogo a mano (`pnpm cache:refresh`)
 
@@ -321,6 +328,96 @@ Mientras no haya libros propios, `/estudio` responde "no existe".
   las variables públicas de Supabase y falla si faltan; nunca ve `SUPABASE_DB_URL`. No forma parte de `pnpm check`, que
   debe poder correr sin red; se ejecuta antes de cada commit que toque `src/lib/data`.
 
+### Comunidad (paso 3)
+
+> **Estado de esta subsección:** Aprobada (2026-12-18).
+
+Solo lectura: comentarios, lista de hilos y recuento de reacciones salen de Supabase. Nadie
+puede escribir hasta 0003 (no hay sesión), así que hoy la base no tiene comentarios, hilos
+ni reacciones y el sitio muestra los estados vacíos. `fixtures.ts` deja de usarse en la app
+y pasa a `src/test/` (solo pruebas de componentes).
+
+**Dominio** (`types.ts`):
+
+- `Comment` gana `editedAt: IsoDate | null` y `likeCount: number` (Me gusta del comentario).
+- `CitedFragment` pasa a `{ text; source: { bookNumber; chapterNumber } | null }`: la fuente
+  es `null` cuando el capítulo citado volvió a borrador (RLS lo oculta al lector). Se
+  muestra la cita sin la línea "Libro · Cap.", en lugar de romper la página.
+- `Thread` no cambia: el cuerpo, la fecha, `editedAt` y el destino `{ kind: "thread" }`
+  llegan con la página del hilo en 0003, cuando se puedan abrir hilos. Hoy la lista solo
+  muestra tema, quién lo abrió y respuestas.
+- `getThreads` recibe el slug del libro (los hilos son del libro, también en las hojas de
+  comentarios de un capítulo o un Quote).
+
+**Consultas** (una petición cada una, `community-queries.ts` + `community-mappers.ts` con pruebas):
+
+| Función                   | Consulta                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getComments(target)`     | Comentarios raíz (`parent_id is null`) del destino: libro por slug, capítulo por slug + número, Quote por id (embebido `!inner` filtrado). Autor (`profiles`: id, nombre, iniciales, rol), cita (capítulo citado → número + posición del libro), `comment_likes(count)` y respuestas embebidas (cada una con su autor y su `comment_likes(count)`) (de la más antigua a la más nueva). Orden: fijados primero, luego del más nuevo al más antiguo; se piden 51 y se muestran 50 |
+| `getThreads(bookSlug)`    | Hilos del libro + quien lo abrió + `comments(count)` (RLS ya descuenta los ocultos), del más nuevo al más antiguo; se piden 51 y se muestran 50                                                                                                                                                                                                                                                                                                                                 |
+| `getReactionCounts(slug)` | `rpc("reaction_counts", { book_slug })`: nueva función `public.reaction_counts(book_slug text) returns table (kind reaction_kind, total bigint)`, `stable`, `security invoker`, `set search_path = ''`; cuenta en la base con `group by kind`. Las clases sin reacciones valen 0; una clase desconocida es un error                                                                                                                                                             |
+
+Si hay más de 50, la lista lo dice ("Se muestran los 50 comentarios más recientes."), sin
+botón de "ver más" hasta que el volumen lo pida. Un comentario oculto se lleva sus
+respuestas, porque solo se piden respuestas de comentarios raíz visibles.
+
+**Caché:** `cacheLife('minutes')` y una etiqueta por destino, construida por una función
+pura con pruebas (`cache-tags.ts`): `comments:book:<slug>`, `comments:chapter:<slug>:<n>`,
+`comments:quote:<id>`, `threads:<slug>` y `reactions:<slug>`. Las escrituras de 0003 las
+invalidan con `updateTag`.
+
+**UI:**
+
+- "· editado" junto a la fecha, con la hora de edición en `title` y en `<time dateTime>`.
+- Estados vacíos: "Todavía no hay comentarios." y "Todavía no hay hilos." (sin invitar a
+  una acción que aún no existe).
+- **Escribir queda deshabilitado hasta 0003** (`disabled` + `title="Disponible pronto"`):
+  la caja de comentario, Responder, Me gusta y las reacciones. Hoy guardan en el navegador
+  y se pierden al recargar; junto a comentarios reales eso fingiría que se publicó. Las
+  reacciones muestran su número real.
+
+**Pruebas:**
+
+- Unitarias: mapeos (comentario con y sin cita, fuente oculta, respuestas, editado, rol de
+  autor; filas inválidas), recuento de reacciones, etiquetas y el corte de 50.
+- SQL (`supabase/tests/`): `reaction_counts` como anónimo con reacciones de prueba (se
+  deshacen solas), solo de ese libro; `comment_likes`: el anónimo no marca, el lector
+  marca una vez a su nombre, no a nombre de otro ni un comentario oculto, y solo quita
+  el suyo.
+- `pnpm test:db` (`community-queries.db.test.ts`): las tres consultas contra la API real
+  con un libro, un capítulo y destinos inexistentes: una petición cada una, sin errores
+  de relación (PostgREST falla si un embebido no existe), y lo que llega cumple el orden
+  (fijados primero, raíces de la más nueva a la más antigua, respuestas al revés) y el
+  límite de 50, haya o no comentarios.
+- **Verificación con datos reales (una vez):** la API no puede ver datos de una
+  transacción sin confirmar, y sin datos no se distingue si un embebido trae las
+  respuestas o el padre. Se cargan datos de prueba con `pnpm db:run` (un lector de prueba,
+  comentarios con respuesta, cita, fijado, editado y oculto; un hilo con respuestas; una
+  reacción y un Me gusta), se ejecuta `pnpm test:db` con un archivo de verificación y se borran (al
+  borrar el usuario de prueba se borra todo en cascada).
+  **Hecho el 2026-12-18:** 3 usuarios de prueba, 11 comentarios, 2 hilos, 3 Me gusta y
+  3 reacciones en Tradiciones peruanas. Las 4 pruebas de verificación y las 11 de
+  `pnpm test:db` pasaron: `comments!parent_id` trae las respuestas (no el padre); orden
+  fijado → más nuevo → más antiguo; respuestas de la más antigua a la más nueva; cita con
+  libro y capítulo; "editado" en raíz y respuesta; rol de autor; Me gusta por comentario;
+  el comentario oculto y su respuesta, la respuesta oculta de un hilo y el hilo oculto no
+  llegan; los comentarios del capítulo no se mezclan con los del libro; reacciones 2/1/0.
+  La página del libro y las hojas de comentarios del servidor de producción local los
+  mostraron. Después se borraron: 0 usuarios, perfiles, comentarios, hilos, Me gusta y
+  reacciones de prueba.
+
+**Me gusta en comentarios.** El esquema solo tenía `quote_likes`, pero la UI (y los hilos,
+que "reutilizan Me gusta") lo piden también en comentarios. La migración
+`me_gusta_y_reacciones` crea `comment_likes` con el mismo patrón que `quote_likes`:
+
+- Clave primaria `(user_id, comment_id)` (un Me gusta por persona) e índice `(comment_id)`
+  para contar; `user_id` por defecto `auth.uid()`; ambos con `on delete cascade` (al
+  borrar un comentario o una cuenta se van sus Me gusta).
+- RLS: leer, todos; crear, usuario con sesión a su nombre y sobre un comentario que puede
+  ver (uno oculto no se puede marcar); borrar, solo el dueño. Permisos por columna: el
+  cliente solo envía `comment_id`. No se edita.
+- La misma migración crea `public.reaction_counts`.
+
 ### Orden de implementación
 
 1. Tipos del dominio + migración `word_count`.
@@ -333,13 +430,13 @@ Mientras no haya libros propios, `/estudio` responde "no existe".
 
 | Paso                                                                      | Estado                                                                                                                                                            |
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad, libros con dueño, recuento de palabras                                                                              |
-| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado mientras la app no lea de Supabase                                                    |
+| Migraciones aplicadas (`supabase/migrations/`)                            | Hecho: perfiles y roles, catálogo, comunidad, libros con dueño, recuento de palabras, Me gusta en comentarios y recuento de reacciones                            |
+| `get_advisors`                                                            | Seguridad: sin avisos. Rendimiento: solo "índice sin usar" (INFO), esperado mientras la base no tenga comentarios ni reacciones                                   |
 | Tipos generados (`database.types.ts`) y prueba de contrato con el dominio | Hecho (`database-contract.test.ts`)                                                                                                                               |
-| Pruebas SQL (`supabase/tests/`)                                           | Hecho: reglas 46 de 46 y recuento de palabras 15 de 15 con `pnpm db:test` (se deshacen solas)                                                                     |
+| Pruebas SQL (`supabase/tests/`)                                           | Hecho: reglas 46 de 46, recuento de palabras 15 de 15 y Me gusta/reacciones 13 de 13 con `pnpm db:test` (se deshacen solas)                                       |
 | Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                               |
 | Datos iniciales (libros propios y clásicos)                               | Clásicos: 4 de 4 importables cargados (ver "Estado por obra"). Libros propios: pendientes (necesitan el texto real y la cuenta del autor de 0003 para `owner_id`) |
-| `catalog.ts` lee de Supabase                                              | Pasos 1 y 2 hechos (tipos, `word_count`, catálogo, `cache:refresh`, `test:db`); paso 3 (comunidad) pendiente                                                      |
+| `catalog.ts` lee de Supabase                                              | Hecho: pasos 1, 2 y 3 (tipos, `word_count`, catálogo, `cache:refresh`, `test:db`, comunidad en solo lectura). La escritura llega con 0003                         |
 
 Notas de implementación:
 
@@ -368,7 +465,10 @@ Entre paréntesis, lo que aún falta probar.
 - [x] Con 3 reportes de usuarios distintos el comentario se oculta a los lectores; el mismo usuario no puede reportar dos veces.
 - [x] El dueño puede editar su comentario y queda marcado "editado"; nadie más puede cambiar su texto.
 - [ ] Un lector no puede cambiar `pinned`, `hidden_at`, `edited_at`, el destino ni el dueño de un comentario. (Probado: `pinned` y `edited_at`; falta: `hidden_at`, destino y dueño.)
-- [ ] Un hilo siempre pertenece a un libro y su lista muestra el número correcto de respuestas. (Probado el conteo en la base; falta la lista en la app, paso 3.)
+- [x] Un hilo siempre pertenece a un libro y su lista muestra el número correcto de respuestas (sin contar las ocultas; verificado con datos reales y `thread-list.test.tsx`).
+- [x] Los comentarios de un libro, un capítulo o un Quote llegan con autor, cita, Me gusta y respuestas en una sola petición, en el orden de la spec y sin los ocultos (`pnpm test:db` y la verificación con datos reales).
+- [x] Un Me gusta por persona y comentario, solo a su nombre y nunca sobre un comentario oculto; solo el dueño lo quita (`pnpm db:test`).
+- [x] Mientras no haya sesión, comentar, responder, dar Me gusta y reaccionar están deshabilitados y muestran los números reales (`community-panel.test.tsx`, `comment-list.test.tsx`).
 - [x] Un lector no puede tener dos reacciones en el mismo libro.
 - [x] El autor puede borrar cualquier comentario (y con él sus respuestas); un lector no borra los ajenos.
 - [x] Un clásico sin `source_url` es rechazado por la base; la página del libro enlaza a la revisión importada (`book-hero.test.tsx`).
