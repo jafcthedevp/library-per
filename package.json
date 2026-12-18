@@ -18,7 +18,8 @@
     "classics:sql": "tsx scripts/classics/sql.ts",
     "db:run": "tsx scripts/db/run.ts",
     "db:test": "tsx scripts/db/test.ts",
-    "test:db": "vitest run --config vitest.db.config.mts"
+    "test:db": "vitest run --config vitest.db.config.mts",
+    "cache:refresh": "tsx scripts/cache/refresh.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
