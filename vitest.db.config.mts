@@ -38,5 +38,6 @@ export default defineConfig({
     include: ["src/**/*.db.test.ts"],
     env: publicSupabaseEnv(),
     testTimeout: 30_000,
+    allowOnly: false,
   },
 });

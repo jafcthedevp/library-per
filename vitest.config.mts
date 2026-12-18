@@ -16,5 +16,7 @@ export default defineConfig({
     // Las pruebas contra Supabase real van aparte (`pnpm test:db`): `check` no usa red.
     exclude: ["src/**/*.db.test.ts", "node_modules/**"],
     restoreMocks: true,
+    // Un `.only` olvidado dejaría sin ejecutar el resto de las pruebas.
+    allowOnly: false,
   },
 });
