@@ -20,18 +20,20 @@ Tailwind CSS 4 · Supabase · Vitest + Testing Library.
 
 **Gestor de paquetes: solo `pnpm`.** Nunca `npm` ni `yarn` (no generar `package-lock.json`).
 
-| Comando          | Qué hace                                                        |
-| ---------------- | --------------------------------------------------------------- |
-| `pnpm dev`       | Servidor de desarrollo                                          |
-| `pnpm build`     | Build de producción (valida el prerenderizado)                  |
-| `pnpm typecheck` | Genera tipos de rutas y ejecuta `tsc --noEmit`                  |
-| `pnpm lint`      | ESLint                                                          |
-| `pnpm test`      | Vitest en modo watch                                            |
-| `pnpm test:run`  | Vitest una vez                                                  |
-| `pnpm format`    | Prettier (con orden de clases de Tailwind)                      |
-| `pnpm check`     | typecheck + lint + tests + formato: **debe pasar siempre**      |
-| `pnpm db:run`    | Ejecuta un archivo SQL en Supabase (necesita `SUPABASE_DB_URL`) |
-| `pnpm db:test`   | Ejecuta las pruebas SQL de `supabase/tests/`                    |
+| Comando              | Qué hace                                                                          |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `pnpm dev`           | Servidor de desarrollo                                                            |
+| `pnpm build`         | Build de producción (valida el prerenderizado)                                    |
+| `pnpm typecheck`     | Genera tipos de rutas y ejecuta `tsc --noEmit`                                    |
+| `pnpm lint`          | ESLint                                                                            |
+| `pnpm test`          | Vitest en modo watch                                                              |
+| `pnpm test:run`      | Vitest una vez                                                                    |
+| `pnpm format`        | Prettier (con orden de clases de Tailwind)                                        |
+| `pnpm check`         | typecheck + lint + tests + formato: **debe pasar siempre**                        |
+| `pnpm db:run`        | Ejecuta un archivo SQL en Supabase (necesita `SUPABASE_DB_URL`)                   |
+| `pnpm db:test`       | Ejecuta las pruebas SQL de `supabase/tests/`                                      |
+| `pnpm test:db`       | Pruebas de las consultas contra Supabase real (anónimo, solo lectura)             |
+| `pnpm cache:refresh` | Refresca la caché del catálogo tras cargar por terminal (`--url` para producción) |
 
 Next 16 cambia APIs respecto a versiones anteriores: antes de usar una API de Next,
 leer la guía en `node_modules/next/dist/docs/`. Puntos que ya nos afectan:
@@ -50,13 +52,17 @@ src/
   components/ui/       Piezas reutilizables sin lógica de dominio (icons, avatar, pill-tabs)
   components/layout/   Cabeceras y marcos compartidos
   lib/domain/          Tipos del dominio (types.ts) y reglas de negocio puras
-  lib/data/            ÚNICA puerta a los datos (catalog.ts). fixtures.ts = datos de maqueta
+  lib/data/            ÚNICA puerta a los datos (catalog.ts, con caché). catalog-queries.ts = consultas
+                       a Supabase; catalog-mappers.ts = filas → dominio; fixtures.ts = comentarios de maqueta
                        database.types.ts = tipos generados de Supabase (no editar a mano)
   lib/classics/        Importación de clásicos desde Wikisource (lógica pura, con pruebas)
   lib/db/              Lógica pura de los comandos `pnpm db:*` (validar la conexión, leer resultados)
+  lib/cache/           Lógica pura de `pnpm cache:refresh` y de su ruta (secreto, cabecera, origen)
+  test/                Constructores de datos para las pruebas de componentes
   lib/routes.ts        Constructores de URL: nunca armar rutas a mano
 scripts/classics/      Comandos `pnpm classics:import` y `pnpm classics:sql` (ver spec 0002)
 scripts/db/            Comandos `pnpm db:run` y `pnpm db:test` (ver spec 0002)
+scripts/cache/         Comando `pnpm cache:refresh` (ver spec 0002)
 content/classics/      Manifiestos y textos importados de los clásicos (se revisan en git)
 supabase/migrations/   Migraciones SQL aplicadas, con el mismo nombre y versión que en Supabase
 supabase/pending/      Migraciones escritas que aún no se aplicaron (al aplicarlas pasan a migrations/)
@@ -137,6 +143,7 @@ docs/specs/            Especificaciones funcionales y técnicas
 - **Integración** (Vitest + Testing Library): componentes interactivos y la capa de datos. Probar el comportamiento como lo ve el usuario, buscando por rol y nombre accesible (`getByRole`), no por clases ni por la estructura interna.
 - Archivos `*.test.ts(x)` junto al código que prueban.
 - Los Server Components asíncronos y los flujos completos se probarán con Playwright (E2E) cuando se conecte Supabase.
+- Contra la base (`*.db.test.ts`, `pnpm test:db`): las consultas de `src/lib/data` como anónimo. No entran en `pnpm check` (sin red); se ejecutan antes de cada commit que toque `src/lib/data`.
 - Una funcionalidad sin pruebas no está terminada.
 
 ### 8. Git

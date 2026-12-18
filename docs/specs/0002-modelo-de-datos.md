@@ -247,7 +247,16 @@ puras); una fila inválida lanza un error con su ruta, nunca se descarta en sile
 | `getReactionCounts(slug)` (paso 3) | Ficha                                   | Función `public.reaction_counts(book_slug)` (`stable`, `security invoker`): `count` por `kind` en la base   | por destino                       |
 
 Los parámetros de URL se validan antes de consultar (slug con el formato de la base, id de
-Quote como UUID): un valor inválido responde 404 sin llegar a Supabase.
+Quote como UUID, `src/lib/domain/identifiers.ts`): un valor inválido muestra la página
+"no existe" sin llegar a Supabase.
+
+**Código de estado de una URL inexistente.** Con Cache Components, una URL que no se
+prerenderizó envía primero el armazón de la página con `200`; si luego la página llama a
+`notFound()`, Next ya no puede cambiar el estado: muestra la página "no existe" y añade
+`<meta name="robots" content="noindex">` (guía `streaming.md`, "Status codes"). Las URLs
+prerenderizadas, incluido el parámetro de relleno, sí responden `404`. Se acepta: el
+usuario ve la página correcta y los buscadores no la indexan. La alternativa
+(`dynamicParams = false`) dejaría fuera los libros cargados después del build.
 
 ### Caché
 
@@ -282,7 +291,11 @@ Para ver al momento lo cargado por terminal, sin esperar la hora:
 ### Cliente y configuración
 
 - `src/lib/data/supabase.ts` crea el cliente anónimo con `NEXT_PUBLIC_SUPABASE_URL` y
-  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (validadas; sin sesión ni cookies). Solo servidor.
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (validadas; sin sesión ni cookies). Rechaza una
+  clave secreta (`sb_secret_…`) o una antigua con rol distinto de `anon`: saltarían RLS.
+- `catalog-queries.ts` hace las consultas (reciben el cliente, sin caché: se prueban contra
+  la base) y `catalog.ts` las envuelve con `'use cache'`; `catalog.ts` importa
+  `server-only`.
 - Si una consulta falla, la página falla (límite de error de Next); nunca se muestra un
   estante vacío por un error de red.
 
@@ -291,15 +304,21 @@ Para ver al momento lo cargado por terminal, sin esperar la hora:
 Con Cache Components, `generateStaticParams` debe devolver al menos un parámetro. Si una
 lista está vacía (hoy: Quotes y libros propios), se devuelve un **parámetro de relleno**
 que no supera la validación de la URL y responde 404, como indica la guía de Next
-(`empty-generate-static-params`). Lo resuelve una función pura con pruebas.
+(`empty-generate-static-params`). Lo resuelve una función pura con pruebas
+(`placeholder-params.ts`: `_sin-datos` para slugs e ids, `0` para capítulos).
+
+**Estudio hasta la spec 0003.** `getStudioChapter` lee como anónimo, igual que el lector:
+solo libros propios y capítulos publicados. Los borradores llegan con la sesión del autor.
+Mientras no haya libros propios, `/estudio` responde "no existe".
 
 ### Pruebas
 
 - Unitarias: los mapeos de filas al dominio (casos válidos, bordes y errores) y el
   parámetro de relleno.
 - Contra la base: `pnpm test:db` ejecuta `*.db.test.ts` como anónimo (solo lectura):
-  catálogo real, borradores invisibles, `word_count` igual a `countWords`. Necesita las
-  variables públicas de Supabase y falla si faltan. No forma parte de `pnpm check`, que
+  catálogo real (comparado con los textos de `content/classics/`), una petición por
+  consulta (cuenta las llamadas a `fetch`) y `word_count` igual a `countWords`. Necesita
+  las variables públicas de Supabase y falla si faltan; nunca ve `SUPABASE_DB_URL`. No forma parte de `pnpm check`, que
   debe poder correr sin red; se ejecuta antes de cada commit que toque `src/lib/data`.
 
 ### Orden de implementación
@@ -320,7 +339,7 @@ que no supera la validación de la URL y responde 404, como indica la guía de N
 | Pruebas SQL (`supabase/tests/`)                                           | Hecho: reglas 46 de 46 y recuento de palabras 15 de 15 con `pnpm db:test` (se deshacen solas)                                                                     |
 | Libros con dueño (`owner_id`)                                             | Hecho (migración `20261216220901_libros_con_dueno`)                                                                                                               |
 | Datos iniciales (libros propios y clásicos)                               | Clásicos: 4 de 4 importables cargados (ver "Estado por obra"). Libros propios: pendientes (necesitan el texto real y la cuenta del autor de 0003 para `owner_id`) |
-| `catalog.ts` lee de Supabase                                              | Paso 1 hecho (tipos del dominio y `word_count`); pasos 2 y 3 pendientes                                                                                           |
+| `catalog.ts` lee de Supabase                                              | Pasos 1 y 2 hechos (tipos, `word_count`, catálogo, `cache:refresh`, `test:db`); paso 3 (comunidad) pendiente                                                      |
 
 Notas de implementación:
 
@@ -335,10 +354,11 @@ Notas de implementación:
 
 ## Criterios de aceptación
 
-Marcados los que ya prueba `pnpm db:test` (`supabase/tests/0002_reglas.sql`, como `anon`,
-lector y autor). Entre paréntesis, lo que aún falta probar.
+Marcados los que ya están probados: las reglas con `pnpm db:test` (`supabase/tests/`, como
+`anon`, lector y autor), las consultas con `pnpm test:db` y la UI con `pnpm test:run`.
+Entre paréntesis, lo que aún falta probar.
 
-- [x] Un usuario anónimo no puede leer un capítulo en borrador ni sus Quotes. (Falta repetirlo por la API con la clave publicable: `pnpm test:db`.)
+- [x] Un usuario anónimo no puede leer un capítulo en borrador ni sus Quotes. (Por la API con la clave publicable aún no se puede probar: la base no tiene borradores y el anónimo no puede crearlos; se añadirá a `pnpm test:db` con el primer borrador real o con la sesión de 0003.)
 - [ ] Un lector no puede crear un comentario ni un hilo a nombre de otro, ni modificar un libro. (Probado: comentario y libro; falta: hilo.)
 - [x] Un comentario vacío o de más de 1000 caracteres es rechazado por la base, no solo por la UI.
 - [x] Un comentario que apunta a dos destinos, o una respuesta a una respuesta, es rechazado por la base.
@@ -351,14 +371,14 @@ lector y autor). Entre paréntesis, lo que aún falta probar.
 - [ ] Un hilo siempre pertenece a un libro y su lista muestra el número correcto de respuestas. (Probado el conteo en la base; falta la lista en la app, paso 3.)
 - [x] Un lector no puede tener dos reacciones en el mismo libro.
 - [x] El autor puede borrar cualquier comentario (y con él sus respuestas); un lector no borra los ajenos.
-- [ ] Un clásico sin `source_url` es rechazado por la base; la página del libro enlaza a su fuente. (Probado el rechazo; falta el enlace, paso 2.)
+- [x] Un clásico sin `source_url` es rechazado por la base; la página del libro enlaza a la revisión importada (`book-hero.test.tsx`).
 - [x] Un libro propio siempre tiene dueño; solo su dueño lo edita o borra y nadie crea libros a nombre de otro.
-- [ ] Las consultas de la galería, el libro, el lector y el feed hacen una sola petición cada una (sin N+1).
-- [ ] `word_count` coincide con `countWords` en todos los capítulos cargados. (Comprobado al aplicar la migración, 116 de 116; falta la prueba permanente con `pnpm test:db`.)
-- [ ] Sin libros propios ni Quotes, la galería y el feed muestran su estado vacío y el build pasa (parámetro de relleno → 404).
+- [x] Las consultas de la galería, el libro, el lector y el feed hacen una sola petición cada una (sin N+1; `pnpm test:db` cuenta las peticiones).
+- [x] `word_count` coincide con `countWords` en todos los capítulos cargados (`pnpm test:db`).
+- [x] Sin libros propios ni Quotes, la galería y el feed muestran su estado vacío y el build pasa (parámetro de relleno → 404).
 - [x] `get_advisors` de seguridad no devuelve avisos; el de rendimiento solo "índice sin usar" (se revisa con datos reales).
-- [ ] Las pruebas `*.db.test.ts` pasan contra Supabase como anónimo (`pnpm test:db`).
-- [ ] Un libro cargado con `pnpm db:run` aparece en la galería justo después de `pnpm cache:refresh`; sin el secreto correcto la ruta responde 401 (o 404 si no hay secreto configurado) y no refresca nada.
+- [x] Las pruebas `*.db.test.ts` pasan contra Supabase como anónimo (`pnpm test:db`).
+- [ ] Un libro cargado con `pnpm db:run` aparece en la galería justo después de `pnpm cache:refresh`; sin el secreto correcto la ruta responde 401 (o 404 si no hay secreto configurado) y no refresca nada. (Probado: 401/404, la llamada a `revalidateTag` y el comando contra el servidor de producción local; falta verlo con la primera carga real de un libro.)
 
 ## Preguntas abiertas
 

@@ -76,7 +76,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 - Hoja inferior sobre el color del libro, con el texto comentado de fondo.
 - Pestañas Comentarios/Hilos, Me gusta, Responder (lleva el foco a la caja) y hilos desplegables; el primer hilo con respuestas abre desplegado.
-- Sin comentarios: "Todavía no hay comentarios. Escribe el primero." (igual en el panel de la ficha del libro). Sin hilos: "Todavía no hay hilos. Abre el primero."
+- Sin comentarios: "Todavía no hay comentarios. Escribe el primero." (igual en el panel de la ficha del libro; llega con los comentarios reales, paso 3 de 0002). Sin hilos: "Todavía no hay hilos. Abre el primero."
 
 ### 6. Citar un fragmento
 
@@ -123,4 +123,4 @@ Las URLs se construyen con `src/lib/routes.ts`.
 - **Estudio**: la maqueta mostraba "Guardado automáticamente"; como aún no se guarda nada, se muestra el estado real del capítulo.
 - **Fragmentos para Quotes**: se listan los pasajes del capítulo; la sugerencia automática de Claude llega con la spec 0004.
 - **Estantes**: botones con `aria-pressed` en lugar de pestañas ARIA, porque no controlan un panel separado.
-- **Fin de los datos de maqueta** (spec 0002, "Lectura desde Supabase"): el sitio muestra solo lo que hay en la base. Los libros, Quotes y comentarios de la maqueta quedan en `fixtures.ts` únicamente para las pruebas de componentes; nunca se cargan en la base de producción. Mientras no haya libros propios ni Quotes, se ven los estados vacíos.
+- **Fin de los datos de maqueta** (spec 0002, "Lectura desde Supabase"): el sitio muestra solo lo que hay en la base. Las pruebas de componentes usan constructores de datos (`src/test/builders.ts`) y los comentarios de la maqueta (`fixtures.ts`, que el sitio usa hasta el paso 3 de 0002); nunca se cargan en la base de producción. Mientras no haya libros propios ni Quotes, se ven los estados vacíos.
