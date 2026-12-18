@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import {
   FONT_SIZES,
@@ -37,7 +37,7 @@ export function ReaderShell({
   return (
     <div
       data-theme={theme}
-      style={{ "--reader-text-size": fontSizeConfig.size } as CSSProperties}
+      style={{ "--reader-text-size": fontSizeConfig.size }}
       className="reader-theme min-h-screen bg-reader-bg font-sans text-reader-fg transition-colors duration-300"
     >
       <header className="relative flex flex-wrap items-center justify-between gap-3 border-b border-reader-line px-6 py-3.5">
