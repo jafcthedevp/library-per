@@ -1,0 +1,13 @@
+#!/bin/sh
+# Reglas de CLAUDE.md (sección Git y Pruebas):
+# - No se commitea nada que no pase `pnpm check`.
+# - Un commit que toca src/lib/data ejecuta antes las pruebas contra Supabase (`pnpm test:db`).
+# Se instala con `pnpm install` (script `prepare`). Revisa la copia de trabajo, no solo lo preparado.
+set -e
+
+pnpm check
+
+if git diff --cached --name-only | grep -q '^src/lib/data/'; then
+  echo "El commit toca src/lib/data: ejecutando pnpm test:db"
+  pnpm test:db
+fi
