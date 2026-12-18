@@ -1,5 +1,6 @@
 # Segunda barrera tras el hook pre-commit (que se puede saltar con --no-verify):
-# cada push a master y cada Pull Request deben pasar `pnpm check` y `pnpm build`.
+# cada push a master y cada Pull Request deben pasar `pnpm check` y `pnpm build`, y
+# cada commit nuevo intermedio, `pnpm check`.
 name: CI
 
 on:
@@ -41,3 +42,76 @@ jobs:
       - run: pnpm check
 
       - run: pnpm build
+
+  # El hook pre-commit revisa la copia de trabajo, no lo que se commitea: un commit
+  # parcial puede pasar gracias a archivos que no entraron. Aquí cada commit nuevo del
+  # push (o del Pull Request) se revisa tal como quedó guardado. El último lo revisa
+  # ya el trabajo "check y build", así que se omite.
+  commits:
+    name: check de cada commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Historia completa: hace falta para recorrer el rango de commits.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: pnpm check en cada commit nuevo
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT" = "pull_request" ]; then
+            base="$PR_BASE"
+            head="$PR_HEAD"
+          else
+            base="$PUSH_BEFORE"
+            head="$PUSH_AFTER"
+          fi
+
+          # Rama nueva (base = 000…) o push forzado (base fuera de la historia):
+          # no hay un rango fiable de commits nuevos.
+          if ! git cat-file -e "${base}^{commit}" 2>/dev/null \
+            || ! git merge-base --is-ancestor "$base" "$head"; then
+            echo "::warning::Sin rango claro de commits nuevos (rama nueva o push forzado): solo se revisa el último, en 'check y build'."
+            exit 0
+          fi
+
+          mapfile -t commits < <(git rev-list --reverse "$base..$head" | grep -vx "$head" || true)
+          if [ "${#commits[@]}" -eq 0 ]; then
+            echo "Un solo commit nuevo: ya lo revisa 'check y build'."
+            exit 0
+          fi
+
+          failed=()
+          for sha in "${commits[@]}"; do
+            subject="$(git log -1 --format=%s "$sha")"
+            echo "::group::${sha:0:7} ${subject}"
+            git checkout --quiet --detach "$sha"
+            if pnpm install --frozen-lockfile && pnpm check; then
+              echo "::endgroup::"
+            else
+              echo "::endgroup::"
+              echo "::error::El commit ${sha:0:7} (${subject}) no pasa pnpm check."
+              failed+=("$sha")
+            fi
+          done
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "Commits que no pasan pnpm check: ${#failed[@]} de ${#commits[@]}."
+            exit 1
+          fi
+          echo "Commits intermedios revisados: ${#commits[@]}. Todos pasan pnpm check."

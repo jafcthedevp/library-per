@@ -65,7 +65,7 @@ scripts/db/            Comandos `pnpm db:run` y `pnpm db:test` (ver spec 0002)
 scripts/cache/         Comando `pnpm cache:refresh` (ver spec 0002)
 scripts/git/           Activa los hooks de `.githooks/` al hacer `pnpm install`
 .githooks/             Hook `pre-commit` versionado (ver "8. Git")
-.github/workflows/      CI en GitHub Actions: `pnpm check` y `pnpm build` (ver "8. Git")
+.github/workflows/      CI en GitHub Actions: `pnpm check`, `pnpm build` y `pnpm check` por commit (ver "8. Git")
 content/classics/      Manifiestos y textos importados de los clásicos (se revisan en git)
 supabase/migrations/   Migraciones SQL aplicadas, con el mismo nombre y versión que en Supabase
 supabase/pending/      Migraciones escritas que aún no se aplicaron (al aplicarlas pasan a migrations/)
@@ -164,7 +164,7 @@ docs/specs/            Especificaciones funcionales y técnicas
   Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `perf`, `chore`, `build`.
   Ejemplo: `fix(libro): conservar el día de las fechas sin hora`.
 
-- No se commitea nada que no pase `pnpm check`. Lo hace cumplir el hook `.githooks/pre-commit` (se activa con `pnpm install`): ejecuta `pnpm check` y, si el commit toca `src/lib/data`, también `pnpm test:db`. No saltarlo con `--no-verify`. Segunda barrera: el CI (`.github/workflows/ci.yml`) ejecuta `pnpm check` y `pnpm build` en cada push a `master` y en cada Pull Request; necesita las variables públicas de Supabase como variables del repositorio en GitHub. Nunca commitear `.env*`, secretos ni archivos generados por el build. Excepción: `src/lib/data/database.types.ts` sí se commitea (el build lo necesita) y se regenera tras cada migración.
+- No se commitea nada que no pase `pnpm check`. Lo hace cumplir el hook `.githooks/pre-commit` (se activa con `pnpm install`): ejecuta `pnpm check` y, si el commit toca `src/lib/data`, también `pnpm test:db`. No saltarlo con `--no-verify`. Segunda barrera: el CI (`.github/workflows/ci.yml`) ejecuta `pnpm check` y `pnpm build` en cada push a `master` y en cada Pull Request, y `pnpm check` en cada commit intermedio nuevo tal como quedó guardado (el hook revisa la copia de trabajo, así que un commit parcial podría pasarlo con archivos que no entraron); necesita las variables públicas de Supabase como variables del repositorio en GitHub. Nunca commitear `.env*`, secretos ni archivos generados por el build. Excepción: `src/lib/data/database.types.ts` sí se commitea (el build lo necesita) y se regenera tras cada migración.
 - Claude solo hace commit o push cuando se le pide.
 
 ## Definición de terminado
