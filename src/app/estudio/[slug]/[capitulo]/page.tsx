@@ -5,9 +5,13 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { getShelfBooks, getStudioChapter } from "@/lib/data/catalog";
 import {
+  PLACEHOLDER_CHAPTER,
+  PLACEHOLDER_SEGMENT,
+  withPlaceholder,
+} from "@/lib/data/placeholder-params";
+import {
   blockText,
   isQuotable,
-  countWords,
   estimateReadingMinutes,
   formatOrdinal,
   pluralize,
@@ -24,11 +28,14 @@ export const metadata: Metadata = {
 
 export async function generateStaticParams() {
   const books = await getShelfBooks("mine");
-  return books.flatMap((book) =>
-    book.chapters.map((chapter) => ({
-      slug: book.slug,
-      capitulo: String(chapter.number),
-    })),
+  return withPlaceholder(
+    books.flatMap((book) =>
+      book.chapters.map((chapter) => ({
+        slug: book.slug,
+        capitulo: String(chapter.number),
+      })),
+    ),
+    { slug: PLACEHOLDER_SEGMENT, capitulo: PLACEHOLDER_CHAPTER },
   );
 }
 
@@ -63,7 +70,7 @@ export default async function StudioPage({
   if (!context) notFound();
 
   const { book, chapter, ownBooks } = context;
-  const words = countWords(chapter.blocks);
+  const words = chapter.wordCount;
   const quoteCandidates = chapter.blocks.filter(isQuotable);
 
   return (

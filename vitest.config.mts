@@ -13,6 +13,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // Las pruebas contra Supabase real van aparte (`pnpm test:db`): `check` no usa red.
+    exclude: ["src/**/*.db.test.ts", "node_modules/**"],
     restoreMocks: true,
   },
 });

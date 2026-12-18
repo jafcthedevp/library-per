@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   blockText,
   bookReadingMinutes,
+  classicSourceRevisionUrl,
   countWords,
   estimateReadingMinutes,
   formatDate,
@@ -185,5 +186,48 @@ describe("pluralize", () => {
     expect(pluralize(1, "capítulo", "capítulos")).toBe("1 capítulo");
     expect(pluralize(0, "capítulo", "capítulos")).toBe("0 capítulos");
     expect(pluralize(5, "capítulo", "capítulos")).toBe("5 capítulos");
+  });
+});
+
+describe("classicSourceRevisionUrl", () => {
+  it("enlaza a la revisión importada de la página", () => {
+    expect(
+      classicSourceRevisionUrl({
+        url: "https://es.wikisource.org/wiki/Tradiciones_peruanas_-_Primera_serie",
+        revision: 1344754,
+      }),
+    ).toBe(
+      "https://es.wikisource.org/w/index.php?title=Tradiciones_peruanas_-_Primera_serie&oldid=1344754",
+    );
+  });
+
+  it("conserva los títulos con caracteres especiales", () => {
+    const url = classicSourceRevisionUrl({
+      url: "https://es.wikisource.org/wiki/Simb%C3%B3licas_(1911)",
+      revision: 7,
+    });
+    expect(new URL(url).searchParams.get("title")).toBe("Simbólicas_(1911)");
+    expect(new URL(url).searchParams.get("oldid")).toBe("7");
+  });
+
+  it("rechaza fuentes que no son una página de Wikisource o revisiones inválidas", () => {
+    expect(() =>
+      classicSourceRevisionUrl({
+        url: "https://es.wikisource.org/",
+        revision: 1,
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      classicSourceRevisionUrl({
+        url: "http://es.wikisource.org/wiki/Obra",
+        revision: 1,
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      classicSourceRevisionUrl({
+        url: "https://es.wikisource.org/wiki/Obra",
+        revision: 0,
+      }),
+    ).toThrow(RangeError);
   });
 });

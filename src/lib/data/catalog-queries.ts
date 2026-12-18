@@ -1,0 +1,169 @@
+/**
+ * Consultas del catálogo a Supabase (spec 0002, "Consultas"). Cada función hace UNA
+ * petición, pide solo las columnas que usa y filtra y ordena en la base. No sabe de
+ * caché ni de Next: `catalog.ts` las envuelve. Recibe el cliente para poder probarlas
+ * contra la base real (`*.db.test.ts`).
+ */
+import type { Book, ShelfId } from "@/lib/domain/types";
+import {
+  toBook,
+  toBookInfo,
+  toChapter,
+  toChapterSummary,
+  toQuoteContext,
+  type QuoteContext,
+} from "@/lib/data/catalog-mappers";
+import type { CatalogClient } from "@/lib/data/supabase";
+import type { Chapter, ChapterSummary } from "@/lib/domain/types";
+
+const BOOK_INFO =
+  "id, slug, shelf, position, title, hook, synopsis, category, cover_color, status, updated_at, classic_author_name, classic_author_born, classic_author_died, source_url, source_revision";
+const CHAPTER_SUMMARY = "number, title, status, word_count";
+
+const BOOK_WITH_CHAPTERS =
+  `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY})` as const;
+const BOOK_WITH_CURRENT_CHAPTER =
+  `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks)` as const;
+const QUOTE_WITH_CONTEXT =
+  `id, text, chapter:chapters!inner(${CHAPTER_SUMMARY}, book:books!inner(${BOOK_INFO}))` as const;
+
+/** Lo que el lector ve como "publicado"; RLS ya oculta los borradores al anónimo. */
+const PUBLISHED = "publicado";
+
+export class CatalogQueryError extends Error {
+  constructor(
+    readonly query: string,
+    cause: { message: string; code: string },
+  ) {
+    super(`${query}: ${cause.message} (${cause.code})`);
+    this.name = "CatalogQueryError";
+  }
+}
+
+export interface ChapterContext {
+  book: Book;
+  /** El capítulo pedido, con su texto. */
+  chapter: Chapter;
+  /** Capítulos publicados del libro, en orden y sin texto. */
+  chapters: readonly ChapterSummary[];
+  /** Posición (desde 1) del capítulo entre los publicados. */
+  position: number;
+}
+
+/** Libros de un estante con sus capítulos publicados (sin texto), por posición. */
+export async function queryShelfBooks(
+  client: CatalogClient,
+  shelf: ShelfId,
+): Promise<Book[]> {
+  const { data, error } = await client
+    .from("books")
+    .select(BOOK_WITH_CHAPTERS)
+    .eq("shelf", shelf)
+    .eq("chapters.status", PUBLISHED)
+    .order("position")
+    .order("number", { referencedTable: "chapters" });
+  if (error) throw new CatalogQueryError("queryShelfBooks", error);
+  return data.map((row, index) => toBook(row, `books[${index}]`));
+}
+
+/** Todos los libros (para `generateStaticParams`), por estante y posición. */
+export async function queryAllBooks(client: CatalogClient): Promise<Book[]> {
+  const { data, error } = await client
+    .from("books")
+    .select(BOOK_WITH_CHAPTERS)
+    .eq("chapters.status", PUBLISHED)
+    .order("shelf")
+    .order("position")
+    .order("number", { referencedTable: "chapters" });
+  if (error) throw new CatalogQueryError("queryAllBooks", error);
+  return data.map((row, index) => toBook(row, `books[${index}]`));
+}
+
+export async function queryBookBySlug(
+  client: CatalogClient,
+  slug: string,
+): Promise<Book | null> {
+  const { data, error } = await client
+    .from("books")
+    .select(BOOK_WITH_CHAPTERS)
+    .eq("slug", slug)
+    .eq("chapters.status", PUBLISHED)
+    .order("number", { referencedTable: "chapters" })
+    .maybeSingle();
+  if (error) throw new CatalogQueryError("queryBookBySlug", error);
+  return data ? toBook(data) : null;
+}
+
+/**
+ * Un libro con la lista de sus capítulos publicados y el texto SOLO del capítulo
+ * pedido (embebido con alias y filtro). `null` si no existe o no está publicado.
+ */
+export async function queryPublishedChapter(
+  client: CatalogClient,
+  slug: string,
+  chapterNumber: number,
+): Promise<ChapterContext | null> {
+  const { data, error } = await client
+    .from("books")
+    .select(BOOK_WITH_CURRENT_CHAPTER)
+    .eq("slug", slug)
+    .eq("chapters.status", PUBLISHED)
+    .eq("current.status", PUBLISHED)
+    .eq("current.number", chapterNumber)
+    .order("number", { referencedTable: "chapters" })
+    .maybeSingle();
+  if (error) throw new CatalogQueryError("queryPublishedChapter", error);
+  if (!data) return null;
+
+  const [current, ...extra] = data.current;
+  if (!current) return null;
+  if (extra.length > 0) {
+    throw new CatalogQueryError("queryPublishedChapter", {
+      message: `el capítulo ${chapterNumber} de ${slug} aparece repetido`,
+      code: "jf_duplicate_chapter",
+    });
+  }
+  const chapters = data.chapters.map((row, index) =>
+    toChapterSummary(row, `book.chapters[${index}]`),
+  );
+  const position = chapters.findIndex((c) => c.number === chapterNumber) + 1;
+  if (position === 0) {
+    throw new CatalogQueryError("queryPublishedChapter", {
+      message: `el capítulo ${chapterNumber} de ${slug} no está en la lista de capítulos`,
+      code: "jf_inconsistent_chapter",
+    });
+  }
+  return {
+    book: { ...toBookInfo(data), chapters },
+    chapter: toChapter(current, "book.current"),
+    chapters,
+    position,
+  };
+}
+
+/** Quotes cuyo capítulo está publicado, en el orden del feed. */
+export async function queryQuoteFeed(
+  client: CatalogClient,
+): Promise<QuoteContext[]> {
+  const { data, error } = await client
+    .from("quotes")
+    .select(QUOTE_WITH_CONTEXT)
+    .eq("chapter.status", PUBLISHED)
+    .order("feed_position");
+  if (error) throw new CatalogQueryError("queryQuoteFeed", error);
+  return data.map((row, index) => toQuoteContext(row, `quotes[${index}]`));
+}
+
+export async function queryQuoteById(
+  client: CatalogClient,
+  id: string,
+): Promise<QuoteContext | null> {
+  const { data, error } = await client
+    .from("quotes")
+    .select(QUOTE_WITH_CONTEXT)
+    .eq("id", id)
+    .eq("chapter.status", PUBLISHED)
+    .maybeSingle();
+  if (error) throw new CatalogQueryError("queryQuoteById", error);
+  return data ? toQuoteContext(data) : null;
+}

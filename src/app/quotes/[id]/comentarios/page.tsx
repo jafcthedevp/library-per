@@ -6,6 +6,10 @@ import {
   getQuoteById,
   getThreads,
 } from "@/lib/data/catalog";
+import {
+  PLACEHOLDER_SEGMENT,
+  withPlaceholder,
+} from "@/lib/data/placeholder-params";
 import { deepCoverColor } from "@/lib/color";
 import { routes } from "@/lib/routes";
 import { CommentsSheet } from "@/features/comments/comments-sheet";
@@ -14,7 +18,10 @@ export const metadata: Metadata = { title: "Comentarios" };
 
 export async function generateStaticParams() {
   const feed = await getQuoteFeed();
-  return feed.map(({ quote }) => ({ id: quote.id }));
+  return withPlaceholder(
+    feed.map(({ quote }) => ({ id: quote.id })),
+    { id: PLACEHOLDER_SEGMENT },
+  );
 }
 
 export default async function QuoteCommentsPage({

@@ -12,13 +12,20 @@ import {
   getReactionCounts,
   getThreads,
 } from "@/lib/data/catalog";
+import {
+  PLACEHOLDER_SEGMENT,
+  withPlaceholder,
+} from "@/lib/data/placeholder-params";
 import type { CommentTarget } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import { SITE_NAME } from "@/lib/site";
 
 export async function generateStaticParams() {
   const books = await getAllBooks();
-  return books.map((book) => ({ slug: book.slug }));
+  return withPlaceholder(
+    books.map((book) => ({ slug: book.slug })),
+    { slug: PLACEHOLDER_SEGMENT },
+  );
 }
 
 export async function generateMetadata({

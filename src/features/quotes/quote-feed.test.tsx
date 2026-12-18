@@ -83,5 +83,8 @@ describe("Feed de Quotes", () => {
     expect(
       screen.getByText("Todavía no hay Quotes publicados."),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ir a la galería" }),
+    ).toHaveAttribute("href", "/");
   });
 });

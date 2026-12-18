@@ -3,6 +3,7 @@ import type { ClassicBook, OwnBook } from "@/lib/domain/types";
 import {
   ALL_FILTER,
   clampActiveIndex,
+  emptyGalleryMessage,
   filterCards,
   filtersFor,
   toGalleryCard,
@@ -104,5 +105,14 @@ describe("clampActiveIndex", () => {
 
   it("devuelve -1 si la lista está vacía", () => {
     expect(clampActiveIndex(0, 0)).toBe(-1);
+  });
+});
+
+describe("emptyGalleryMessage", () => {
+  it("distingue el estante vacío de un filtro sin libros", () => {
+    expect(emptyGalleryMessage(0)).toBe("Aún no hay libros en este estante.");
+    expect(emptyGalleryMessage(3)).toBe(
+      "No hay libros en esta categoría todavía.",
+    );
   });
 });

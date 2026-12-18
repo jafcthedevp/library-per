@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PlayIcon } from "@/components/ui/icons";
 import {
   bookReadingMinutes,
+  classicSourceRevisionUrl,
   formatDate,
   formatOrdinal,
   pluralize,
@@ -72,6 +73,17 @@ export function BookHero({ book }: { book: Book }) {
               </time>
             </li>
           </ul>
+          {book.shelf === "classics" && (
+            <a
+              href={classicSourceRevisionUrl(book.source)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block w-fit py-3 text-[13px] leading-5 text-zinc-200 underline underline-offset-4 hover:text-snow"
+            >
+              Texto: Wikisource{" "}
+              <span className="sr-only">(se abre en otra pestaña)</span>
+            </a>
+          )}
           <div className="mt-1 flex flex-wrap gap-2.5">
             {firstChapter && (
               <Link

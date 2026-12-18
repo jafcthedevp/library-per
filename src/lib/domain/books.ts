@@ -1,4 +1,9 @@
-import type { Book, ChapterBlock, ChapterSummary } from "@/lib/domain/types";
+import type {
+  Book,
+  ChapterBlock,
+  ChapterSummary,
+  ClassicSource,
+} from "@/lib/domain/types";
 
 /** Palabras por minuto usadas para estimar el tiempo de lectura en español. */
 export const WORDS_PER_MINUTE = 200;
@@ -63,6 +68,29 @@ export function bookReadingMinutes(book: Book): number {
     0,
   );
   return estimateReadingMinutes(words);
+}
+
+/**
+ * Enlace a la revisión exacta de Wikisource de la que se importó un clásico:
+ * `https://es.wikisource.org/wiki/Obra` + revisión 123 →
+ * `https://es.wikisource.org/w/index.php?title=Obra&oldid=123`.
+ */
+export function classicSourceRevisionUrl(source: ClassicSource): string {
+  const url = new URL(source.url);
+  const prefix = "/wiki/";
+  if (url.protocol !== "https:" || !url.pathname.startsWith(prefix)) {
+    throw new RangeError(`No es una página de Wikisource: ${source.url}`);
+  }
+  if (!Number.isInteger(source.revision) || source.revision < 1) {
+    throw new RangeError(`Revisión inválida: ${source.revision}`);
+  }
+  const revisionUrl = new URL("/w/index.php", url.origin);
+  revisionUrl.searchParams.set(
+    "title",
+    decodeURIComponent(url.pathname.slice(prefix.length)),
+  );
+  revisionUrl.searchParams.set("oldid", String(source.revision));
+  return revisionUrl.toString();
 }
 
 /**

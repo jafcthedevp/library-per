@@ -39,8 +39,14 @@ export function QuoteFeed({ items }: { items: readonly FeedItem[] }) {
 
   if (!current) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-night p-8 text-center text-snow">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-night p-8 text-center text-snow">
         <p>Todavía no hay Quotes publicados.</p>
+        <Link
+          href={routes.gallery()}
+          className="inline-flex min-h-11 items-center rounded-full border border-white/45 px-6 text-[15px] text-snow no-underline"
+        >
+          Ir a la galería
+        </Link>
       </div>
     );
   }

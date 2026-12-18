@@ -1,93 +1,80 @@
 /**
  * Capa de acceso a datos. Es la ÚNICA puerta de la UI hacia los datos.
  *
- * Hoy lee de `fixtures.ts`; con Supabase cambia la implementación de estas
- * funciones y sus firmas se mantienen (spec 0002, "Lectura desde Supabase").
+ * El catálogo (libros, capítulos y Quotes) se lee de Supabase como anónimo y se
+ * guarda en caché hasta 1 hora con la etiqueta `catalog` (spec 0002, "Lectura desde
+ * Supabase"). Los parámetros de URL se validan antes de consultar.
  */
+import "server-only";
+
+import { cacheLife, cacheTag } from "next/cache";
+
+import { isBookSlug, isQuoteId } from "@/lib/domain/identifiers";
 import type {
   Book,
-  BookInfo,
   Chapter,
-  ChapterSummary,
   Comment,
   CommentTarget,
   OwnBook,
-  Quote,
   ReactionCounts,
   ShelfId,
   Thread,
 } from "@/lib/domain/types";
+import { CATALOG_TAG } from "@/lib/data/cache-tags";
+import type { QuoteContext } from "@/lib/data/catalog-mappers";
 import {
-  comments,
-  emptyReactionCounts,
-  fixtureBooks,
-  quotes,
-  threads,
-  type FixtureBook,
-} from "@/lib/data/fixtures";
+  queryAllBooks,
+  queryBookBySlug,
+  queryPublishedChapter,
+  queryQuoteById,
+  queryQuoteFeed,
+  queryShelfBooks,
+  type ChapterContext,
+} from "@/lib/data/catalog-queries";
+import { comments, emptyReactionCounts, threads } from "@/lib/data/fixtures";
+import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
 
-export interface ChapterContext {
-  book: Book;
-  /** El capítulo pedido, con su texto. */
-  chapter: Chapter;
-  /** Capítulos publicados del libro, en orden y sin texto. */
-  chapters: readonly ChapterSummary[];
-  /** Posición (desde 1) del capítulo entre los publicados. */
-  position: number;
+export type { ChapterContext, QuoteContext };
+
+function anonClient() {
+  return createAnonClient(readSupabasePublicEnv(process.env));
 }
 
-export interface QuoteContext {
-  quote: Quote;
-  book: BookInfo;
-  chapter: ChapterSummary;
-}
-
-function toChapterSummary(chapter: Chapter): ChapterSummary {
-  return {
-    number: chapter.number,
-    title: chapter.title,
-    status: chapter.status,
-    wordCount: chapter.wordCount,
-  };
-}
-
-function toBook(fixture: FixtureBook): Book {
-  return { ...fixture, chapters: fixture.chapters.map(toChapterSummary) };
-}
-
-function toBookInfo(fixture: FixtureBook): BookInfo {
-  const { chapters: _chapters, ...info } = fixture;
-  return info;
-}
-
-function isOwnFixture(
-  fixture: FixtureBook,
-): fixture is Extract<FixtureBook, { shelf: "mine" }> {
-  return fixture.shelf === "mine";
-}
-
-function findFixture(slug: string): FixtureBook | undefined {
-  return fixtureBooks.find((book) => book.slug === slug);
-}
-
-/** Capítulos publicados, con su texto, ordenados por número. */
-function publishedFixtureChapters(fixture: FixtureBook): Chapter[] {
-  return fixture.chapters
-    .filter((chapter) => chapter.status === "publicado")
-    .toSorted((a, b) => a.number - b.number);
+function cacheCatalog(): void {
+  cacheLife("hours");
+  cacheTag(CATALOG_TAG);
 }
 
 export async function getShelfBooks(shelf: ShelfId): Promise<readonly Book[]> {
-  return fixtureBooks.filter((book) => book.shelf === shelf).map(toBook);
+  "use cache";
+  cacheCatalog();
+  return queryShelfBooks(anonClient(), shelf);
 }
 
 export async function getAllBooks(): Promise<readonly Book[]> {
-  return fixtureBooks.map(toBook);
+  "use cache";
+  cacheCatalog();
+  return queryAllBooks(anonClient());
+}
+
+async function cachedBookBySlug(slug: string): Promise<Book | null> {
+  "use cache";
+  cacheCatalog();
+  return queryBookBySlug(anonClient(), slug);
 }
 
 export async function getBookBySlug(slug: string): Promise<Book | null> {
-  const fixture = findFixture(slug);
-  return fixture ? toBook(fixture) : null;
+  if (!isBookSlug(slug)) return null;
+  return cachedBookBySlug(slug);
+}
+
+async function cachedPublishedChapter(
+  slug: string,
+  chapterNumber: number,
+): Promise<ChapterContext | null> {
+  "use cache";
+  cacheCatalog();
+  return queryPublishedChapter(anonClient(), slug, chapterNumber);
 }
 
 /** Devuelve el capítulo solo si está publicado: los borradores no son públicos. */
@@ -95,18 +82,8 @@ export async function getPublishedChapter(
   slug: string,
   chapterNumber: number,
 ): Promise<ChapterContext | null> {
-  const fixture = findFixture(slug);
-  if (!fixture) return null;
-  const published = publishedFixtureChapters(fixture);
-  const index = published.findIndex((c) => c.number === chapterNumber);
-  const chapter = published[index];
-  if (!chapter) return null;
-  return {
-    book: toBook(fixture),
-    chapter,
-    chapters: published.map(toChapterSummary),
-    position: index + 1,
-  };
+  if (!isBookSlug(slug)) return null;
+  return cachedPublishedChapter(slug, chapterNumber);
 }
 
 export interface StudioContext {
@@ -115,57 +92,47 @@ export interface StudioContext {
   ownBooks: readonly OwnBook[];
 }
 
+function isOwnBook(book: Book): book is OwnBook {
+  return book.shelf === "mine";
+}
+
 /**
- * Capítulo para el Estudio del autor, incluidos los borradores.
- * PRIVADO: cuando exista autenticación, solo el autor puede llamar a esto
- * (docs/specs/0003-autenticacion.md).
+ * Capítulo para el Estudio del autor.
+ * Hasta que exista la sesión del autor (spec 0003) solo lee lo publicado, como
+ * cualquier visitante: los borradores llegan con la lectura autenticada.
  */
 export async function getStudioChapter(
   slug: string,
   chapterNumber: number,
 ): Promise<StudioContext | null> {
-  const ownFixtures = fixtureBooks.filter(isOwnFixture);
-  const fixture = ownFixtures.find((b) => b.slug === slug);
-  const chapter = fixture?.chapters.find((c) => c.number === chapterNumber);
-  if (!fixture || !chapter) return null;
-  return {
-    book: { ...fixture, chapters: fixture.chapters.map(toChapterSummary) },
-    chapter,
-    ownBooks: ownFixtures.map((own) => ({
-      ...own,
-      chapters: own.chapters.map(toChapterSummary),
-    })),
-  };
-}
-
-function toQuoteContext(quote: Quote): QuoteContext | null {
-  const fixture = findFixture(quote.bookSlug);
-  if (!fixture) return null;
-  const chapter = publishedFixtureChapters(fixture).find(
-    (c) => c.number === quote.chapterNumber,
-  );
-  if (!chapter) return null;
-  return {
-    quote,
-    book: toBookInfo(fixture),
-    chapter: toChapterSummary(chapter),
-  };
+  const context = await getPublishedChapter(slug, chapterNumber);
+  if (!context) return null;
+  const { book, chapter } = context;
+  if (!isOwnBook(book)) return null;
+  const ownBooks = (await getShelfBooks("mine")).filter(isOwnBook);
+  return { book, chapter, ownBooks };
 }
 
 /** Quotes cuyo capítulo está publicado, en el orden del feed. */
 export async function getQuoteFeed(): Promise<readonly QuoteContext[]> {
-  return quotes
-    .map(toQuoteContext)
-    .filter((context): context is QuoteContext => context !== null);
+  "use cache";
+  cacheCatalog();
+  return queryQuoteFeed(anonClient());
+}
+
+async function cachedQuoteById(id: string): Promise<QuoteContext | null> {
+  "use cache";
+  cacheCatalog();
+  return queryQuoteById(anonClient(), id);
 }
 
 export async function getQuoteById(id: string): Promise<QuoteContext | null> {
-  const quote = quotes.find((q) => q.id === id);
-  return quote ? toQuoteContext(quote) : null;
+  if (!isQuoteId(id)) return null;
+  return cachedQuoteById(id);
 }
 
-// Pendiente (spec 0002): con Supabase se filtra por `target`. La maqueta usa el
-// mismo conjunto de comentarios, hilos y reacciones para cualquier destino.
+// Pendiente (spec 0002, paso 3): comentarios, hilos y reacciones desde Supabase.
+// Hasta entonces la maqueta usa el mismo conjunto para cualquier destino.
 export async function getComments(
   _target: CommentTarget,
 ): Promise<readonly Comment[]> {

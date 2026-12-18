@@ -10,6 +10,7 @@ import {
   ALL_FILTER,
   SHELVES,
   clampActiveIndex,
+  emptyGalleryMessage,
   filterCards,
   filtersFor,
   type GalleryCard,
@@ -137,7 +138,7 @@ export function Gallery({ shelves }: GalleryProps) {
       >
         {cards.length === 0 ? (
           <p className="text-zinc-400">
-            No hay libros en esta categoría todavía.
+            {emptyGalleryMessage(shelves[shelf].length)}
           </p>
         ) : (
           <ul className="flex h-[560px] list-none gap-3 overflow-x-auto p-0">

@@ -82,3 +82,10 @@ export function clampActiveIndex(index: number, length: number): number {
   if (length === 0) return -1;
   return Math.min(Math.max(index, 0), length - 1);
 }
+
+/** Mensaje cuando no hay tarjetas: distingue el estante vacío de un filtro sin libros. */
+export function emptyGalleryMessage(booksOnShelf: number): string {
+  return booksOnShelf === 0
+    ? "Aún no hay libros en este estante."
+    : "No hay libros en esta categoría todavía.";
+}
