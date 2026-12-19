@@ -49,6 +49,9 @@ begin
     update public.profiles set role = 'author' where id in (autor, otro_autor);
     -- Cuentas con más de 24 horas (pueden publicar enlaces), salvo `nuevo`.
     update public.profiles set created_at = now() - interval '2 days' where id <> nuevo;
+    -- Comentar exige el nombre elegido (spec 0003, paso 2).
+    update public.profiles set name_chosen = true
+      where id in (autor, r1, r2, r3, r4, r5, nuevo, otro_autor);
 
     -- El registro ignora los metadatos (spec 0003): el nombre se pone después.
     update public.profiles set display_name = 'Jflores Autor' where id = autor;
