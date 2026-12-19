@@ -11,6 +11,8 @@ import {
   toChapter,
   toChapterSummary,
   toQuoteContext,
+  type BookWithChaptersRow,
+  type ChapterRow,
   type QuoteContext,
 } from "@/lib/data/catalog-mappers";
 import type { CatalogClient } from "@/lib/data/supabase";
@@ -20,9 +22,11 @@ const BOOK_INFO =
   "id, slug, shelf, position, title, hook, synopsis, category, cover_color, status, updated_at, classic_author_name, classic_author_born, classic_author_died, source_url, source_revision";
 const CHAPTER_SUMMARY = "number, title, status, word_count";
 
-const BOOK_WITH_CHAPTERS =
+/** Libro con la lista de sus capítulos (sin texto). También lo usa el Estudio. */
+export const BOOK_WITH_CHAPTERS =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY})` as const;
-const BOOK_WITH_CURRENT_CHAPTER =
+/** Lo mismo más el capítulo pedido con su texto, bajo el alias `current`. */
+export const BOOK_WITH_CURRENT_CHAPTER =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks)` as const;
 const QUOTE_WITH_CONTEXT =
   `id, text, chapter:chapters!inner(${CHAPTER_SUMMARY}, book:books!inner(${BOOK_INFO}))` as const;
@@ -113,28 +117,46 @@ export async function queryPublishedChapter(
     .order("number", { referencedTable: "chapters" })
     .maybeSingle();
   if (error) throw new CatalogQueryError("queryPublishedChapter", error);
-  if (!data) return null;
+  return data
+    ? toChapterContext("queryPublishedChapter", data, slug, chapterNumber)
+    : null;
+}
 
-  const [current, ...extra] = data.current;
+/** Fila de `BOOK_WITH_CURRENT_CHAPTER`. */
+export interface BookWithCurrentChapterRow extends BookWithChaptersRow {
+  current: readonly ChapterRow[];
+}
+
+/**
+ * Arma el contexto de un capítulo a partir de la fila del libro. `null` si el capítulo
+ * pedido no vino (no existe o RLS lo oculta). `query` nombra la consulta en los errores.
+ */
+export function toChapterContext(
+  query: string,
+  row: BookWithCurrentChapterRow,
+  slug: string,
+  chapterNumber: number,
+): ChapterContext | null {
+  const [current, ...extra] = row.current;
   if (!current) return null;
   if (extra.length > 0) {
-    throw new CatalogQueryError("queryPublishedChapter", {
+    throw new CatalogQueryError(query, {
       message: `el capítulo ${chapterNumber} de ${slug} aparece repetido`,
       code: "jf_duplicate_chapter",
     });
   }
-  const chapters = data.chapters.map((row, index) =>
-    toChapterSummary(row, `book.chapters[${index}]`),
+  const chapters = row.chapters.map((chapterRow, index) =>
+    toChapterSummary(chapterRow, `book.chapters[${index}]`),
   );
   const position = chapters.findIndex((c) => c.number === chapterNumber) + 1;
   if (position === 0) {
-    throw new CatalogQueryError("queryPublishedChapter", {
+    throw new CatalogQueryError(query, {
       message: `el capítulo ${chapterNumber} de ${slug} no está en la lista de capítulos`,
       code: "jf_inconsistent_chapter",
     });
   }
   return {
-    book: { ...toBookInfo(data), chapters },
+    book: { ...toBookInfo(row), chapters },
     chapter: toChapter(current, "book.current"),
     chapters,
     position,
