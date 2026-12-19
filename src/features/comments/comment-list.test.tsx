@@ -135,7 +135,7 @@ describe("Lista de comentarios", () => {
       />,
     );
     expect(
-      screen.getByRole("button", { name: "Ocultar hilo" }),
+      screen.getByRole("button", { name: "Ocultar respuestas" }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Primera respuesta")).toBeInTheDocument();
   });

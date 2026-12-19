@@ -8,7 +8,11 @@ import "server-only";
 import { getCommunityViewerState } from "@/lib/data/viewer-state";
 import type { CommentTarget } from "@/lib/domain/types";
 import {
+  editComment,
+  pinComment,
   postComment,
+  removeComment,
+  reportComment,
   toggleCommentLike,
 } from "@/features/comments/community-actions";
 import type { CommunityContextValue } from "@/features/comments/community-context";
@@ -17,6 +21,13 @@ export function communityFor(target: CommentTarget): CommunityContextValue {
   return {
     target,
     viewerState: getCommunityViewerState(target),
-    actions: { postComment, toggleCommentLike },
+    actions: {
+      postComment,
+      toggleCommentLike,
+      editComment,
+      removeComment,
+      reportComment,
+      pinComment,
+    },
   };
 }

@@ -14,7 +14,8 @@ import type {
   CommunityContextValue,
 } from "@/features/comments/community-context";
 import type {
-  CommentLikeResult,
+  CommunityActionResult,
+  EditCommentState,
   PostCommentState,
 } from "@/features/comments/comment-model";
 
@@ -43,7 +44,22 @@ export function mockActions() {
       }),
     ),
     toggleCommentLike: vi.fn<CommunityActions["toggleCommentLike"]>(
-      async (): Promise<CommentLikeResult> => ({ ok: true }),
+      async (): Promise<CommunityActionResult> => ({ ok: true }),
+    ),
+    editComment: vi.fn<CommunityActions["editComment"]>(
+      async (): Promise<EditCommentState> => ({
+        status: "saved",
+        savedAt: Date.now(),
+      }),
+    ),
+    removeComment: vi.fn<CommunityActions["removeComment"]>(
+      async (): Promise<CommunityActionResult> => ({ ok: true }),
+    ),
+    reportComment: vi.fn<CommunityActions["reportComment"]>(
+      async (): Promise<CommunityActionResult> => ({ ok: true }),
+    ),
+    pinComment: vi.fn<CommunityActions["pinComment"]>(
+      async (): Promise<CommunityActionResult> => ({ ok: true }),
     ),
   };
 }

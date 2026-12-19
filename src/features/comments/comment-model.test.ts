@@ -3,12 +3,15 @@ import {
   COMMENT_MAX_LENGTH,
   characterCount,
   commentCounterLabel,
+  commentPermissions,
+  deleteQuestion,
+  hasAnyPermission,
   likeCountShown,
   citationSource,
   editedTitle,
   likeLabel,
   parseCommentTarget,
-  threadToggleLabel,
+  repliesToggleLabel,
   truncatedListNote,
   validateCommentBody,
 } from "@/features/comments/comment-model";
@@ -51,9 +54,9 @@ describe("textos", () => {
   });
 
   it("cambia el texto del botón del hilo", () => {
-    expect(threadToggleLabel(false, 2)).toBe("Ver hilo · 2 respuestas");
-    expect(threadToggleLabel(false, 1)).toBe("Ver hilo · 1 respuesta");
-    expect(threadToggleLabel(true, 2)).toBe("Ocultar hilo");
+    expect(repliesToggleLabel(false, 2)).toBe("Ver 2 respuestas");
+    expect(repliesToggleLabel(false, 1)).toBe("Ver 1 respuesta");
+    expect(repliesToggleLabel(true, 2)).toBe("Ocultar respuestas");
   });
 
   it("muestra el número de Me gusta solo si hay alguno", () => {
@@ -183,5 +186,66 @@ describe("likeCountShown", () => {
   it("sin cambio pendiente muestra el número del servidor", () => {
     expect(likeCountShown(3, true, true)).toBe(3);
     expect(likeCountShown(0, false, false)).toBe(0);
+  });
+});
+
+describe("commentPermissions", () => {
+  const reader = {
+    kind: "member",
+    id: "yo",
+    displayName: "Ana",
+    initials: "A",
+    isAuthor: false,
+    hasChosenName: true,
+  } as const;
+  const author = { ...reader, id: "autor", isAuthor: true } as const;
+
+  it("sin sesión no hay opciones", () => {
+    const none = commentPermissions({ kind: "anonymous" }, "otro", true);
+    expect(hasAnyPermission(none)).toBe(false);
+  });
+
+  it("el dueño edita y borra lo suyo, sin reportarse ni fijar", () => {
+    expect(commentPermissions(reader, "yo", true)).toEqual({
+      edit: true,
+      remove: true,
+      report: false,
+      pin: false,
+    });
+  });
+
+  it("un lector solo reporta lo ajeno", () => {
+    expect(commentPermissions(reader, "otro", true)).toEqual({
+      edit: false,
+      remove: false,
+      report: true,
+      pin: false,
+    });
+  });
+
+  it("el autor borra cualquiera y fija solo los comentarios raíz", () => {
+    expect(commentPermissions(author, "otro", true)).toEqual({
+      edit: false,
+      remove: true,
+      report: false,
+      pin: true,
+    });
+    expect(commentPermissions(author, "otro", false).pin).toBe(false);
+    expect(commentPermissions(author, "autor", false)).toEqual({
+      edit: true,
+      remove: true,
+      report: false,
+      pin: false,
+    });
+  });
+});
+
+describe("deleteQuestion", () => {
+  it("avisa de que se borran las respuestas solo si las hay", () => {
+    expect(deleteQuestion(true, 2)).toBe(
+      "¿Borrar este comentario? También se borran sus respuestas.",
+    );
+    expect(deleteQuestion(true, 0)).toBe("¿Borrar este comentario?");
+    expect(deleteQuestion(false, 0)).toBe("¿Borrar esta respuesta?");
   });
 });

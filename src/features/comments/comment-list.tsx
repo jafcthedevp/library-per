@@ -36,7 +36,13 @@ export function CommentList({
     : null;
   return (
     <div className="flex flex-col gap-4">
-      <ul className={cn("flex list-none flex-col p-0", styles.list)}>
+      {/* Destino del foco si se borra el último comentario (ver comment-manage). */}
+      <ul
+        aria-label="Comentarios"
+        tabIndex={-1}
+        data-removal-focus
+        className={cn("flex list-none flex-col p-0", styles.list)}
+      >
         {comments.items.map((comment) => (
           <li key={comment.id}>
             <CommentItem

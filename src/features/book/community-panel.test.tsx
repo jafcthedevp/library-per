@@ -114,13 +114,13 @@ describe("Panel de comunidad del libro", () => {
     await renderPanel();
 
     const toggle = screen.getByRole("button", {
-      name: "Ver hilo · 1 respuesta",
+      name: "Ver 1 respuesta",
     });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await user.click(toggle);
 
     expect(
-      screen.getByRole("button", { name: "Ocultar hilo" }),
+      screen.getByRole("button", { name: "Ocultar respuestas" }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Respuesta del autor")).toBeInTheDocument();
   });

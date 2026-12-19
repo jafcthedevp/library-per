@@ -3,7 +3,8 @@
 import { createContext, use, type ReactNode } from "react";
 import type { CommentTarget, CommunityViewerState } from "@/lib/domain/types";
 import type {
-  CommentLikeResult,
+  CommunityActionResult,
+  EditCommentState,
   PostCommentState,
 } from "@/features/comments/comment-model";
 
@@ -16,7 +17,17 @@ export interface CommunityActions {
   toggleCommentLike: (
     commentId: string,
     liked: boolean,
-  ) => Promise<CommentLikeResult>;
+  ) => Promise<CommunityActionResult>;
+  editComment: (
+    previous: EditCommentState,
+    formData: FormData,
+  ) => Promise<EditCommentState>;
+  removeComment: (commentId: string) => Promise<CommunityActionResult>;
+  reportComment: (commentId: string) => Promise<CommunityActionResult>;
+  pinComment: (
+    commentId: string,
+    pinned: boolean,
+  ) => Promise<CommunityActionResult>;
 }
 
 export interface CommunityContextValue {

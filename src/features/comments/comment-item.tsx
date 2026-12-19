@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type ReactNode,
   type RefObject,
 } from "react";
 import { Avatar } from "@/components/ui/avatar";
@@ -18,11 +19,19 @@ import type { Comment, Reader } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import { CommentComposer } from "@/features/comments/comment-composer";
 import {
+  CommentEditForm,
+  CommentManageStatus,
+  CommentMenu,
+  CommentMenuPlaceholder,
+  useCommentManagement,
+  type CommentManagement,
+} from "@/features/comments/comment-manage";
+import {
   citationSource,
   editedTitle,
   likeCountShown,
   likeLabel,
-  threadToggleLabel,
+  repliesToggleLabel,
 } from "@/features/comments/comment-model";
 import {
   useCommunity,
@@ -47,6 +56,7 @@ const toneStyles = {
     threadToggle: "text-rose",
     action: "text-zinc-400",
     error: "text-rose",
+    name: "text-snow",
   },
   light: {
     avatarSize: "lg",
@@ -67,6 +77,7 @@ const toneStyles = {
     threadToggle: "text-rose-ink",
     action: "text-stone-600",
     error: "text-rose-ink-deep",
+    name: "text-zinc-900",
   },
 } as const satisfies Record<CommentTone, Record<string, unknown>>;
 
@@ -212,6 +223,111 @@ function ReplyToggle({
   );
 }
 
+/**
+ * Cabecera de un comentario o respuesta: el nombre y los datos a la izquierda y el menú ⋯
+ * en la misma línea, a la derecha. El margen negativo deja que el botón (36 px) no
+ * empuje el texto hacia abajo.
+ */
+function CommentHeader({
+  comment,
+  isRoot,
+  tone,
+  manage,
+  menuButtonRef,
+  children,
+}: {
+  comment: Comment;
+  isRoot: boolean;
+  tone: CommentTone;
+  manage: CommentManagement;
+  menuButtonRef: RefObject<HTMLButtonElement | null>;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("flex items-center gap-1", toneStyles[tone].action)}>
+      <p className="min-w-0 flex-1 text-[13px]">{children}</p>
+      <div className="-my-2 flex shrink-0">
+        <Suspense fallback={<CommentMenuPlaceholder />}>
+          <CommentMenu
+            buttonRef={menuButtonRef}
+            comment={comment}
+            isRoot={isRoot}
+            tone={tone}
+            manage={manage}
+          />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+/** El texto del comentario, o la caja para editarlo. */
+function CommentBody({
+  comment,
+  tone,
+  manage,
+  className,
+}: {
+  comment: Comment;
+  tone: CommentTone;
+  manage: CommentManagement;
+  className: string;
+}) {
+  if (manage.mode.kind === "editing") {
+    return (
+      <CommentEditForm
+        comment={comment}
+        tone={tone}
+        onDone={manage.stopEditing}
+      />
+    );
+  }
+  return <p className={className}>{comment.body}</p>;
+}
+
+/** Una respuesta: sin Me gusta ni Responder propios (maqueta), con su menú ⋯. */
+function ReplyItem({ reply, tone }: { reply: Comment; tone: CommentTone }) {
+  const styles = toneStyles[tone];
+  const { articleRef, menuButtonRef, manage } = useCommentManagement(reply);
+  return (
+    <article ref={articleRef} tabIndex={-1} className="flex gap-2.5">
+      <Avatar
+        reader={reply.author}
+        size={styles.replyAvatarSize}
+        toneClassName={avatarToneFor(reply.author, tone)}
+      />
+      <div className="min-w-0 flex-1">
+        <CommentHeader
+          comment={reply}
+          isRoot={false}
+          tone={tone}
+          manage={manage}
+          menuButtonRef={menuButtonRef}
+        >
+          <span className={styles.name}>
+            <AuthorName reader={reply.author} tone={tone} />
+          </span>
+          <span className={styles.meta}>
+            <EditedMark editedAt={reply.editedAt} />
+          </span>
+        </CommentHeader>
+        <CommentBody
+          comment={reply}
+          tone={tone}
+          manage={manage}
+          className={cn("leading-[1.45]", styles.replyBody)}
+        />
+        <CommentManageStatus
+          comment={reply}
+          isRoot={false}
+          tone={tone}
+          manage={manage}
+        />
+      </div>
+    </article>
+  );
+}
+
 interface CommentItemProps {
   comment: Comment;
   tone: CommentTone;
@@ -228,6 +344,7 @@ export function CommentItem({
   const [replyOpen, setReplyOpen] = useState(false);
   const replyButtonRef = useRef<HTMLButtonElement>(null);
   const hasReplies = comment.replies.length > 0;
+  const { articleRef, menuButtonRef, manage } = useCommentManagement(comment);
 
   const closeReply = useCallback(() => {
     setReplyOpen(false);
@@ -241,15 +358,23 @@ export function CommentItem({
   }, []);
 
   return (
-    <article className="flex gap-3">
+    <article ref={articleRef} tabIndex={-1} className="flex gap-3">
       <Avatar
         reader={comment.author}
         size={styles.avatarSize}
         toneClassName={avatarToneFor(comment.author, tone)}
       />
       <div className="min-w-0 flex-1">
-        <p className="text-[13px]">
-          <AuthorName reader={comment.author} tone={tone} />{" "}
+        <CommentHeader
+          comment={comment}
+          isRoot
+          tone={tone}
+          manage={manage}
+          menuButtonRef={menuButtonRef}
+        >
+          <span className={styles.name}>
+            <AuthorName reader={comment.author} tone={tone} />
+          </span>{" "}
           <span className={styles.meta}>
             {comment.citation ? (
               "citó una frase"
@@ -262,8 +387,9 @@ export function CommentItem({
               </>
             )}
             <EditedMark editedAt={comment.editedAt} />
+            {comment.pinned && " · Fijado"}
           </span>
-        </p>
+        </CommentHeader>
 
         {comment.citation && (
           <figure
@@ -282,15 +408,16 @@ export function CommentItem({
           </figure>
         )}
 
-        <p
+        <CommentBody
+          comment={comment}
+          tone={tone}
+          manage={manage}
           className={cn(
             "leading-[1.45]",
             comment.citation ? "" : "mt-1",
             styles.body,
           )}
-        >
-          {comment.body}
-        </p>
+        />
 
         <div
           className={cn(
@@ -316,10 +443,17 @@ export function CommentItem({
                 styles.threadToggle,
               )}
             >
-              {threadToggleLabel(threadOpen, comment.replies.length)}
+              {repliesToggleLabel(threadOpen, comment.replies.length)}
             </button>
           )}
         </div>
+
+        <CommentManageStatus
+          comment={comment}
+          isRoot
+          tone={tone}
+          manage={manage}
+        />
 
         {replyOpen && (
           <CommentComposer
@@ -333,23 +467,8 @@ export function CommentItem({
         {hasReplies && threadOpen && (
           <ul className="mt-2.5 flex list-none flex-col gap-3.5 p-0">
             {comment.replies.map((reply) => (
-              <li key={reply.id} className="flex gap-2.5">
-                <Avatar
-                  reader={reply.author}
-                  size={styles.replyAvatarSize}
-                  toneClassName={avatarToneFor(reply.author, tone)}
-                />
-                <div className="min-w-0">
-                  <p className="text-[13px]">
-                    <AuthorName reader={reply.author} tone={tone} />
-                    <span className={styles.meta}>
-                      <EditedMark editedAt={reply.editedAt} />
-                    </span>
-                  </p>
-                  <p className={cn("mt-1 leading-[1.45]", styles.replyBody)}>
-                    {reply.body}
-                  </p>
-                </div>
+              <li key={reply.id}>
+                <ReplyItem reply={reply} tone={tone} />
               </li>
             ))}
           </ul>

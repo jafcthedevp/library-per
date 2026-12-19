@@ -11,7 +11,7 @@ import {
   mockActions,
 } from "@/test/community";
 import { CommentItem } from "@/features/comments/comment-item";
-import type { CommentLikeResult } from "@/features/comments/comment-model";
+import type { CommunityActionResult } from "@/features/comments/comment-model";
 import {
   CommunityProvider,
   type CommunityContextValue,
@@ -85,7 +85,7 @@ describe("Me gusta de un comentario", () => {
   it("cambia al instante mientras se guarda", async () => {
     const user = userEvent.setup();
     const actions = mockActions();
-    const pending = deferred<CommentLikeResult>();
+    const pending = deferred<CommunityActionResult>();
     actions.toggleCommentLike.mockReturnValue(pending.promise);
     await renderItem({ actions });
 

@@ -1,7 +1,7 @@
 import { formatDateTime, formatOrdinal, pluralize } from "@/lib/domain/books";
 import { isValidCommentTarget } from "@/lib/domain/identifiers";
 import { COMMUNITY_LIST_LIMIT } from "@/lib/domain/limited-list";
-import type { CitationSource, CommentTarget } from "@/lib/domain/types";
+import type { CitationSource, CommentTarget, Viewer } from "@/lib/domain/types";
 import { formText } from "@/lib/form-data";
 
 export const COMMENT_MAX_LENGTH = 1000;
@@ -33,9 +33,9 @@ export function citationSource(source: CitationSource): string {
   return `Libro ${formatOrdinal(source.bookNumber)} · Cap. ${source.chapterNumber}`;
 }
 
-export function threadToggleLabel(open: boolean, replyCount: number): string {
-  if (open) return "Ocultar hilo";
-  return `Ver hilo · ${pluralize(replyCount, "respuesta", "respuestas")}`;
+export function repliesToggleLabel(open: boolean, replyCount: number): string {
+  if (open) return "Ocultar respuestas";
+  return `Ver ${pluralize(replyCount, "respuesta", "respuestas")}`;
 }
 
 /** Texto del botón Me gusta: el número solo aparece si hay al menos uno. */
@@ -129,7 +129,61 @@ export type PostCommentState =
 
 export const IDLE_POST: PostCommentState = { status: "idle" };
 
-export type CommentLikeResult = { ok: true } | { ok: false; message: string };
+/** Resultado de una acción sin formulario (Me gusta, borrar, reportar, fijar). */
+export type CommunityActionResult =
+  { ok: true } | { ok: false; message: string };
+
+/** Campos de la caja de edición. */
+export const EDIT_FIELDS = { commentId: "commentId", body: "body" } as const;
+
+/** Estado de la edición tras enviar. `savedAt` cambia en cada guardado correcto. */
+export type EditCommentState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "saved"; savedAt: number };
+
+export const IDLE_EDIT: EditCommentState = { status: "idle" };
+
+/** Lo que puede hacer quien mira con un comentario (menú ⋯). */
+export interface CommentPermissions {
+  edit: boolean;
+  remove: boolean;
+  report: boolean;
+  /** Solo comentarios raíz: el orden de fijados solo aplica a ellos. */
+  pin: boolean;
+}
+
+/**
+ * Permisos del menú ⋯ (spec 0003, paso 2): el dueño edita y borra; el autor borra
+ * cualquiera y fija los comentarios raíz; los demás lectores reportan lo ajeno. La
+ * base vuelve a comprobarlo todo: esto solo decide qué opciones se muestran.
+ */
+export function commentPermissions(
+  viewer: Viewer,
+  authorId: string,
+  isRoot: boolean,
+): CommentPermissions {
+  if (viewer.kind === "anonymous") {
+    return { edit: false, remove: false, report: false, pin: false };
+  }
+  const own = viewer.id === authorId;
+  return {
+    edit: own,
+    remove: own || viewer.isAuthor,
+    report: !own && !viewer.isAuthor,
+    pin: viewer.isAuthor && isRoot,
+  };
+}
+
+/** ¿Hay alguna opción que mostrar? Sin opciones no se dibuja el botón ⋯. */
+export function hasAnyPermission(permissions: CommentPermissions): boolean {
+  return (
+    permissions.edit ||
+    permissions.remove ||
+    permissions.report ||
+    permissions.pin
+  );
+}
 
 /**
  * Número de Me gusta que se muestra mientras el cambio está en camino. `count` viene
@@ -142,3 +196,15 @@ export function likeCountShown(
 ): number {
   return count - (likedOnServer ? 1 : 0) + (likedNow ? 1 : 0);
 }
+
+/** Pregunta antes de borrar: avisa si se van también las respuestas. */
+export function deleteQuestion(isRoot: boolean, replyCount: number): string {
+  if (!isRoot) return "¿Borrar esta respuesta?";
+  return replyCount > 0
+    ? "¿Borrar este comentario? También se borran sus respuestas."
+    : "¿Borrar este comentario?";
+}
+
+export const REPORT_QUESTION =
+  "¿Reportar este comentario? Se ocultará si varias personas lo reportan.";
+export const REPORT_THANKS = "Gracias. Lo revisaremos.";
