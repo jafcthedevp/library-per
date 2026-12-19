@@ -50,6 +50,8 @@ begin
     -- Cuentas con más de 24 horas (pueden publicar enlaces), salvo `nuevo`.
     update public.profiles set created_at = now() - interval '2 days' where id <> nuevo;
 
+    -- El registro ignora los metadatos (spec 0003): el nombre se pone después.
+    update public.profiles set display_name = 'Jflores Autor' where id = autor;
     select initials into txt from public.profiles where id = autor;
     casos := array_append(casos, 'perfil: iniciales a partir del nombre'); oks := oks || (txt = 'JA'); detalles := array_append(detalles, txt);
 

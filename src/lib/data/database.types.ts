@@ -279,6 +279,7 @@ export type Database = {
           display_name: string
           id: string
           initials: string
+          name_chosen: boolean
           role: Database["public"]["Enums"]["user_role"]
         }
         ComputedFields: never
@@ -287,6 +288,7 @@ export type Database = {
           display_name: string
           id: string
           initials: string
+          name_chosen?: boolean
           role?: Database["public"]["Enums"]["user_role"]
         }
         Update: {
@@ -294,6 +296,7 @@ export type Database = {
           display_name?: string
           id?: string
           initials?: string
+          name_chosen?: boolean
           role?: Database["public"]["Enums"]["user_role"]
         }
         Relationships: []
