@@ -8,7 +8,9 @@ import {
 import { publishedChapterParams } from "@/lib/data/static-params";
 import { deepCoverColor } from "@/lib/color";
 import { routes } from "@/lib/routes";
+import type { CommentTarget } from "@/lib/domain/types";
 import { CommentsSheet } from "@/features/comments/comments-sheet";
+import { communityFor } from "@/features/comments/community-props";
 import { parseChapterParam } from "@/features/reader/reader-model";
 
 export const metadata: Metadata = { title: "Comentarios del capítulo" };
@@ -25,8 +27,13 @@ export default async function ChapterCommentsPage({
   if (!context) notFound();
 
   const { book } = context;
+  const target: CommentTarget = {
+    kind: "chapter",
+    bookSlug: book.slug,
+    chapterNumber,
+  };
   const [comments, threads] = await Promise.all([
-    getComments({ kind: "chapter", bookSlug: book.slug, chapterNumber }),
+    getComments(target),
     getThreads(book.slug),
   ]);
 
@@ -38,6 +45,7 @@ export default async function ChapterCommentsPage({
         closeHref={routes.chapter(book.slug, chapterNumber)}
         comments={comments}
         threads={threads}
+        community={communityFor(target)}
       />
     </div>
   );

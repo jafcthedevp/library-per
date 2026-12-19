@@ -18,6 +18,7 @@ import {
 import type { CommentTarget } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import { HeaderAccount } from "@/features/auth/header-account";
+import { communityFor } from "@/features/comments/community-props";
 import { SITE_NAME } from "@/lib/site";
 
 export async function generateStaticParams() {
@@ -72,6 +73,7 @@ export default async function BookPage({
           comments={comments}
           threads={threads}
           reactionCounts={reactionCounts}
+          community={communityFor(target)}
         />
       </main>
     </div>

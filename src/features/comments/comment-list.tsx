@@ -17,8 +17,6 @@ const toneStyles = {
 interface CommentListProps {
   comments: LimitedList<Comment>;
   tone: CommentTone;
-  /** Muestra las acciones "Me gusta" y "Responder" (hoja de comentarios). */
-  showActions?: boolean;
   /** El primer comentario con respuestas se muestra con el hilo abierto. */
   openFirstThread?: boolean;
 }
@@ -27,7 +25,6 @@ interface CommentListProps {
 export function CommentList({
   comments,
   tone,
-  showActions = false,
   openFirstThread = false,
 }: CommentListProps) {
   const styles = toneStyles[tone];
@@ -45,7 +42,6 @@ export function CommentList({
             <CommentItem
               comment={comment}
               tone={tone}
-              showActions={showActions}
               defaultThreadOpen={comment.id === firstThreadId}
             />
           </li>

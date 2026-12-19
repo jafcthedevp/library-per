@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   COMMENT_MAX_LENGTH,
+  characterCount,
+  commentCounterLabel,
+  likeCountShown,
   citationSource,
   editedTitle,
   likeLabel,
@@ -156,5 +159,29 @@ describe("parseCommentTarget", () => {
         }),
       ),
     ).toBeNull();
+  });
+});
+
+describe("contador de caracteres", () => {
+  it("cuenta puntos de código", () => {
+    expect(characterCount("Hola 😀")).toBe(6);
+  });
+
+  it("aparece desde 900 caracteres", () => {
+    expect(commentCounterLabel("a".repeat(899))).toBeNull();
+    expect(commentCounterLabel("a".repeat(900))).toBe("900/1000");
+    expect(commentCounterLabel("😀".repeat(1001))).toBe("1001/1000");
+  });
+});
+
+describe("likeCountShown", () => {
+  it("suma el Me gusta nuevo y resta el que se quita", () => {
+    expect(likeCountShown(3, false, true)).toBe(4);
+    expect(likeCountShown(3, true, false)).toBe(2);
+  });
+
+  it("sin cambio pendiente muestra el número del servidor", () => {
+    expect(likeCountShown(3, true, true)).toBe(3);
+    expect(likeCountShown(0, false, false)).toBe(0);
   });
 });

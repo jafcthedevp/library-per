@@ -97,3 +97,48 @@ export function parseCommentTarget(formData: FormData): CommentTarget | null {
   }
   return isValidCommentTarget(target) ? target : null;
 }
+
+/** El contador de caracteres aparece cerca del límite, no antes. */
+export const COMMENT_COUNTER_FROM = 900;
+
+/** Caracteres como los cuenta la base (`char_length`): puntos de código. */
+export function characterCount(text: string): number {
+  return [...text].length;
+}
+
+/** Texto del contador, o `null` si aún no hace falta mostrarlo. */
+export function commentCounterLabel(text: string): string | null {
+  const count = characterCount(text);
+  return count >= COMMENT_COUNTER_FROM
+    ? `${count}/${COMMENT_MAX_LENGTH}`
+    : null;
+}
+
+/** Campos de la caja de comentario (además del destino, `TARGET_FIELDS`). */
+export const COMMENT_FIELDS = {
+  body: "body",
+  parentId: "parentId",
+  citationText: "citationText",
+} as const;
+
+/** Estado de la caja tras enviar. `postedAt` cambia en cada envío correcto. */
+export type PostCommentState =
+  | { status: "idle" }
+  | { status: "error"; message: string; body: string }
+  | { status: "posted"; postedAt: number };
+
+export const IDLE_POST: PostCommentState = { status: "idle" };
+
+export type CommentLikeResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Número de Me gusta que se muestra mientras el cambio está en camino. `count` viene
+ * del servidor e incluye el Me gusta propio si `likedOnServer`.
+ */
+export function likeCountShown(
+  count: number,
+  likedOnServer: boolean,
+  likedNow: boolean,
+): number {
+  return count - (likedOnServer ? 1 : 0) + (likedNow ? 1 : 0);
+}

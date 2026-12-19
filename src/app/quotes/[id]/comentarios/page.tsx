@@ -12,7 +12,9 @@ import {
 } from "@/lib/data/placeholder-params";
 import { deepCoverColor } from "@/lib/color";
 import { routes } from "@/lib/routes";
+import type { CommentTarget } from "@/lib/domain/types";
 import { CommentsSheet } from "@/features/comments/comments-sheet";
+import { communityFor } from "@/features/comments/community-props";
 
 export const metadata: Metadata = { title: "Comentarios" };
 
@@ -31,8 +33,9 @@ export default async function QuoteCommentsPage({
   const context = await getQuoteById(id);
   if (!context) notFound();
 
+  const target: CommentTarget = { kind: "quote", quoteId: context.quote.id };
   const [comments, threads] = await Promise.all([
-    getComments({ kind: "quote", quoteId: context.quote.id }),
+    getComments(target),
     getThreads(context.book.slug),
   ]);
 
@@ -44,6 +47,7 @@ export default async function QuoteCommentsPage({
         closeHref={routes.quotes()}
         comments={comments}
         threads={threads}
+        community={communityFor(target)}
       />
     </div>
   );

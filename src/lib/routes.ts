@@ -3,6 +3,9 @@ import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
 /** Parámetro de búsqueda con el texto que el lector seleccionó para citar. */
 export const CITE_TEXT_PARAM = "texto";
 
+/** Parámetro con la frase que se cita al comentar desde la selección del lector. */
+export const COMMENT_CITATION_PARAM = "cita";
+
 /** Constructores de URL: ningún componente arma rutas a mano. */
 export const routes = {
   gallery: () => "/",
@@ -10,8 +13,12 @@ export const routes = {
   chapter: (slug: string, chapter: number) => `/libros/${slug}/leer/${chapter}`,
   chapterAtQuote: (slug: string, chapter: number, quoteId: string) =>
     `/libros/${slug}/leer/${chapter}#${quoteAnchorId(quoteId)}`,
-  chapterComments: (slug: string, chapter: number) =>
-    `/libros/${slug}/leer/${chapter}/comentarios`,
+  chapterComments: (slug: string, chapter: number, citation?: string) => {
+    const base = `/libros/${slug}/leer/${chapter}/comentarios`;
+    if (!citation) return base;
+    const query = new URLSearchParams({ [COMMENT_CITATION_PARAM]: citation });
+    return `${base}?${query.toString()}`;
+  },
   chapterCite: (slug: string, chapter: number, selectedText?: string) => {
     const base = `/libros/${slug}/leer/${chapter}/citar`;
     if (!selectedText) return base;

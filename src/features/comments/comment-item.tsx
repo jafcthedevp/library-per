@@ -1,17 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Suspense,
+  useCallback,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+  type RefObject,
+} from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/domain/books";
 import type { Comment, Reader } from "@/lib/domain/types";
+import { routes } from "@/lib/routes";
+import { CommentComposer } from "@/features/comments/comment-composer";
 import {
-  COMING_SOON,
   citationSource,
   editedTitle,
+  likeCountShown,
   likeLabel,
   threadToggleLabel,
 } from "@/features/comments/comment-model";
+import {
+  useCommunity,
+  useCommunityViewer,
+} from "@/features/comments/community-context";
 
 export type CommentTone = "dark" | "light";
 
@@ -30,6 +46,7 @@ const toneStyles = {
     citationSource: "text-[11px] text-zinc-400",
     threadToggle: "text-rose",
     action: "text-zinc-400",
+    error: "text-rose",
   },
   light: {
     avatarSize: "lg",
@@ -49,6 +66,7 @@ const toneStyles = {
     citationSource: "text-xs text-stone-600",
     threadToggle: "text-rose-ink",
     action: "text-stone-600",
+    error: "text-rose-ink-deep",
   },
 } as const satisfies Record<CommentTone, Record<string, unknown>>;
 
@@ -95,23 +113,132 @@ function EditedMark({ editedAt }: { editedAt: string | null }) {
   );
 }
 
+const ACTION_BUTTON =
+  "min-h-9 cursor-pointer border-0 bg-transparent px-2 text-inherit";
+
+interface LikeButtonProps {
+  comment: Comment;
+}
+
+/** Me gusta mientras se lee la sesión: el número, sin acción. */
+function LikePlaceholder({ comment }: LikeButtonProps) {
+  return (
+    <span className="inline-flex min-h-9 items-center px-2">
+      {likeLabel(comment.likeCount)}
+    </span>
+  );
+}
+
+/**
+ * Me gusta del comentario. Sin sesión lleva a entrar; con sesión cambia al instante
+ * (`useOptimistic`) y vuelve atrás si la acción falla.
+ */
+function LikeButton({
+  comment,
+  errorClassName,
+}: LikeButtonProps & { errorClassName: string }) {
+  const { viewer, likedCommentIds } = useCommunityViewer();
+  const { actions } = useCommunity();
+  const pathname = usePathname();
+  const likedOnServer = likedCommentIds.includes(comment.id);
+  const [liked, setLiked] = useOptimistic(likedOnServer);
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  if (viewer.kind === "anonymous") {
+    const label = likeLabel(comment.likeCount);
+    return (
+      <Link
+        href={routes.signIn(pathname)}
+        aria-label={`${label}. Entra para dar Me gusta`}
+        className="inline-flex min-h-9 items-center px-2 text-inherit no-underline"
+      >
+        {label}
+      </Link>
+    );
+  }
+
+  function toggle() {
+    const next = !liked;
+    setError(null);
+    startTransition(async () => {
+      setLiked(next);
+      const result = await actions.toggleCommentLike(comment.id, next);
+      if (!result.ok) setError(result.message);
+    });
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-pressed={liked}
+        onClick={toggle}
+        className={cn(ACTION_BUTTON, liked && "font-semibold")}
+      >
+        {likeLabel(likeCountShown(comment.likeCount, likedOnServer, liked))}
+      </button>
+      {error !== null && (
+        <span role="alert" className={cn("self-center", errorClassName)}>
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** "Responder" solo aparece con sesión (sin ella, la caja ya invita a entrar). */
+function ReplyToggle({
+  open,
+  onToggle,
+  buttonRef,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+}) {
+  const { viewer } = useCommunityViewer();
+  if (viewer.kind === "anonymous") return null;
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className={ACTION_BUTTON}
+    >
+      Responder
+    </button>
+  );
+}
+
 interface CommentItemProps {
   comment: Comment;
   tone: CommentTone;
-  /** Muestra las acciones "Me gusta" y "Responder" (hoja de comentarios). */
-  showActions?: boolean;
   defaultThreadOpen?: boolean;
 }
 
 export function CommentItem({
   comment,
   tone,
-  showActions = false,
   defaultThreadOpen = false,
 }: CommentItemProps) {
   const styles = toneStyles[tone];
   const [threadOpen, setThreadOpen] = useState(defaultThreadOpen);
+  const [replyOpen, setReplyOpen] = useState(false);
+  const replyButtonRef = useRef<HTMLButtonElement>(null);
   const hasReplies = comment.replies.length > 0;
+
+  const closeReply = useCallback(() => {
+    setReplyOpen(false);
+    replyButtonRef.current?.focus();
+  }, []);
+  const replyPosted = useCallback(() => {
+    setReplyOpen(false);
+    // La respuesta nueva aparece dentro del hilo: se abre para verla.
+    setThreadOpen(true);
+    replyButtonRef.current?.focus();
+  }, []);
 
   return (
     <article className="flex gap-3">
@@ -165,43 +292,42 @@ export function CommentItem({
           {comment.body}
         </p>
 
-        {(showActions || hasReplies) && (
-          <div className={cn("mt-1.5 flex gap-1 text-[13px]", styles.action)}>
-            {showActions && (
-              <>
-                <button
-                  type="button"
-                  disabled
-                  title={COMING_SOON}
-                  className="min-h-9 cursor-not-allowed border-0 bg-transparent px-2 text-inherit"
-                >
-                  {likeLabel(comment.likeCount)}
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  title={COMING_SOON}
-                  className="min-h-9 cursor-not-allowed border-0 bg-transparent px-2 text-inherit"
-                >
-                  Responder
-                </button>
-              </>
-            )}
-            {hasReplies && (
-              <button
-                type="button"
-                aria-expanded={threadOpen}
-                onClick={() => setThreadOpen((open) => !open)}
-                className={cn(
-                  "min-h-9 cursor-pointer border-0 bg-transparent text-[13px] font-semibold",
-                  showActions ? "px-2" : "px-0",
-                  styles.threadToggle,
-                )}
-              >
-                {threadToggleLabel(threadOpen, comment.replies.length)}
-              </button>
-            )}
-          </div>
+        <div
+          className={cn(
+            "mt-1.5 -ml-2 flex flex-wrap gap-1 text-[13px]",
+            styles.action,
+          )}
+        >
+          <Suspense fallback={<LikePlaceholder comment={comment} />}>
+            <LikeButton comment={comment} errorClassName={styles.error} />
+            <ReplyToggle
+              open={replyOpen}
+              onToggle={() => setReplyOpen((open) => !open)}
+              buttonRef={replyButtonRef}
+            />
+          </Suspense>
+          {hasReplies && (
+            <button
+              type="button"
+              aria-expanded={threadOpen}
+              onClick={() => setThreadOpen((open) => !open)}
+              className={cn(
+                "min-h-9 cursor-pointer border-0 bg-transparent px-2 text-[13px] font-semibold",
+                styles.threadToggle,
+              )}
+            >
+              {threadToggleLabel(threadOpen, comment.replies.length)}
+            </button>
+          )}
+        </div>
+
+        {replyOpen && (
+          <CommentComposer
+            tone={tone}
+            parentId={comment.id}
+            onCancel={closeReply}
+            onPosted={replyPosted}
+          />
         )}
 
         {hasReplies && threadOpen && (

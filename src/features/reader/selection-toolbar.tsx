@@ -85,7 +85,11 @@ export function SelectableChapterText({
             Citar
           </Link>
           <Link
-            href={routes.chapterComments(bookSlug, chapterNumber)}
+            href={routes.chapterComments(
+              bookSlug,
+              chapterNumber,
+              selection.text,
+            )}
             className="rounded-full px-3.5 py-2 text-[13px] text-white no-underline hover:bg-white/10"
           >
             Comentar

@@ -1,17 +1,33 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { comment, limitedList, reader } from "@/test/builders";
+import { communityValue } from "@/test/community";
+import { renderSettled } from "@/test/render-settled";
 import { CommentList } from "@/features/comments/comment-list";
+import { CommunityProvider } from "@/features/comments/community-context";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/libros/mi-libro",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+/** La lista vive siempre dentro de la comunidad de su página. */
+function render(element: ReactElement) {
+  return renderSettled(
+    <CommunityProvider value={communityValue()}>{element}</CommunityProvider>,
+  );
+}
 
 describe("Lista de comentarios", () => {
-  it("sin comentarios muestra el estado vacío", () => {
-    render(<CommentList comments={limitedList([])} tone="light" />);
+  it("sin comentarios muestra el estado vacío", async () => {
+    await render(<CommentList comments={limitedList([])} tone="light" />);
     expect(screen.getByText("Todavía no hay comentarios.")).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
-  it("avisa cuando la lista se cortó en 50", () => {
-    render(
+  it("avisa cuando la lista se cortó en 50", async () => {
+    await render(
       <CommentList
         comments={limitedList([comment("c-1")], true)}
         tone="dark"
@@ -24,15 +40,15 @@ describe("Lista de comentarios", () => {
     ).toBeInTheDocument();
   });
 
-  it("no muestra el aviso si están todos", () => {
-    render(
+  it("no muestra el aviso si están todos", async () => {
+    await render(
       <CommentList comments={limitedList([comment("c-1")])} tone="dark" />,
     );
     expect(screen.queryByText(/Se muestran/u)).not.toBeInTheDocument();
   });
 
-  it("marca un comentario editado con la hora de la edición", () => {
-    render(
+  it("marca un comentario editado con la hora de la edición", async () => {
+    await render(
       <CommentList
         comments={limitedList([
           comment("c-1", { editedAt: "2026-12-14T20:05:00Z" }),
@@ -51,8 +67,8 @@ describe("Lista de comentarios", () => {
     );
   });
 
-  it("marca también una respuesta editada", () => {
-    render(
+  it("marca también una respuesta editada", async () => {
+    await render(
       <CommentList
         comments={limitedList([
           comment("c-1", {
@@ -69,8 +85,8 @@ describe("Lista de comentarios", () => {
     );
   });
 
-  it("muestra de dónde viene una cita", () => {
-    render(
+  it("muestra de dónde viene una cita", async () => {
+    await render(
       <CommentList
         comments={limitedList([
           comment("c-1", {
@@ -87,8 +103,8 @@ describe("Lista de comentarios", () => {
     expect(screen.getByText("Libro 02 · Cap. 5")).toBeInTheDocument();
   });
 
-  it("una cita de un capítulo que ya no es visible se muestra sin fuente", () => {
-    render(
+  it("una cita de un capítulo que ya no es visible se muestra sin fuente", async () => {
+    await render(
       <CommentList
         comments={limitedList([
           comment("c-1", { citation: { text: "Frase", source: null } }),
@@ -100,24 +116,8 @@ describe("Lista de comentarios", () => {
     expect(screen.queryByText(/Libro .* · Cap\./u)).not.toBeInTheDocument();
   });
 
-  it("Me gusta y Responder muestran el número real pero están deshabilitados", () => {
-    render(
-      <CommentList
-        comments={limitedList([comment("c-1", { likeCount: 4 })])}
-        tone="light"
-        showActions
-      />,
-    );
-    const like = screen.getByRole("button", { name: "Me gusta · 4" });
-    const reply = screen.getByRole("button", { name: "Responder" });
-    for (const button of [like, reply]) {
-      expect(button).toBeDisabled();
-      expect(button).toHaveAttribute("title", "Disponible pronto");
-    }
-  });
-
-  it("abre el primer hilo con respuestas cuando se pide", () => {
-    render(
+  it("abre el primer hilo con respuestas cuando se pide", async () => {
+    await render(
       <CommentList
         comments={limitedList([
           comment("c-1"),

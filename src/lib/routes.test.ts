@@ -26,3 +26,15 @@ describe("routes.signIn y routes.accountName", () => {
     );
   });
 });
+
+describe("routes.chapterComments", () => {
+  it("sin cita no añade parámetro", () => {
+    expect(routes.chapterComments("a", 2)).toBe("/libros/a/leer/2/comentarios");
+  });
+
+  it("codifica la frase citada en ?cita=", () => {
+    expect(routes.chapterComments("a", 2, "Era de noche")).toBe(
+      "/libros/a/leer/2/comentarios?cita=Era+de+noche",
+    );
+  });
+});

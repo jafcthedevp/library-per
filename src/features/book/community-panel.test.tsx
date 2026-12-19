@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   NO_REACTIONS,
   comment,
@@ -8,17 +8,24 @@ import {
   reader,
   thread,
 } from "@/test/builders";
+import { communityValue } from "@/test/community";
+import { renderSettled } from "@/test/render-settled";
 import { CommunityPanel } from "@/features/book/community-panel";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/libros/mi-libro",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const threads = limitedList([
   thread("t-1", { topic: "¿Quién es el narrador?", replyCount: 2 }),
   thread("t-2", { topic: "Lugares reales", replyCount: 1 }),
 ]);
 
-function renderPanel(
+async function renderPanel(
   overrides: Partial<Parameters<typeof CommunityPanel>[0]> = {},
 ) {
-  render(
+  await renderSettled(
     <CommunityPanel
       comments={limitedList([
         comment("c-1", {
@@ -33,14 +40,15 @@ function renderPanel(
       ])}
       threads={threads}
       reactionCounts={NO_REACTIONS}
+      community={communityValue()}
       {...overrides}
     />,
   );
 }
 
 describe("Panel de comunidad del libro", () => {
-  it("muestra el número real de cada reacción, solo si hay alguna", () => {
-    renderPanel({
+  it("muestra el número real de cada reacción, solo si hay alguna", async () => {
+    await renderPanel({
       reactionCounts: { ...NO_REACTIONS, "Me encantó": 3 },
     });
 
@@ -52,8 +60,8 @@ describe("Panel de comunidad del libro", () => {
     ).toBeInTheDocument();
   });
 
-  it("las reacciones quedan deshabilitadas hasta que exista la sesión", () => {
-    renderPanel();
+  it("las reacciones quedan deshabilitadas hasta que exista la sesión", async () => {
+    await renderPanel();
 
     for (const name of ["Me encantó", "Me hizo reír", "Me dejó pensando"]) {
       const button = screen.getByRole("button", { name });
@@ -62,18 +70,20 @@ describe("Panel de comunidad del libro", () => {
     }
   });
 
-  it("la caja de comentario está deshabilitada y no finge publicar", () => {
-    renderPanel();
+  it("sin sesión la caja invita a entrar en lugar de fingir publicar", async () => {
+    await renderPanel();
 
-    expect(screen.getByLabelText("Escribe un comentario")).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Enviar comentario" }),
-    ).toBeDisabled();
+      await screen.findByRole("link", { name: "Entra para comentar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("textbox", { name: "Escribe un comentario" }),
+    ).not.toBeInTheDocument();
   });
 
   it("alterna entre comentarios e hilos con las pestañas", async () => {
     const user = userEvent.setup();
-    renderPanel();
+    await renderPanel();
 
     expect(screen.getByRole("tab", { name: "Comentarios" })).toHaveAttribute(
       "aria-selected",
@@ -89,7 +99,7 @@ describe("Panel de comunidad del libro", () => {
 
   it("las flechas del teclado mueven la pestaña seleccionada", async () => {
     const user = userEvent.setup();
-    renderPanel();
+    await renderPanel();
 
     screen.getByRole("tab", { name: "Comentarios" }).focus();
     await user.keyboard("{ArrowRight}");
@@ -101,7 +111,7 @@ describe("Panel de comunidad del libro", () => {
 
   it("abre el hilo de un comentario con respuestas", async () => {
     const user = userEvent.setup();
-    renderPanel();
+    await renderPanel();
 
     const toggle = screen.getByRole("button", {
       name: "Ver hilo · 1 respuesta",
@@ -115,8 +125,8 @@ describe("Panel de comunidad del libro", () => {
     expect(screen.getByText("Respuesta del autor")).toBeInTheDocument();
   });
 
-  it("sin comentarios muestra el estado vacío", () => {
-    renderPanel({ comments: limitedList([]) });
+  it("sin comentarios muestra el estado vacío", async () => {
+    await renderPanel({ comments: limitedList([]) });
 
     expect(screen.getByText("Todavía no hay comentarios.")).toBeInTheDocument();
   });
