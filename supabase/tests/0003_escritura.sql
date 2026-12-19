@@ -1,7 +1,7 @@
 -- Pruebas de la escritura de la comunidad (spec 0003, paso 2): comentar y abrir hilos
 -- exige el nombre elegido; un lector no escribe a nombre de otro ni cambia lo que no le
 -- toca; reacciones y Me gusta de Quotes (cambiar y quitar solo lo propio); el límite por
--- hora. Al final DESHACE TODO (subtransacción revertida).
+-- hora; hilos (editar, reportar y borrar solo lo que toca). Al final DESHACE TODO (subtransacción revertida).
 -- Cada fila es un caso; `ok` debe ser true.
 
 create or replace function pg_temp.escritura_0003()
@@ -21,6 +21,8 @@ declare
   cap uuid;
   com_ana uuid;
   frase uuid;
+  hilo_ana uuid;
+  hilo_beto uuid;
   n integer;
 begin
   begin
@@ -169,11 +171,63 @@ begin
       casos := array_append(casos, 'el 31.º en una hora se rechaza'); oks := oks || (sqlerrm = 'jf_rate_limited'); detalles := array_append(detalles, sqlerrm);
     end;
 
+    -- ---------------- Hilos: editar, reportar y borrar ----------------
+    -- Después del límite: borrar el hilo de Ana antes cambiaría su cuenta de la hora.
+    perform set_config('role', 'postgres', true);
+    insert into public.threads (opened_by, book_id, topic, body)
+    values (beto, libro, 'De Beto', 'Mensaje') returning id into hilo_beto;
+    perform set_config('role', 'authenticated', true);
+    select id into hilo_ana from public.threads where opened_by = ana;
+
+    update public.threads set topic = 'Tema editado' where id = hilo_ana;
+    select count(*) into n from public.threads where id = hilo_ana and topic = 'Tema editado' and edited_at is not null;
+    casos := array_append(casos, 'lectora: edita su hilo y queda marcado'); oks := oks || (n = 1); detalles := array_append(detalles, n::text);
+
+    update public.threads set topic = 'Pisado' where id = hilo_beto;
+    get diagnostics n = row_count;
+    casos := array_append(casos, 'lectora: no edita el hilo de otro'); oks := oks || (n = 0); detalles := array_append(detalles, n::text);
+
+    begin
+      update public.threads set hidden_at = now() where id = hilo_ana;
+      casos := array_append(casos, 'lectora: no oculta su hilo'); oks := oks || false; detalles := array_append(detalles, 'se guardó');
+    exception when others then
+      casos := array_append(casos, 'lectora: no oculta su hilo'); oks := oks || (sqlerrm = 'jf_author_only'); detalles := array_append(detalles, sqlerrm);
+    end;
+
+    begin
+      insert into public.reports (thread_id) values (hilo_ana);
+      casos := array_append(casos, 'lectora: no reporta su hilo'); oks := oks || false; detalles := array_append(detalles, 'se guardó');
+    exception when others then
+      casos := array_append(casos, 'lectora: no reporta su hilo'); oks := oks || (sqlerrm = 'jf_cannot_report_own'); detalles := array_append(detalles, sqlerrm);
+    end;
+
+    insert into public.reports (thread_id) values (hilo_beto);
+    casos := array_append(casos, 'lectora: reporta un hilo ajeno'); oks := oks || true; detalles := array_append(detalles, null);
+
+    begin
+      insert into public.reports (thread_id) values (hilo_beto);
+      casos := array_append(casos, 'un reporte por hilo'); oks := oks || false; detalles := array_append(detalles, 'se guardó');
+    exception when unique_violation then
+      casos := array_append(casos, 'un reporte por hilo'); oks := oks || true; detalles := array_append(detalles, sqlerrm);
+    end;
+
+    delete from public.threads where id = hilo_beto;
+    get diagnostics n = row_count;
+    casos := array_append(casos, 'lectora: no borra el hilo de otro'); oks := oks || (n = 0); detalles := array_append(detalles, n::text);
+
+    delete from public.threads where id = hilo_ana;
+    get diagnostics n = row_count;
+    casos := array_append(casos, 'lectora: borra su hilo'); oks := oks || (n = 1); detalles := array_append(detalles, n::text);
+
     -- ---------------- El autor está exento ----------------
     perform set_config('request.jwt.claims', json_build_object('sub', autor, 'role', 'authenticated')::text, true);
     insert into public.comments (book_id, body) values (libro, 'Comenta el autor');
     select count(*) into n from public.comments where author_id = autor;
     casos := array_append(casos, 'autor: exento de las reglas de publicación'); oks := oks || (n = 1); detalles := array_append(detalles, n::text);
+
+    delete from public.threads where id = hilo_beto;
+    get diagnostics n = row_count;
+    casos := array_append(casos, 'autor: borra un hilo ajeno'); oks := oks || (n = 1); detalles := array_append(detalles, n::text);
 
     raise exception 'jf_fin_de_pruebas';
   exception when others then

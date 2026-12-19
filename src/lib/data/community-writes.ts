@@ -39,7 +39,10 @@ export interface NewComment {
 }
 
 type TargetColumn =
-  { book_id: string } | { chapter_id: string } | { quote_id: string };
+  | { book_id: string }
+  | { chapter_id: string }
+  | { quote_id: string }
+  | { thread_id: string };
 
 /** Id del libro con ese slug, o `null` si no existe. */
 export async function resolveBookId(
@@ -65,6 +68,26 @@ export async function resolveChapterId(
     .from("chapters")
     .select("id, book:books!chapters_book_id_fkey!inner(slug)")
     .eq("number", chapterNumber)
+    .eq("book.slug", bookSlug)
+    .maybeSingle();
+  if (error) return { ok: false, error };
+  return { ok: true, value: data?.id ?? null };
+}
+
+/**
+ * Id del hilo visible si pertenece a ese libro, o `null`. Comprobar el libro hace que
+ * el slug que llega del formulario (con el que se refresca la lista de hilos) sea el
+ * de la fila.
+ */
+export async function resolveThreadId(
+  client: CatalogClient,
+  bookSlug: string,
+  threadId: string,
+): Promise<WriteResult<string | null>> {
+  const { data, error } = await client
+    .from("threads")
+    .select("id, book:books!threads_book_id_fkey!inner(slug)")
+    .eq("id", threadId)
     .eq("book.slug", bookSlug)
     .maybeSingle();
   if (error) return { ok: false, error };
@@ -100,6 +123,18 @@ async function resolveTarget(
     case "quote":
       // El trigger comprueba que el Quote existe y es visible: no hace falta buscarlo.
       return { ok: true, value: { quote_id: target.quoteId } };
+    case "thread": {
+      const found = await resolveThreadId(
+        client,
+        target.bookSlug,
+        target.threadId,
+      );
+      if (!found.ok) return found;
+      return {
+        ok: true,
+        value: found.value === null ? null : { thread_id: found.value },
+      };
+    }
   }
 }
 
@@ -133,7 +168,7 @@ export async function insertComment(
 
 /** Columnas que dicen a qué destino pertenece un comentario (para invalidar su caché). */
 const COMMENT_TARGET =
-  "quote_id, thread_id, book:books!comments_book_id_fkey(slug), chapter:chapters!comments_chapter_id_fkey(number, book:books!chapters_book_id_fkey(slug))";
+  "quote_id, thread_id, book:books!comments_book_id_fkey(slug), chapter:chapters!comments_chapter_id_fkey(number, book:books!chapters_book_id_fkey(slug)), thread:threads!comments_thread_id_fkey(book:books!threads_book_id_fkey(slug))";
 
 /** El comentario de un Me gusta, con su destino. */
 const LIKED_COMMENT = `comment:comments!inner(${COMMENT_TARGET})` as const;
@@ -143,6 +178,8 @@ export interface CommentTargetRow {
   thread_id: string | null;
   book: { slug: string } | null;
   chapter: { number: number; book: { slug: string } | null } | null;
+  /** El hilo con su libro; `null` si no es un comentario de hilo o RLS lo oculta. */
+  thread: { book: { slug: string } | null } | null;
 }
 
 export interface LikedCommentRow {
@@ -150,9 +187,9 @@ export interface LikedCommentRow {
 }
 
 /**
- * Destino de un comentario a partir de su fila. Los comentarios de un hilo devuelven
- * `null`: sus respuestas aún no se leen en ninguna página (llegan con la página del
- * hilo, bloque 5), así que no hay caché que invalidar.
+ * Destino de un comentario a partir de su fila. Un comentario de un hilo oculto
+ * devuelve `null`: los lectores no ven ese hilo, así que no hay caché pública que
+ * invalidar.
  */
 export function commentTargetFromRow(
   row: CommentTargetRow,
@@ -175,7 +212,14 @@ export function commentTargetFromRow(
   if (row.quote_id !== null) {
     return { kind: "quote", quoteId: row.quote_id };
   }
-  if (row.thread_id !== null) return null;
+  if (row.thread_id !== null) {
+    if (row.thread === null) return null;
+    return {
+      kind: "thread",
+      bookSlug: required(row.thread.book, `${path}.thread.book`).slug,
+      threadId: row.thread_id,
+    };
+  }
   throw new CatalogRowError(path, "el comentario no tiene destino");
 }
 

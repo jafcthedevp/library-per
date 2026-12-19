@@ -15,6 +15,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import {
   isBookSlug,
   isQuoteId,
+  isUuid,
   isValidCommentTarget,
 } from "@/lib/domain/identifiers";
 import type {
@@ -27,6 +28,7 @@ import type {
   ReactionCounts,
   ShelfId,
   Thread,
+  ThreadDetail,
 } from "@/lib/domain/types";
 import {
   CATALOG_TAG,
@@ -47,6 +49,7 @@ import {
 import {
   queryComments,
   queryReactionCounts,
+  queryThread,
   queryThreads,
 } from "@/lib/data/community-queries";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
@@ -191,6 +194,27 @@ export async function getThreads(
     throw new RangeError(`Slug de libro inválido: ${bookSlug}`);
   }
   return cachedThreads(bookSlug);
+}
+
+async function cachedThread(
+  bookSlug: string,
+  threadId: string,
+): Promise<ThreadDetail | null> {
+  "use cache";
+  cacheCommunity(threadsTag(bookSlug));
+  return queryThread(anonClient(), bookSlug, threadId);
+}
+
+/**
+ * Un hilo del libro para su página, o `null` si no existe, es de otro libro o está
+ * oculto. Comparte la etiqueta de la lista: editarlo o borrarlo refresca las dos.
+ */
+export async function getThread(
+  bookSlug: string,
+  threadId: string,
+): Promise<ThreadDetail | null> {
+  if (!isBookSlug(bookSlug) || !isUuid(threadId)) return null;
+  return cachedThread(bookSlug, threadId);
 }
 
 async function cachedReactionCounts(bookSlug: string): Promise<ReactionCounts> {

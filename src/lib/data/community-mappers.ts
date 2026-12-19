@@ -17,6 +17,7 @@ import {
   type ReactionKind,
   type Reader,
   type Thread,
+  type ThreadDetail,
 } from "@/lib/domain/types";
 
 export type ReaderRow = Pick<
@@ -48,6 +49,11 @@ export interface ThreadRow extends Pick<Tables<"threads">, "id" | "topic"> {
   opened_by: ReaderRow | null;
   replies: EmbeddedCount;
 }
+
+export interface ThreadDetailRow
+  extends
+    ThreadRow,
+    Pick<Tables<"threads">, "body" | "created_at" | "edited_at"> {}
 
 export interface ReactionCountRow {
   kind: string;
@@ -154,6 +160,21 @@ export function toThread(row: ThreadRow, path = "thread"): Thread {
     topic: row.topic,
     openedBy: toReader(row.opened_by, `${path}.opened_by`),
     replyCount: toEmbeddedCount(row.replies, `${path}.replies`),
+  };
+}
+
+export function toThreadDetail(
+  row: ThreadDetailRow,
+  path = "thread",
+): ThreadDetail {
+  return {
+    ...toThread(row, path),
+    body: row.body,
+    createdAt: isoDate(row.created_at, `${path}.created_at`),
+    editedAt:
+      row.edited_at === null
+        ? null
+        : isoDate(row.edited_at, `${path}.edited_at`),
   };
 }
 

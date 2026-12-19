@@ -9,6 +9,7 @@ import {
   toComment,
   toReactionCounts,
   toThread,
+  toThreadDetail,
   type RootCommentRow,
 } from "@/lib/data/community-mappers";
 import type { CatalogClient } from "@/lib/data/supabase";
@@ -19,6 +20,7 @@ import type {
   LimitedList,
   ReactionCounts,
   Thread,
+  ThreadDetail,
 } from "@/lib/domain/types";
 
 const READER = "id, display_name, initials, role";
@@ -37,6 +39,9 @@ const ROOT_COMMENT_OF_CHAPTER =
 
 const THREAD_SUMMARY =
   `id, topic, opened_by:profiles!threads_opened_by_fkey(${READER}), replies:comments(count), book:books!threads_book_id_fkey!inner(slug)` as const;
+
+const THREAD_DETAIL =
+  `id, topic, body, created_at, edited_at, opened_by:profiles!threads_opened_by_fkey(${READER}), replies:comments(count), book:books!threads_book_id_fkey!inner(slug)` as const;
 
 /** Se pide una fila de más para saber si hay más de las que se muestran. */
 const ROWS_TO_FETCH = COMMUNITY_LIST_LIMIT + 1;
@@ -98,6 +103,20 @@ export async function queryComments(
       if (error) throw new CatalogQueryError("queryComments(quote)", error);
       return toCommentList(data);
     }
+    case "thread": {
+      // La página ya comprobó con `queryThread` que el hilo es de ese libro.
+      const { data, error } = await client
+        .from("comments")
+        .select(ROOT_COMMENT)
+        .eq("thread_id", target.threadId)
+        .is("parent_id", null)
+        .order("pinned", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("created_at", { referencedTable: "replies" })
+        .limit(ROWS_TO_FETCH);
+      if (error) throw new CatalogQueryError("queryComments(thread)", error);
+      return toCommentList(data);
+    }
   }
 }
 
@@ -115,6 +134,25 @@ export async function queryThreads(
   if (error) throw new CatalogQueryError("queryThreads", error);
   const threads = data.map((row, index) => toThread(row, `threads[${index}]`));
   return takeLimited(threads, COMMUNITY_LIST_LIMIT);
+}
+
+/**
+ * Un hilo del libro con su mensaje, quién lo abrió y sus fechas; `null` si no existe,
+ * es de otro libro o está oculto.
+ */
+export async function queryThread(
+  client: CatalogClient,
+  bookSlug: string,
+  threadId: string,
+): Promise<ThreadDetail | null> {
+  const { data, error } = await client
+    .from("threads")
+    .select(THREAD_DETAIL)
+    .eq("id", threadId)
+    .eq("book.slug", bookSlug)
+    .maybeSingle();
+  if (error) throw new CatalogQueryError("queryThread", error);
+  return data === null ? null : toThreadDetail(data);
 }
 
 /** Recuento de reacciones de un libro, calculado en la base. */

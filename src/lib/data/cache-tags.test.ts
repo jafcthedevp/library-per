@@ -19,6 +19,13 @@ describe("etiquetas de caché de la comunidad", () => {
         quoteId: "0b6c9a52-3f4e-4f1a-9a39-6c2a1f0e7d11",
       }),
     ).toBe("comments:quote:0b6c9a52-3f4e-4f1a-9a39-6c2a1f0e7d11");
+    expect(
+      commentsTag({
+        kind: "thread",
+        bookSlug: "tradiciones",
+        threadId: "0b6c9a52-3f4e-4f1a-9a39-6c2a1f0e7d11",
+      }),
+    ).toBe("comments:thread:0b6c9a52-3f4e-4f1a-9a39-6c2a1f0e7d11");
   });
 
   it("el libro y uno de sus capítulos no comparten etiqueta", () => {

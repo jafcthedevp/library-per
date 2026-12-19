@@ -8,7 +8,7 @@ import type { CommentTarget } from "@/lib/domain/types";
 /** Libros, capítulos y Quotes: cambian poco y solo los escribe el autor. */
 export const CATALOG_TAG = "catalog";
 
-/** Comentarios de un destino (libro, capítulo o Quote). */
+/** Comentarios de un destino (libro, capítulo, Quote o hilo). */
 export function commentsTag(target: CommentTarget): string {
   switch (target.kind) {
     case "book":
@@ -17,10 +17,12 @@ export function commentsTag(target: CommentTarget): string {
       return `comments:chapter:${target.bookSlug}:${target.chapterNumber}`;
     case "quote":
       return `comments:quote:${target.quoteId}`;
+    case "thread":
+      return `comments:thread:${target.threadId}`;
   }
 }
 
-/** Hilos de un libro. */
+/** Hilos de un libro: la lista (con el número de respuestas) y la página de cada uno. */
 export function threadsTag(bookSlug: string): string {
   return `threads:${bookSlug}`;
 }

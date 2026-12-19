@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   queryComments,
   queryReactionCounts,
+  queryThread,
   queryThreads,
 } from "@/lib/data/community-queries";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
@@ -114,6 +115,41 @@ describe("comunidad en Supabase (anónimo)", () => {
       items: [],
       hasMore: false,
     });
+  });
+
+  it("un hilo inexistente: sin detalle y sin respuestas, una petición cada uno", async () => {
+    await expect(
+      queryThread(client, BOOK_SLUG, MISSING_QUOTE_ID),
+    ).resolves.toBeNull();
+    expect(requests).toHaveLength(1);
+    const replies = await queryComments(client, {
+      kind: "thread",
+      bookSlug: BOOK_SLUG,
+      threadId: MISSING_QUOTE_ID,
+    });
+    expect(requests).toHaveLength(2);
+    expect(replies).toEqual({ items: [], hasMore: false });
+  });
+
+  it("un hilo existente llega con su libro; con otro libro no", async () => {
+    const [first] = (await queryThreads(client, BOOK_SLUG)).items;
+    // Sin hilos publicados en la base no hay nada más que comprobar aquí.
+    if (first === undefined) return;
+    requests = [];
+    const detail = await queryThread(client, BOOK_SLUG, first.id);
+    expect(requests).toHaveLength(1);
+    expect(detail?.id).toBe(first.id);
+    expect(detail?.topic).toBe(first.topic);
+    expectValidList(
+      await queryComments(client, {
+        kind: "thread",
+        bookSlug: BOOK_SLUG,
+        threadId: first.id,
+      }),
+    );
+    await expect(
+      queryThread(client, MISSING_SLUG, first.id),
+    ).resolves.toBeNull();
   });
 
   it("el recuento de reacciones se calcula en la base en una petición", async () => {

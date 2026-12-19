@@ -14,6 +14,7 @@ function row(fields: Partial<CommentTargetRow>): CommentTargetRow {
     thread_id: null,
     book: null,
     chapter: null,
+    thread: null,
     ...fields,
   };
 }
@@ -35,8 +36,24 @@ describe("commentTargetFromRow", () => {
     });
   });
 
-  it("un comentario de hilo no tiene caché que invalidar todavía", () => {
+  it("lee el destino hilo con el slug de su libro", () => {
+    expect(
+      commentTargetFromRow(
+        row({ thread_id: QUOTE_ID, thread: { book: { slug: "carmelo" } } }),
+      ),
+    ).toEqual({ kind: "thread", bookSlug: "carmelo", threadId: QUOTE_ID });
+  });
+
+  it("un comentario de un hilo oculto no tiene caché pública que invalidar", () => {
     expect(commentTargetFromRow(row({ thread_id: QUOTE_ID }))).toBeNull();
+  });
+
+  it("un hilo sin libro es un error", () => {
+    expect(() =>
+      commentTargetFromRow(
+        row({ thread_id: QUOTE_ID, thread: { book: null } }),
+      ),
+    ).toThrow(CatalogRowError);
   });
 
   it("una fila sin libro del capítulo o sin destino es un error", () => {

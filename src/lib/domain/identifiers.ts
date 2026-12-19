@@ -47,6 +47,8 @@ export function isValidCommentTarget(target: CommentTarget): boolean {
       );
     case "quote":
       return isQuoteId(target.quoteId);
+    case "thread":
+      return isBookSlug(target.bookSlug) && isUuid(target.threadId);
   }
 }
 

@@ -94,6 +94,17 @@ export async function queryOwnCommentLikes(
       }
       return data.map((row) => row.comment_id);
     }
+    case "thread": {
+      const { data, error } = await client
+        .from("comment_likes")
+        .select("comment_id, comment:comments!inner(thread_id)")
+        .eq("user_id", userId)
+        .eq("comment.thread_id", target.threadId);
+      if (error) {
+        throw new CatalogQueryError("queryOwnCommentLikes(thread)", error);
+      }
+      return data.map((row) => row.comment_id);
+    }
   }
 }
 

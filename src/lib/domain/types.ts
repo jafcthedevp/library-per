@@ -142,11 +142,20 @@ export interface Comment {
   likeCount: number;
 }
 
+/** Un hilo como se ve en la lista: tema, quién lo abrió y cuántas respuestas tiene. */
 export interface Thread {
   id: string;
   topic: string;
   openedBy: Reader;
   replyCount: number;
+}
+
+/** Un hilo en su página: además del resumen, el mensaje y sus fechas. */
+export interface ThreadDetail extends Thread {
+  body: string;
+  createdAt: string;
+  /** Fecha de la última edición del tema o el mensaje; `null` si nunca se editó. */
+  editedAt: string | null;
 }
 
 /**
@@ -165,11 +174,16 @@ export interface Quote {
   text: string;
 }
 
-/** Sobre qué se está comentando: el libro, un Quote del feed o un capítulo. */
+/**
+ * Sobre qué se está comentando: el libro, un Quote del feed, un capítulo o un hilo (sus
+ * respuestas). El hilo lleva el slug de su libro: la lista de hilos del libro muestra el
+ * número de respuestas y también hay que refrescarla.
+ */
 export type CommentTarget =
   | { kind: "book"; bookSlug: string }
   | { kind: "quote"; quoteId: string }
-  | { kind: "chapter"; bookSlug: string; chapterNumber: number };
+  | { kind: "chapter"; bookSlug: string; chapterNumber: number }
+  | { kind: "thread"; bookSlug: string; threadId: string };
 
 /** A qué se reacciona: un libro o un capítulo (una reacción por persona y destino). */
 export type ReactionTarget =

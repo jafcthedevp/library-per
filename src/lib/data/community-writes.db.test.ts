@@ -42,6 +42,18 @@ describe("insertComment como anónimo", () => {
     }
   });
 
+  it("un hilo que no existe (o de otro libro) no llega a escribirse", async () => {
+    const result = await insertComment(
+      client,
+      comment({
+        kind: "thread",
+        bookSlug: BOOK_SLUG,
+        threadId: MISSING_COMMENT,
+      }),
+    );
+    expect(result).toEqual({ ok: false, error: TARGET_UNAVAILABLE });
+  });
+
   it("un destino que no existe no llega a escribirse", async () => {
     const result = await insertComment(
       client,

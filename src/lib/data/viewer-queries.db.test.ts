@@ -57,6 +57,7 @@ describe("queryOwnCommentLikes", () => {
     { kind: "book", bookSlug: BOOK_SLUG },
     { kind: "chapter", bookSlug: BOOK_SLUG, chapterNumber: 1 },
     { kind: "quote", quoteId: QUOTE_ID },
+    { kind: "thread", bookSlug: BOOK_SLUG, threadId: QUOTE_ID },
   ] as const)("$kind: lista vacía en una petición", async (target) => {
     await expect(queryOwnCommentLikes(client, NOBODY, target)).resolves.toEqual(
       [],

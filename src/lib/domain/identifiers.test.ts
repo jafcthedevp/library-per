@@ -94,6 +94,30 @@ describe("isValidCommentTarget", () => {
       isValidCommentTarget({ kind: "quote", quoteId: QUOTE_ID.toUpperCase() }),
     ).toBe(false);
   });
+
+  it("un hilo necesita un slug y un id bien formados", () => {
+    expect(
+      isValidCommentTarget({
+        kind: "thread",
+        bookSlug: "tradiciones-peruanas",
+        threadId: QUOTE_ID,
+      }),
+    ).toBe(true);
+    expect(
+      isValidCommentTarget({
+        kind: "thread",
+        bookSlug: "_sin-datos",
+        threadId: QUOTE_ID,
+      }),
+    ).toBe(false);
+    expect(
+      isValidCommentTarget({
+        kind: "thread",
+        bookSlug: "tradiciones-peruanas",
+        threadId: "no-es-uuid",
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("isValidReactionTarget", () => {
