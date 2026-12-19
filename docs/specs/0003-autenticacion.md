@@ -197,7 +197,7 @@ publicable). Las credenciales SMTP viven en el panel de Supabase, nunca en el re
 
 ## Paso 2 · Escritura de la comunidad
 
-> **Estado de esta sección:** Aprobada (2026-12-19). Bloques 1 y 2 implementados.
+> **Estado de esta sección:** Aprobada (2026-12-19). Bloques 1, 2 y 3 implementados.
 
 La base ya tiene casi todo desde 0002: tablas, RLS, permisos por columna, límites de
 frecuencia, repetición, enlaces, reportes y ocultado automático. Este paso añade las Server
@@ -237,8 +237,10 @@ Actions, la UI que las usa y lo propio de cada persona.
   - Propio: "Editar" (el texto pasa a una caja con Guardar y Cancelar) y "Borrar".
   - Ajeno: "Reportar".
   - Autor: también "Borrar" y "Fijar" o "Desfijar".
-  - Borrar pide confirmar en un `<dialog>` ("También se borran sus respuestas"). Después,
-    el foco pasa al comentario siguiente o, si no hay, al título de la lista.
+  - Borrar y Reportar piden confirmar en línea, bajo el comentario ("También se borran
+    sus respuestas" si las hay), con el foco en "Cancelar". Después de borrar, el foco
+    pasa al comentario siguiente; si no hay, a la lista (o, en una respuesta, a su
+    comentario raíz).
 - **Panel de la ficha del libro:** gana Me gusta, Responder y el menú ⋯, que hoy solo
   muestra la hoja móvil. Es una desviación de la maqueta: sin ellos los comentarios del
   libro no se podrían responder, editar ni borrar en ningún sitio.
@@ -312,7 +314,7 @@ servidor (código y estado, nunca el texto ni el correo).
   - Responder: foco y Escape.
   - Menú ⋯: según dueño, ajeno o autor.
   - Editar.
-  - Borrar con `<dialog>` y destino del foco.
+  - Borrar con confirmación en línea y destino del foco.
   - Me gusta y reacciones: optimista y revertido.
   - Formulario de hilo nuevo.
 - **SQL** (`supabase/tests/0003_escritura.sql`):
@@ -386,6 +388,43 @@ servidor (código y estado, nunca el texto ni el correo).
 - **Pendiente:** la prueba manual con la cuenta del autor (comentar, responder, citar, Me
   gusta) y la revisión en el navegador a 1440 px y 390 px.
 
+### Resultado del bloque 3
+
+- **Desviación: confirmación en línea en lugar de `<dialog>`.** La pregunta y los botones
+  aparecen bajo el comentario (`ConfirmStrip`, `role="group"` con la pregunta como
+  nombre), con el foco en "Cancelar" y Escape para cancelar. No tapa la página ni saca al
+  lector del contexto. Además, jsdom (el entorno de las pruebas) no implementa
+  `showModal`, así que un `<dialog>` modal no se habría podido probar sin simularlo.
+- **Menú ⋯ en raíces y respuestas** (`comment-manage.tsx`): solo las opciones permitidas
+  (`commentPermissions`, función pura con pruebas). El dueño edita y borra; el autor
+  borra cualquiera y fija las raíces; los demás reportan lo ajeno. Sin opciones, el botón
+  no aparece. Los comentarios fijados muestran "· Fijado".
+- **Patrón de divulgación compartido:** `useDisclosure` (`src/components/ui/`) sale del
+  menú de usuario y lo usan los dos.
+- **El botón ⋯ nunca se deshabilita:** el foco vuelve a él al terminar, y un botón
+  deshabilitado no lo recibe (las pruebas lo detectaron). Mientras un cambio está en
+  camino se deshabilitan las opciones.
+- **Escrituras** (`community-writes.ts`): `updateCommentBody`, `deleteComment` y
+  `updateCommentPinned` devuelven el destino desde la fila afectada (`… select`), o
+  `missing` con 0 filas ("Ya no está disponible o no puedes cambiarlo").
+  `insertCommentReport` lee antes el destino, porque los lectores no pueden leer
+  reportes, e invalida la caché por si el tercer reporte lo oculta. `pinComment`
+  comprueba el rol con `readIsAuthor` antes de escribir; la base lo vuelve a exigir.
+- **Pruebas:** permisos y pregunta de borrado (unitarias). Componentes: opciones según
+  quién mira, Escape, editar (guardar, Escape, error con el texto conservado), borrar
+  (cancelar, foco al siguiente, a la lista o al raíz, error), reportar (gracias y
+  repetido) y fijar. `pnpm test:db` como anónimo: editar, borrar y fijar llegan a la
+  base y los rechazan los permisos; reportar algo inexistente no escribe. Las reglas de
+  la base (solo el dueño cambia el texto, el autor fija y borra, 3 reportes ocultan) ya
+  las cubren las pruebas SQL de 0002.
+- **Ajustes tras la prueba manual** (autor, 2026-12-19): el botón que despliega las
+  respuestas dice "Ver N respuestas" / "Ocultar respuestas" en lugar de "Ver hilo", para
+  no confundirlo con los Hilos de la otra pestaña. El ⋯ va en la línea del nombre, a la
+  derecha (antes iba al final de la fila de acciones del comentario raíz); con eso
+  queda antes que Me gusta al recorrer con Tab.
+- **Pendiente:** reportar no se puede probar a mano con la cuenta del autor (nadie se
+  reporta a sí mismo); queda probado en SQL y en componentes.
+
 ### Orden dentro del paso
 
 Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
@@ -393,7 +432,7 @@ Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
 1. **Base y dominio** (hecho): migración `escribir_con_nombre` y sus pruebas SQL,
    `ReactionTarget`, traducción de errores, validaciones y lo propio de cada persona.
 2. **Comentar** (hecho): caja, respuestas, cita desde la selección, Me gusta en comentarios.
-3. **Gestionar:** editar, borrar, reportar, fijar.
+3. **Gestionar** (hecho): editar, borrar, reportar, fijar.
 4. **Reacciones y Me gusta de Quotes:** libro, capítulo y feed.
 5. **Hilos:** abrir, página del hilo, responder, editar, borrar y reportar.
 

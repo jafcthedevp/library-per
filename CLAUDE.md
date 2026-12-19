@@ -49,7 +49,7 @@ src/
   features/<dominio>/  UI y lógica de una funcionalidad (gallery, book, reader, quotes, comments, cite, studio, auth)
     *-model.ts         Lógica pura (sin React) → siempre con pruebas unitarias
     *.tsx              Componentes
-  components/ui/       Piezas reutilizables sin lógica de dominio (icons, avatar, pill-tabs)
+  components/ui/       Piezas reutilizables sin lógica de dominio (icons, avatar, pill-tabs, confirm-strip, use-disclosure)
   components/layout/   Cabeceras y marcos compartidos
   lib/domain/          Tipos del dominio (types.ts) y reglas de negocio puras
   lib/data/            ÚNICA puerta a los datos (catalog.ts, con caché). catalog-queries.ts y
