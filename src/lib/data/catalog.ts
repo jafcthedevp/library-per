@@ -20,11 +20,9 @@ import {
 } from "@/lib/domain/identifiers";
 import type {
   Book,
-  Chapter,
   Comment,
   CommentTarget,
   LimitedList,
-  OwnBook,
   ReactionCounts,
   ShelfId,
   Thread,
@@ -104,33 +102,6 @@ export async function getPublishedChapter(
 ): Promise<ChapterContext | null> {
   if (!isBookSlug(slug)) return null;
   return cachedPublishedChapter(slug, chapterNumber);
-}
-
-export interface StudioContext {
-  book: OwnBook;
-  chapter: Chapter;
-  ownBooks: readonly OwnBook[];
-}
-
-function isOwnBook(book: Book): book is OwnBook {
-  return book.shelf === "mine";
-}
-
-/**
- * Capítulo para el Estudio del autor.
- * Hasta que exista la sesión del autor (spec 0003) solo lee lo publicado, como
- * cualquier visitante: los borradores llegan con la lectura autenticada.
- */
-export async function getStudioChapter(
-  slug: string,
-  chapterNumber: number,
-): Promise<StudioContext | null> {
-  const context = await getPublishedChapter(slug, chapterNumber);
-  if (!context) return null;
-  const { book, chapter } = context;
-  if (!isOwnBook(book)) return null;
-  const ownBooks = (await getShelfBooks("mine")).filter(isOwnBook);
-  return { book, chapter, ownBooks };
 }
 
 /** Quotes cuyo capítulo está publicado, en el orden del feed. */

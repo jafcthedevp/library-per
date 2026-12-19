@@ -3,12 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
-import { getShelfBooks, getStudioChapter } from "@/lib/data/catalog";
 import {
   PLACEHOLDER_CHAPTER,
   PLACEHOLDER_SEGMENT,
-  withPlaceholder,
 } from "@/lib/data/placeholder-params";
+import { getStudioChapter } from "@/lib/data/studio";
 import {
   blockText,
   isQuotable,
@@ -19,24 +18,23 @@ import {
 import { routes } from "@/lib/routes";
 import { SITE_NAME } from "@/lib/site";
 import { parseChapterParam } from "@/features/reader/reader-model";
-import { chapterStatusLabel } from "@/features/studio/studio-model";
+import {
+  chapterStatusLabel,
+  defaultStudioChapter,
+} from "@/features/studio/studio-model";
 
 export const metadata: Metadata = {
   title: "Estudio de escritura",
   robots: { index: false, follow: false },
 };
 
+/**
+ * Los borradores solo se leen con la sesión del autor, así que no se conocen en el
+ * build: solo se declara el parámetro de relleno (responde 404). El resto se genera al
+ * pedirlo, siempre con la sesión.
+ */
 export async function generateStaticParams() {
-  const books = await getShelfBooks("mine");
-  return withPlaceholder(
-    books.flatMap((book) =>
-      book.chapters.map((chapter) => ({
-        slug: book.slug,
-        capitulo: String(chapter.number),
-      })),
-    ),
-    { slug: PLACEHOLDER_SEGMENT, capitulo: PLACEHOLDER_CHAPTER },
-  );
+  return [{ slug: PLACEHOLDER_SEGMENT, capitulo: PLACEHOLDER_CHAPTER }];
 }
 
 const PENDING_TITLE = "Disponible pronto";
@@ -125,23 +123,31 @@ export default async function StudioPage({
             <ul className="list-none p-0">
               {ownBooks.map((ownBook) => {
                 const isCurrent = ownBook.slug === book.slug;
-                const first = ownBook.chapters[0];
+                const opening = defaultStudioChapter(ownBook);
+                const label = `Libro ${formatOrdinal(ownBook.number)} · ${ownBook.category}`;
                 return (
                   <li key={ownBook.slug}>
-                    <Link
-                      href={routes.studioChapter(
-                        ownBook.slug,
-                        first?.number ?? 1,
-                      )}
-                      aria-current={isCurrent ? "page" : undefined}
-                      className={cn(
-                        "block rounded-[10px] px-3 py-2.5 text-sm text-ink no-underline",
-                        isCurrent &&
-                          "border border-sand-line bg-white font-semibold",
-                      )}
-                    >
-                      Libro {formatOrdinal(ownBook.number)} · {ownBook.category}
-                    </Link>
+                    {opening ? (
+                      <Link
+                        href={routes.studioChapter(
+                          ownBook.slug,
+                          opening.number,
+                        )}
+                        aria-current={isCurrent ? "page" : undefined}
+                        className={cn(
+                          "block rounded-[10px] px-3 py-2.5 text-sm text-ink no-underline",
+                          isCurrent &&
+                            "border border-sand-line bg-white font-semibold",
+                        )}
+                      >
+                        {label}
+                      </Link>
+                    ) : (
+                      <p className="px-3 py-2.5 text-sm text-ink">
+                        {label}{" "}
+                        <span className="text-ink-muted">· Sin capítulos</span>
+                      </p>
+                    )}
                   </li>
                 );
               })}

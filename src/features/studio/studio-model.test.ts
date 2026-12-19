@@ -28,6 +28,17 @@ describe("defaultStudioChapter", () => {
     expect(defaultStudioChapter(book)?.number).toBe(5);
   });
 
+  it("si todo son borradores (nada publicado aún), abre el primero", () => {
+    const book = ownBook(1, {
+      chapters: [
+        chapterSummary(2, { status: "borrador" }),
+        chapterSummary(1, { status: "borrador" }),
+      ],
+    });
+
+    expect(defaultStudioChapter(book)?.number).toBe(1);
+  });
+
   it("sin capítulos, devuelve null", () => {
     expect(defaultStudioChapter(ownBook(1, { chapters: [] }))).toBeNull();
   });
