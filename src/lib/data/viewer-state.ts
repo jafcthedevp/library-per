@@ -18,8 +18,10 @@ import {
 import type {
   CommentTarget,
   CommunityViewerState,
+  QuoteLikesViewerState,
   ReactionKind,
   ReactionTarget,
+  ReactionViewerState,
 } from "@/lib/domain/types";
 
 /** Id del usuario con sesión, o `null` si mira como anónimo. */
@@ -69,4 +71,24 @@ export async function getCommunityViewerState(
     getOwnCommentLikes(target),
   ]);
   return { viewer, likedCommentIds };
+}
+
+/** Quién mira y su reacción al libro o al capítulo, en paralelo. */
+export async function getReactionViewerState(
+  target: ReactionTarget,
+): Promise<ReactionViewerState> {
+  const [viewer, reaction] = await Promise.all([
+    getViewer(),
+    getOwnReaction(target),
+  ]);
+  return { viewer, reaction };
+}
+
+/** Quién mira el feed y sus Me gusta en los Quotes, en paralelo. */
+export async function getQuoteLikesViewerState(): Promise<QuoteLikesViewerState> {
+  const [viewer, likedQuoteIds] = await Promise.all([
+    getViewer(),
+    getOwnQuoteLikes(),
+  ]);
+  return { viewer, likedQuoteIds };
 }

@@ -1,6 +1,7 @@
 -- Pruebas de la escritura de la comunidad (spec 0003, paso 2): comentar y abrir hilos
 -- exige el nombre elegido; un lector no escribe a nombre de otro ni cambia lo que no le
--- toca; el límite por hora. Al final DESHACE TODO (subtransacción revertida).
+-- toca; reacciones y Me gusta de Quotes (cambiar y quitar solo lo propio); el límite por
+-- hora. Al final DESHACE TODO (subtransacción revertida).
 -- Cada fila es un caso; `ok` debe ser true.
 
 create or replace function pg_temp.escritura_0003()
@@ -19,6 +20,7 @@ declare
   otro_libro uuid;
   cap uuid;
   com_ana uuid;
+  frase uuid;
   n integer;
 begin
   begin
@@ -102,6 +104,55 @@ begin
     exception when insufficient_privilege then
       casos := array_append(casos, 'lectora: no cambia el dueño'); oks := oks || true; detalles := array_append(detalles, sqlerrm);
     end;
+
+    -- ---------------- Reacciones y Me gusta de Quotes ----------------
+    perform set_config('role', 'postgres', true);
+    insert into public.reactions (user_id, book_id, kind) values (beto, libro, 'Me hizo reír');
+    insert into public.quotes (chapter_id, text, feed_position) values (cap, 'Frase', 9101) returning id into frase;
+    insert into public.quote_likes (user_id, quote_id) values (beto, frase);
+    perform set_config('role', 'authenticated', true);
+
+    update public.reactions set kind = 'Me dejó pensando' where user_id = ana and book_id = libro;
+    select count(*) into n from public.reactions where user_id = ana and book_id = libro and kind = 'Me dejó pensando';
+    casos := array_append(casos, 'lectora: cambia su reacción'); oks := oks || (n = 1); detalles := array_append(detalles, n::text);
+
+    update public.reactions set kind = 'Me encantó' where user_id = beto;
+    get diagnostics n = row_count;
+    casos := array_append(casos, 'lectora: no cambia la reacción de otro'); oks := oks || (n = 0); detalles := array_append(detalles, n::text);
+
+    begin
+      update public.reactions set book_id = otro_libro where user_id = ana and book_id = libro;
+      casos := array_append(casos, 'lectora: no mueve su reacción a otro libro'); oks := oks || false; detalles := array_append(detalles, 'se guardó');
+    exception when insufficient_privilege then
+      casos := array_append(casos, 'lectora: no mueve su reacción a otro libro'); oks := oks || true; detalles := array_append(detalles, sqlerrm);
+    end;
+
+    delete from public.reactions where user_id = beto;
+    get diagnostics n = row_count;
+    casos := array_append(casos, 'lectora: no quita la reacción de otro'); oks := oks || (n = 0); detalles := array_append(detalles, n::text);
+
+    delete from public.reactions where user_id = ana and chapter_id = cap;
+    get diagnostics n = row_count;
+    casos := array_append(casos, 'lectora: quita su reacción'); oks := oks || (n = 1); detalles := array_append(detalles, n::text);
+
+    insert into public.quote_likes (quote_id) values (frase);
+    select count(*) into n from public.quote_likes where user_id = ana and quote_id = frase;
+    casos := array_append(casos, 'lectora: da Me gusta a un Quote'); oks := oks || (n = 1); detalles := array_append(detalles, n::text);
+
+    begin
+      insert into public.quote_likes (quote_id) values (frase);
+      casos := array_append(casos, 'un Me gusta por Quote'); oks := oks || false; detalles := array_append(detalles, 'se guardó');
+    exception when unique_violation then
+      casos := array_append(casos, 'un Me gusta por Quote'); oks := oks || true; detalles := array_append(detalles, sqlerrm);
+    end;
+
+    delete from public.quote_likes where user_id = beto;
+    get diagnostics n = row_count;
+    casos := array_append(casos, 'lectora: no quita el Me gusta de otro'); oks := oks || (n = 0); detalles := array_append(detalles, n::text);
+
+    delete from public.quote_likes where user_id = ana and quote_id = frase;
+    get diagnostics n = row_count;
+    casos := array_append(casos, 'lectora: quita su Me gusta'); oks := oks || (n = 1); detalles := array_append(detalles, n::text);
 
     -- ---------------- Límite por hora (30) ----------------
     -- 28 publicaciones de hace 10 minutos + el comentario y el hilo de arriba = 30.

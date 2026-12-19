@@ -1,4 +1,9 @@
-import type { CommentTarget, ReactionTarget } from "@/lib/domain/types";
+import {
+  REACTION_KINDS,
+  type CommentTarget,
+  type ReactionKind,
+  type ReactionTarget,
+} from "@/lib/domain/types";
 
 /**
  * Formatos de los identificadores que llegan en la URL. Se validan antes de consultar
@@ -55,4 +60,45 @@ export function isValidReactionTarget(target: ReactionTarget): boolean {
         isBookSlug(target.bookSlug) && isChapterNumber(target.chapterNumber)
       );
   }
+}
+
+/** Una de las reacciones que existen (`reaction_kind` en la base). */
+export function isReactionKind(value: unknown): value is ReactionKind {
+  return REACTION_KINDS.some((kind) => kind === value);
+}
+
+/**
+ * Lee un destino de reacción que llega del cliente (argumento de una Server Action).
+ * Devuelve `null` si la forma no es exacta o los identificadores están mal formados.
+ */
+export function parseReactionTarget(value: unknown): ReactionTarget | null {
+  if (typeof value !== "object" || value === null || !("kind" in value)) {
+    return null;
+  }
+  const keys = Object.keys(value).sort().join(",");
+  if (
+    value.kind === "book" &&
+    keys === "bookSlug,kind" &&
+    "bookSlug" in value &&
+    typeof value.bookSlug === "string"
+  ) {
+    const target = { kind: "book", bookSlug: value.bookSlug } as const;
+    return isValidReactionTarget(target) ? target : null;
+  }
+  if (
+    value.kind === "chapter" &&
+    keys === "bookSlug,chapterNumber,kind" &&
+    "bookSlug" in value &&
+    typeof value.bookSlug === "string" &&
+    "chapterNumber" in value &&
+    typeof value.chapterNumber === "number"
+  ) {
+    const target = {
+      kind: "chapter",
+      bookSlug: value.bookSlug,
+      chapterNumber: value.chapterNumber,
+    } as const;
+    return isValidReactionTarget(target) ? target : null;
+  }
+  return null;
 }

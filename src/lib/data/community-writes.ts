@@ -27,7 +27,7 @@ export const TARGET_UNAVAILABLE: DatabaseErrorInfo = {
   message: "jf_target_unavailable",
 };
 
-const UNIQUE_VIOLATION = "23505";
+export const UNIQUE_VIOLATION = "23505";
 
 export interface NewComment {
   target: CommentTarget;
@@ -41,30 +41,61 @@ export interface NewComment {
 type TargetColumn =
   { book_id: string } | { chapter_id: string } | { quote_id: string };
 
-/** Busca el id del destino visible (RLS oculta los borradores a los lectores). */
+/** Id del libro con ese slug, o `null` si no existe. */
+export async function resolveBookId(
+  client: CatalogClient,
+  bookSlug: string,
+): Promise<WriteResult<string | null>> {
+  const { data, error } = await client
+    .from("books")
+    .select("id")
+    .eq("slug", bookSlug)
+    .maybeSingle();
+  if (error) return { ok: false, error };
+  return { ok: true, value: data?.id ?? null };
+}
+
+/** Id del capítulo visible (RLS oculta los borradores a los lectores), o `null`. */
+export async function resolveChapterId(
+  client: CatalogClient,
+  bookSlug: string,
+  chapterNumber: number,
+): Promise<WriteResult<string | null>> {
+  const { data, error } = await client
+    .from("chapters")
+    .select("id, book:books!chapters_book_id_fkey!inner(slug)")
+    .eq("number", chapterNumber)
+    .eq("book.slug", bookSlug)
+    .maybeSingle();
+  if (error) return { ok: false, error };
+  return { ok: true, value: data?.id ?? null };
+}
+
+/** Busca el id del destino visible. */
 async function resolveTarget(
   client: CatalogClient,
   target: CommentTarget,
 ): Promise<WriteResult<TargetColumn | null>> {
   switch (target.kind) {
     case "book": {
-      const { data, error } = await client
-        .from("books")
-        .select("id")
-        .eq("slug", target.bookSlug)
-        .maybeSingle();
-      if (error) return { ok: false, error };
-      return { ok: true, value: data ? { book_id: data.id } : null };
+      const found = await resolveBookId(client, target.bookSlug);
+      if (!found.ok) return found;
+      return {
+        ok: true,
+        value: found.value === null ? null : { book_id: found.value },
+      };
     }
     case "chapter": {
-      const { data, error } = await client
-        .from("chapters")
-        .select("id, book:books!chapters_book_id_fkey!inner(slug)")
-        .eq("number", target.chapterNumber)
-        .eq("book.slug", target.bookSlug)
-        .maybeSingle();
-      if (error) return { ok: false, error };
-      return { ok: true, value: data ? { chapter_id: data.id } : null };
+      const found = await resolveChapterId(
+        client,
+        target.bookSlug,
+        target.chapterNumber,
+      );
+      if (!found.ok) return found;
+      return {
+        ok: true,
+        value: found.value === null ? null : { chapter_id: found.value },
+      };
     }
     case "quote":
       // El trigger comprueba que el Quote existe y es visible: no hace falta buscarlo.

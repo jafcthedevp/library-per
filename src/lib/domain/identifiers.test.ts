@@ -4,9 +4,11 @@ import {
   isBookSlug,
   isChapterNumber,
   isQuoteId,
+  isReactionKind,
   isUuid,
   isValidCommentTarget,
   isValidReactionTarget,
+  parseReactionTarget,
 } from "@/lib/domain/identifiers";
 
 describe("isBookSlug", () => {
@@ -123,5 +125,57 @@ describe("isUuid", () => {
     expect(isUuid(QUOTE_ID)).toBe(true);
     expect(isUuid(QUOTE_ID.toUpperCase())).toBe(false);
     expect(isUuid("")).toBe(false);
+  });
+});
+
+describe("isReactionKind", () => {
+  it("acepta solo las reacciones que existen", () => {
+    expect(isReactionKind("Me encantó")).toBe(true);
+    expect(isReactionKind("Me dejó pensando")).toBe(true);
+    expect(isReactionKind("me encantó")).toBe(false);
+    expect(isReactionKind("")).toBe(false);
+    expect(isReactionKind(null)).toBe(false);
+    expect(isReactionKind(1)).toBe(false);
+  });
+});
+
+describe("parseReactionTarget", () => {
+  it("lee un libro o un capítulo bien formados", () => {
+    expect(
+      parseReactionTarget({ kind: "book", bookSlug: "tradiciones-peruanas" }),
+    ).toEqual({ kind: "book", bookSlug: "tradiciones-peruanas" });
+    expect(
+      parseReactionTarget({ kind: "chapter", bookSlug: "a", chapterNumber: 3 }),
+    ).toEqual({ kind: "chapter", bookSlug: "a", chapterNumber: 3 });
+  });
+
+  it("rechaza lo que no es un objeto o no tiene un tipo conocido", () => {
+    expect(parseReactionTarget(null)).toBeNull();
+    expect(parseReactionTarget("libro")).toBeNull();
+    expect(parseReactionTarget({ bookSlug: "a" })).toBeNull();
+    expect(parseReactionTarget({ kind: "quote", quoteId: "x" })).toBeNull();
+  });
+
+  it("rechaza identificadores mal formados o de otro tipo", () => {
+    expect(parseReactionTarget({ kind: "book", bookSlug: "A B" })).toBeNull();
+    expect(parseReactionTarget({ kind: "book", bookSlug: 7 })).toBeNull();
+    expect(
+      parseReactionTarget({ kind: "chapter", bookSlug: "a", chapterNumber: 0 }),
+    ).toBeNull();
+    expect(
+      parseReactionTarget({
+        kind: "chapter",
+        bookSlug: "a",
+        chapterNumber: "2",
+      }),
+    ).toBeNull();
+  });
+
+  it("rechaza campos de más o que faltan", () => {
+    expect(
+      parseReactionTarget({ kind: "book", bookSlug: "a", chapterNumber: 1 }),
+    ).toBeNull();
+    expect(parseReactionTarget({ kind: "chapter", bookSlug: "a" })).toBeNull();
+    expect(parseReactionTarget({ kind: "book" })).toBeNull();
   });
 });

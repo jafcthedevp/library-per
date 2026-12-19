@@ -200,3 +200,15 @@ export interface CommunityViewerState {
   viewer: Viewer;
   likedCommentIds: readonly string[];
 }
+
+/** Quién mira y su reacción al libro o al capítulo (`null` si no reaccionó). */
+export interface ReactionViewerState {
+  viewer: Viewer;
+  reaction: ReactionKind | null;
+}
+
+/** Quién mira el feed y a qué Quotes dio Me gusta. */
+export interface QuoteLikesViewerState {
+  viewer: Viewer;
+  likedQuoteIds: readonly string[];
+}
