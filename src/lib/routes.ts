@@ -1,3 +1,5 @@
+import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
+
 /** Parámetro de búsqueda con el texto que el lector seleccionó para citar. */
 export const CITE_TEXT_PARAM = "texto";
 
@@ -18,6 +20,8 @@ export const routes = {
   },
   quotes: () => "/quotes",
   quoteComments: (quoteId: string) => `/quotes/${quoteId}/comentarios`,
+  signIn: (next?: string) => withNextPath("/entrar", next),
+  accountName: (next?: string) => withNextPath("/cuenta/nombre", next),
   studio: () => "/estudio",
   studioChapter: (slug: string, chapter: number) =>
     `/estudio/${slug}/${chapter}`,
@@ -26,4 +30,11 @@ export const routes = {
 /** Id del ancla de un Quote dentro del capítulo (permite resaltarlo con :target). */
 export function quoteAnchorId(quoteId: string): string {
   return `quote-${quoteId}`;
+}
+
+/** Añade `?siguiente=` salvo que la vuelta sea la galería (el valor por defecto). */
+function withNextPath(path: string, next: string | undefined): string {
+  if (next === undefined || next === "/") return path;
+  const query = new URLSearchParams({ [NEXT_PATH_PARAM]: next });
+  return `${path}?${query.toString()}`;
 }

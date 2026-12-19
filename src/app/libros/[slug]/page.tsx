@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SignInLink } from "@/components/layout/site-header";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { BookHero } from "@/features/book/book-hero";
 import { CommunityPanel } from "@/features/book/community-panel";
@@ -18,6 +17,7 @@ import {
 } from "@/lib/data/placeholder-params";
 import type { CommentTarget } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
+import { HeaderAccount } from "@/features/auth/header-account";
 import { SITE_NAME } from "@/lib/site";
 
 export async function generateStaticParams() {
@@ -63,7 +63,7 @@ export default async function BookPage({
         <span className="font-serif text-[26px] font-semibold">
           {SITE_NAME}
         </span>
-        <SignInLink />
+        <HeaderAccount />
       </header>
 
       <main className="mx-auto flex w-full max-w-[1320px] flex-wrap items-stretch gap-7 px-8 pt-2 pb-12">

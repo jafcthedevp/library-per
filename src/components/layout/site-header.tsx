@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { routes } from "@/lib/routes";
+import { HeaderAccount } from "@/features/auth/header-account";
 import { SITE_NAME } from "@/lib/site";
 
 /** Cabecera de la galería (superficie oscura). */
@@ -29,24 +30,7 @@ export function SiteHeader() {
           Sobre mí
         </a>
       </nav>
-      <SignInLink />
+      <HeaderAccount />
     </header>
-  );
-}
-
-/**
- * Acceso de lectores. Deshabilitado hasta implementar la autenticación con
- * Supabase (docs/specs/0003-autenticacion.md).
- */
-export function SignInLink() {
-  return (
-    <button
-      type="button"
-      disabled
-      title="Disponible pronto"
-      className="cursor-not-allowed rounded-full border border-zinc-700 bg-transparent px-5 py-3 text-sm text-snow"
-    >
-      Entrar
-    </button>
   );
 }

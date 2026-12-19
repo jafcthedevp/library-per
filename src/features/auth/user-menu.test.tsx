@@ -1,0 +1,107 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { SignInLink } from "@/features/auth/sign-in-link";
+import { UserMenu } from "@/features/auth/user-menu";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/libros/mi-libro",
+}));
+
+const signOut = vi.fn<(formData: FormData) => Promise<void>>();
+
+function renderMenu(isAuthor = false) {
+  render(
+    <>
+      <UserMenu
+        displayName="Ana Pérez"
+        initials="AP"
+        isAuthor={isAuthor}
+        signOut={signOut}
+      />
+      <a href="#fuera">Fuera</a>
+    </>,
+  );
+  return screen.getByRole("button", { name: "Cuenta de Ana Pérez" });
+}
+
+describe("Menú de usuario", () => {
+  it("empieza cerrado y se abre con el teclado", async () => {
+    const user = userEvent.setup();
+    const trigger = renderMenu();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Cambiar nombre" })).toBeNull();
+
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Ana Pérez")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Cambiar nombre" }),
+    ).toHaveAttribute("href", "/cuenta/nombre?siguiente=%2Flibros%2Fmi-libro");
+  });
+
+  it("Escape lo cierra y devuelve el foco al botón", async () => {
+    const user = userEvent.setup();
+    const trigger = renderMenu();
+    await user.click(trigger);
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Cambiar nombre" })).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveFocus();
+  });
+
+  it("se cierra al hacer clic fuera o al salir con Tab", async () => {
+    const user = userEvent.setup();
+    const trigger = renderMenu();
+    await user.click(trigger);
+    await user.click(document.body);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(trigger);
+    await user.tab(); // Cambiar nombre
+    await user.tab(); // Salir
+    await user.tab(); // Fuera
+    expect(screen.getByRole("link", { name: "Fuera" })).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("solo el autor ve el Estudio", async () => {
+    const user = userEvent.setup();
+    await user.click(renderMenu(true));
+    expect(screen.getByRole("link", { name: "Estudio" })).toHaveAttribute(
+      "href",
+      "/estudio",
+    );
+  });
+
+  it("un lector no ve el Estudio", async () => {
+    const user = userEvent.setup();
+    await user.click(renderMenu(false));
+    expect(screen.queryByRole("link", { name: "Estudio" })).toBeNull();
+  });
+
+  it("Salir envía la página actual para volver a ella", async () => {
+    signOut.mockResolvedValueOnce(undefined);
+    const user = userEvent.setup();
+    await user.click(renderMenu());
+    await user.click(screen.getByRole("button", { name: "Salir" }));
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(signOut.mock.calls[0]?.[0].get("siguiente")).toBe(
+      "/libros/mi-libro",
+    );
+  });
+});
+
+describe("Enlace Entrar", () => {
+  it("lleva a /entrar con la página actual como vuelta", () => {
+    render(<SignInLink />);
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+      "href",
+      "/entrar?siguiente=%2Flibros%2Fmi-libro",
+    );
+  });
+});
