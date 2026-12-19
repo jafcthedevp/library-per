@@ -197,7 +197,7 @@ publicable). Las credenciales SMTP viven en el panel de Supabase, nunca en el re
 
 ## Paso 2 · Escritura de la comunidad
 
-> **Estado de esta sección:** Aprobada (2026-12-19). Bloque 1 implementado.
+> **Estado de esta sección:** Aprobada (2026-12-19). Bloques 1 y 2 implementados.
 
 La base ya tiene casi todo desde 0002: tablas, RLS, permisos por columna, límites de
 frecuencia, repetición, enlaces, reportes y ocultado automático. Este paso añade las Server
@@ -228,9 +228,11 @@ Actions, la UI que las usa y lo propio de cada persona.
 - **Caja de comentario:** campo de varias líneas que crece hasta 5. El contador aparece
   desde 900 caracteres. Enviar valida en el servidor y, si va bien, vacía la caja y deja el
   foco en ella. Los errores van junto a la caja (`role="alert"`).
-- **Responder:** abre una caja bajo el comentario raíz, con el foco en ella. Responder a
-  una respuesta contesta al mismo comentario raíz (la base solo admite un nivel). Escape o
-  "Cancelar" cierran la caja y devuelven el foco a "Responder".
+- **Responder:** abre una caja bajo el comentario raíz, con el foco en ella. Las
+  respuestas no tienen Responder ni Me gusta propios, como en la maqueta (la base solo
+  admite un nivel). Escape o "Cancelar" cierran la caja y devuelven el foco a
+  "Responder". Al publicar, la caja se cierra, el hilo se abre para ver la respuesta y el
+  foco vuelve a "Responder".
 - **Menú ⋯ de cada comentario** (patrón de divulgación, como el menú de usuario):
   - Propio: "Editar" (el texto pasa a una caja con Guardar y Cancelar) y "Borrar".
   - Ajeno: "Reportar".
@@ -349,13 +351,48 @@ servidor (código y estado, nunca el texto ni el correo).
   como en la URL.
 - `validateThreadTopic` se escribe con los hilos (bloque 5).
 
+### Resultado del bloque 2
+
+- **Escrituras en `src/lib/data/community-writes.ts`** (`lib/data` es la única puerta a
+  los datos): `insertComment` busca el id del destino visible y escribe con la sesión;
+  `setCommentLike` marca o quita y devuelve el destino desde la fila afectada (embebido
+  en el `insert … select` o el `delete … select`). Un Me gusta repetido (`23505`) o uno que
+  ya no estaba (0 filas) no es un error ni invalida nada. Las Server Actions
+  (`community-actions.ts`) validan, traducen y llaman a `updateTag`.
+- **El nombre elegido lo comprueba la base** (`jf_name_required`) y la caja (enlace "Elige
+  tu nombre"); la acción no repite la consulta del perfil.
+- **La sesión viaja como promesa** (`communityFor(target)` → `CommunityProvider`, guía de
+  Next "fetching-data", `use` en un contexto). Las listas en caché salen en el armazón
+  prerenderizado; la caja, Me gusta y Responder esperan en su `<Suspense>` con un marcador
+  del mismo tamaño (la caja, una píldora vacía; Me gusta, su número sin acción).
+- **Cita:** "Comentar" en la barra de selección lleva `?cita=` (`routes.chapterComments`).
+  La caja la lee con `useSearchParams` solo en un capítulo y en comentarios raíz, y la
+  acción rechaza una cita en una respuesta o fuera de un capítulo. Limitación: el enlace
+  "Entra para comentar" vuelve a la ruta sin la búsqueda, así que la cita se pierde al
+  entrar a mitad del camino.
+- **Pruebas:** unitarias (contador, `likeCountShown`, `isUuid`, `commentTargetFromRow`),
+  componentes (caja: sin sesión, sin nombre, publicar con foco, error con el texto
+  conservado, contador, cita y "Quitar cita"; Me gusta: marcador, enlace sin sesión,
+  optimista, revertido con aviso, quitar el propio; Responder: foco, Escape, Cancelar y
+  publicar con `parentId`) y `pnpm test:db` como anónimo: cada escritura llega a la base y
+  la rechazan los permisos (`42501`). Un embebido mal escrito falla antes con `PGRST200`
+  (comprobado), así que la prueba también valida las consultas.
+- **Pruebas con Suspense:** con React 19 un componente que suspende se monta con
+  `await act(async () => render(…))` (`src/test/render-settled.ts`). Con el `render`
+  síncrono React no reintenta el límite al resolverse la promesa y la prueba ve el
+  marcador para siempre.
+- Servidor de producción local sin sesión: la ficha del libro y la hoja de comentarios del
+  capítulo (con y sin `?cita=`) responden 200 y muestran "Entra para comentar".
+- **Pendiente:** la prueba manual con la cuenta del autor (comentar, responder, citar, Me
+  gusta) y la revisión en el navegador a 1440 px y 390 px.
+
 ### Orden dentro del paso
 
 Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
 
 1. **Base y dominio** (hecho): migración `escribir_con_nombre` y sus pruebas SQL,
    `ReactionTarget`, traducción de errores, validaciones y lo propio de cada persona.
-2. **Comentar:** caja, respuestas, cita desde la selección, Me gusta en comentarios.
+2. **Comentar** (hecho): caja, respuestas, cita desde la selección, Me gusta en comentarios.
 3. **Gestionar:** editar, borrar, reportar, fijar.
 4. **Reacciones y Me gusta de Quotes:** libro, capítulo y feed.
 5. **Hilos:** abrir, página del hilo, responder, editar, borrar y reportar.

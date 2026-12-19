@@ -54,7 +54,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 - Portada grande con animación de acercamiento; datos calculados: capítulos publicados, minutos de lectura (200 palabras/min, a partir del recuento de palabras que guarda la base) y fecha de actualización.
 - Los clásicos muestran "Texto: Wikisource" con enlace a la revisión importada (se abre en otra pestaña, avisado en el nombre accesible).
-- Panel de comunidad: reacciones con su número real, pestañas Comentarios/Hilos con el patrón ARIA de pestañas y flechas del teclado, hilos desplegables y caja para comentar. Reaccionar y comentar quedan deshabilitados hasta el inicio de sesión (0003); la validación (no vacío, máximo 1000 caracteres) vive en `comment-model.ts` para la Server Action de 0003.
+- Panel de comunidad: reacciones con su número real, pestañas Comentarios/Hilos con el patrón ARIA de pestañas y flechas del teclado, hilos desplegables y caja para comentar. Comentar, responder y dar Me gusta a los comentarios funcionan con sesión (spec 0003, paso 2); sin sesión llevan a entrar. Reaccionar sigue deshabilitado hasta el bloque 4 de ese paso.
 
 ### 3. Quotes (feed)
 
@@ -75,7 +75,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 ### 5. Comentarios e hilos (móvil)
 
 - Hoja inferior sobre el color del libro, con el texto comentado de fondo.
-- Pestañas Comentarios/Hilos, Me gusta (con su número), Responder y hilos desplegables; el primer hilo con respuestas abre desplegado. Me gusta, Responder y la caja quedan deshabilitados hasta 0003.
+- Pestañas Comentarios/Hilos, Me gusta (con su número), Responder y hilos desplegables; el primer hilo con respuestas abre desplegado. Me gusta, Responder y la caja funcionan con sesión (spec 0003, paso 2); "Comentar" desde la selección del lector trae la frase como cita.
 - Sin comentarios: "Todavía no hay comentarios." (igual en el panel de la ficha del libro). Sin hilos: "Todavía no hay hilos." Sin la invitación ("Escribe el primero", "Abre el primero") mientras comentar y abrir hilos estén deshabilitados (spec 0002, paso 3); vuelve con 0003.
 
 ### 6. Citar un fragmento
@@ -109,7 +109,8 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 | Acción                                                     | Estado actual                           | Spec |
 | ---------------------------------------------------------- | --------------------------------------- | ---- |
-| Comentar, responder, reaccionar y dar Me gusta             | Deshabilitado (se ven los datos reales) | 0003 |
+| Comentar, responder y Me gusta en comentarios              | Hecho                                   | 0003 |
+| Reaccionar y Me gusta en Quotes                            | Deshabilitado (se ven los datos reales) | 0003 |
 | Abrir y crear hilos                                        | Deshabilitado                           | 0003 |
 | Publicar una cita / compartirla como imagen                | Deshabilitado                           | 0006 |
 | Entrar (iniciar sesión)                                    | Deshabilitado                           | 0003 |

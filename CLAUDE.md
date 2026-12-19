@@ -149,6 +149,7 @@ docs/specs/            Especificaciones funcionales y técnicas
 - **Unitarias** (Vitest): toda función de `*-model.ts` y `lib/domain` → casos normales, bordes y errores.
 - **Integración** (Vitest + Testing Library): componentes interactivos y la capa de datos. Probar el comportamiento como lo ve el usuario, buscando por rol y nombre accesible (`getByRole`), no por clases ni por la estructura interna.
 - Archivos `*.test.ts(x)` junto al código que prueban.
+- Un componente que suspende (`use(promesa)` dentro de `<Suspense>`) se monta con `renderSettled` (`src/test/render-settled.ts`): con React 19 el `render` síncrono deja la prueba viendo el marcador para siempre.
 - Los Server Components asíncronos y los flujos completos necesitan pruebas E2E con Playwright, que aún no está instalado (deuda pendiente: Supabase ya está conectado). Mientras tanto los cubren `pnpm test:db` (consultas) y la revisión en navegador del punto 4 de "Definición de terminado".
 - Contra la base (`*.db.test.ts`, `pnpm test:db`): las consultas de `src/lib/data` como anónimo. No entran en `pnpm check` (sin red); se ejecutan antes de cada commit que toque `src/lib/data`.
 - Una funcionalidad sin pruebas no está terminada.
