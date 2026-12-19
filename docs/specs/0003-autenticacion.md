@@ -1,6 +1,6 @@
 # 0003 · Autenticación y roles
 
-- **Estado:** Aprobada (2026-12-18). Pasos 1 y 2 implementados (los hilos, a falta de la prueba manual); paso 3 pendiente
+- **Estado:** Aprobada (2026-12-18). Pasos 1, 2 y 3 implementados (los hilos y el Estudio con borradores, a falta de la prueba manual)
 - **Fecha:** 2026-12-15 (detallada el 2026-12-18)
 - **Depende de:** 0002
 
@@ -515,6 +515,102 @@ Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
 4. **Reacciones y Me gusta de Quotes** (hecho): libro, capítulo y feed.
 5. **Hilos** (hecho): abrir, página del hilo, responder, editar, borrar y reportar.
 
+## Paso 3 · Estudio con borradores
+
+> **Estado de esta sección:** Aprobada (2026-12-19). Implementada (falta la prueba manual).
+
+Hoy el Estudio lee el catálogo público en caché, así que solo ve lo publicado:
+`getStudioChapter` llama a `getPublishedChapter` y la lista de libros sale de
+`getShelfBooks("mine")`. La base ya permite al autor leer borradores (política de
+`chapters`: `status = 'publicado' or private.is_author()`, con pruebas en
+`0002_reglas.sql`). Este paso solo cambia **quién lee y dónde**: el Estudio pasa a leer con
+la sesión del autor, sin caché.
+
+### Decisiones
+
+| Pregunta                                 | Decisión                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ¿Dónde viven las lecturas del Estudio?   | Archivo nuevo `src/lib/data/studio.ts` (`server-only`), aparte de `catalog.ts`, que queda solo para lo público y en caché. `getStudioChapter` sale de `catalog.ts`. Las consultas, en `studio-queries.ts`, reciben el cliente como las demás para probarlas contra la base.                          |
+| ¿Con qué cliente?                        | `createSessionClient()`. Nunca la clave secreta: lo que el autor ve lo decide RLS (`is_author()`), no la app.                                                                                                                                                                                        |
+| ¿Se comprueba el rol antes de consultar? | Sí. `getViewer()` primero; si no es autor, `getStudioBooks()` devuelve `[]` y `getStudioChapter()` devuelve `null` **sin ninguna petición**. Es la cuarta barrera (tras `proxy.ts`, el layout y RLS) y evita que una ruta nueva que reutilice estas funciones lea con una sesión que no corresponde. |
+| ¿Caché?                                  | **Ninguna.** Los borradores nunca entran en `'use cache'` (la caché compartida se sirve a todos). `getViewer()` ya usa `cache` de React, así que dentro de una petición la sesión se lee una vez.                                                                                                    |
+| ¿Qué capítulos ve?                       | Todos los de los libros propios (`shelf = 'mine'`), publicados y en borrador, en orden. Los clásicos no aparecen en el Estudio (como hoy).                                                                                                                                                           |
+| `generateStaticParams` del capítulo      | Solo el parámetro de relleno (`withPlaceholder([])`). Hoy salía del estante público: los borradores no se conocen en el build, y la página ya es dinámica porque lee cookies.                                                                                                                        |
+| Enlaces de "Mis libros"                  | Llevan al capítulo con el que abre el libro (`defaultStudioChapter`: el primer borrador o el último), no siempre al primero. Un libro sin capítulos se muestra como texto con "Sin capítulos", no como enlace a una página que daría 404.                                                            |
+
+### Datos
+
+- `queryStudioBooks(client)`: libros `shelf = 'mine'` con todos sus capítulos (sin texto),
+  por posición y número. Una petición, misma forma que `queryShelfBooks` sin el filtro de
+  estado.
+- `queryStudioChapter(client, slug, number)`: el libro propio con todos sus capítulos y el
+  texto solo del pedido (embebido con alias, como `queryPublishedChapter`), sin filtro de
+  estado. Una petición. `null` si no existe, no es propio o RLS lo oculta.
+- `getStudioChapter(slug, number)` lanza las dos consultas en paralelo y devuelve
+  `StudioContext` (`book`, `chapter`, `ownBooks`), como hoy.
+- `/estudio` usa `getStudioBooks()` en vez de `getShelfBooks("mine")`: si el único libro
+  propio solo tiene borradores, el autor entra en él y no ve el estado vacío.
+- Tablas pequeñas y casi fijas (libros, capítulos de un autor): sin índices nuevos. Se
+  revisa con `explain analyze` como autor.
+
+### Pruebas
+
+- **Unitarias:** `defaultStudioChapter` y `studioEntry` con libros que solo tienen
+  borradores.
+- **`pnpm test:db`** (anónimo): `queryStudioBooks` y `queryStudioChapter` no devuelven
+  borradores ni su texto. Hoy la base no tiene libros propios, así que también se prueba
+  con datos temporales (abajo).
+- **SQL** (`supabase/tests/0003_escritura.sql` o un archivo `0003_estudio.sql`): la misma
+  consulta que hace el Estudio (libros propios unidos a capítulos) devuelve los borradores
+  como autor y no los devuelve como lector ni como anónimo. Cierra el criterio "Una
+  petición directa a la API con la sesión de un lector no puede leer borradores".
+- **Datos reales:** con `pnpm db:run`, un libro propio temporal con un capítulo publicado
+  y uno en borrador. Se comprueba como anónimo que la galería, la ficha y el lector no
+  muestran el borrador (y que su URL da 404), y con la consulta del Estudio como autor en
+  SQL que sí aparece. Después se borra (0 filas).
+- **Manual** (tú, con la cuenta del autor): `/estudio` abre el borrador, la lista de
+  capítulos marca "Borrador" y "Publicado", "Vista previa" solo aparece en lo publicado.
+
+### Resultado del paso 3
+
+- **Datos:** `studio-queries.ts` (`queryStudioBooks`, `queryStudioChapter`) y `studio.ts`
+  (`getStudioBooks`, `getStudioChapter`, `server-only`, sin caché). `getStudioChapter`
+  salió de `catalog.ts`. El armado del capítulo se extrajo a `toChapterContext`
+  (`catalog-queries.ts`, con pruebas unitarias) para que el lector y el Estudio no lo
+  dupliquen.
+- **Desviación:** las consultas filtran por **dueño** (`owner_id = viewer.id`, con índice
+  `books_owner_idx`) en vez de por `shelf = 'mine'`. Un libro con dueño siempre es propio
+  (`books_owner_by_shelf`) y así "Mis libros" ya es de quien escribe cuando haya más
+  autores. Si llegara un libro con dueño que no es propio, la consulta falla
+  (`jf_inconsistent_book`) en vez de ocultarlo.
+- **Pruebas:** `pnpm check` 508 pruebas; `pnpm build` sin errores (las rutas del capítulo
+  del Estudio solo declaran el relleno); `db:test` estudio 7/7 y el resto sin cambios;
+  `test:db` 42.
+- **Datos reales:** un autor temporal con un libro propio (capítulo 1 publicado y 2 en
+  borrador):
+  - `test:db` recorrió ese dueño y el anónimo solo recibió el capítulo publicado.
+  - En SQL, como ese autor, la consulta del Estudio trajo los dos capítulos y el texto del
+    borrador (`explain analyze`: 1,5 ms, lectura completa de tablas pequeñas, como se
+    esperaba).
+  - En el servidor de producción local, como anónimo: la ficha solo enlaza el capítulo 1,
+    `/libros/estudio-temporal/leer/2` da el 404 (`noindex`) sin el texto, y `/estudio` y
+    sus capítulos responden 404.
+  - Se borró todo después (0 libros, capítulos y usuarios).
+- **Pendiente:**
+  - Probar a mano con la cuenta del autor: hoy la base no tiene libros propios, así que
+    `/estudio` mostrará el estado vacío hasta que exista uno (se crean en la spec 0004 o
+    con `pnpm db:run`).
+  - **Varios autores:** la política de lectura de `chapters` deja ver los borradores a
+    cualquier autor (`status = 'publicado' or is_author()`), y las de escritura de
+    capítulos tampoco miran el dueño del libro. Con un solo autor no expone nada; antes de
+    abrir el sitio a más autores (hoja de ruta) hay que limitarlas al dueño del libro, como
+    ya hacen las de `books`.
+
+### Fuera de este paso
+
+Editar, guardar, publicar, crear libros o capítulos y el asistente Claude: spec 0004. Los
+botones siguen deshabilitados con "Disponible pronto".
+
 ## Orden de implementación
 
 1. **Sesión y acceso:** migración `nombre_publico`, `@supabase/ssr`, `proxy.ts`,
@@ -526,7 +622,7 @@ Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
    errores `jf_*`, `updateTag` de las etiquetas de 0002 y el estado propio (mi reacción,
    mis Me gusta). Su diseño detallado se escribe y se aprueba aquí antes de empezarlo.
 3. **Estudio con borradores:** `getStudioChapter` lee con la sesión del autor e incluye
-   los capítulos en borrador.
+   los capítulos en borrador. Diseño en "Paso 3 · Estudio con borradores".
 
 ## Pruebas
 
@@ -552,7 +648,8 @@ Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
 - [ ] El primer ingreso pide el nombre público; el correo nunca se usa como nombre.
 - [ ] Sin sesión o como lector, `/estudio` responde 404 (código de estado), en desarrollo y
       en producción; el autor lo abre en ambos.
-- [ ] Una petición directa a la API con la sesión de un lector no puede leer borradores.
+- [x] Una petición directa a la API con la sesión de un lector no puede leer borradores
+      (`0003_estudio.sql` y `0002_reglas.sql`).
 - [x] Nadie puede asignarse el rol de autor ni cambiar sus iniciales o `name_chosen` desde
       la API.
 - [ ] El menú de usuario funciona con teclado y la cabecera no salta al cargar la sesión.

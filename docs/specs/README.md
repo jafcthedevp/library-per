@@ -30,6 +30,9 @@ Reglas para no cerrar puertas a la fase 3:
   crear libros.
 - El rol `author` significa "puede publicar libros". En la fase 3 se dará a quien lo pida
   o a todos; las políticas de moderación pasarán a depender del dueño del libro.
+- Las políticas de `chapters` (leer borradores, crear, editar y borrar capítulos) hoy solo
+  miran el rol `author`; antes de la fase 3 deben mirar también el dueño del libro (spec
+  0003, "Resultado del paso 3"). El Estudio ya filtra por dueño.
 
 ## Índice
 
