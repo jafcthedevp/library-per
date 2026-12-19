@@ -1,6 +1,6 @@
 # 0003 · Autenticación y roles
 
-- **Estado:** Aprobada (2026-12-18). Paso 1 implementado; falta la verificación manual con el correo del autor
+- **Estado:** Aprobada (2026-12-18). Pasos 1 y 2 implementados (los hilos, a falta de la prueba manual); paso 3 pendiente
 - **Fecha:** 2026-12-15 (detallada el 2026-12-18)
 - **Depende de:** 0002
 
@@ -197,7 +197,7 @@ publicable). Las credenciales SMTP viven en el panel de Supabase, nunca en el re
 
 ## Paso 2 · Escritura de la comunidad
 
-> **Estado de esta sección:** Aprobada (2026-12-19). Bloques 1 a 4 implementados.
+> **Estado de esta sección:** Aprobada (2026-12-19). Bloques 1 a 5 implementados.
 
 La base ya tiene casi todo desde 0002: tablas, RLS, permisos por columna, límites de
 frecuencia, repetición, enlaces, reportes y ocultado automático. Este paso añade las Server
@@ -273,7 +273,8 @@ servidor (código y estado, nunca el texto ni el correo).
 - **Dominio:**
   - `ReactionTarget`: `{ kind: "book"; bookSlug }` o `{ kind: "chapter"; bookSlug; chapterNumber }`.
   - Con los hilos (bloque 5): `CommentTarget` gana `{ kind: "thread"; bookSlug; threadId }`
-    y `Thread` gana `body`, `createdAt` y `editedAt`.
+    y se añade `ThreadDetail` (`Thread` + `body`, `createdAt` y `editedAt`; ver
+    "Resultado del bloque 5").
 - **Consultas nuevas:**
   - `getThread(slug, id)`: hilo + quien lo abrió, en caché con `threads:<slug>`.
   - `getComments({ kind: "thread" })`: la consulta de 0002 con otro filtro, etiqueta
@@ -352,7 +353,7 @@ servidor (código y estado, nunca el texto ni el correo).
   `isChapterNumber`) vive en `lib/domain/identifiers.ts`. La usan `catalog.ts`,
   `viewer-state.ts` y `parseCommentTarget`. El número de capítulo queda limitado a 1–9999,
   como en la URL.
-- `validateThreadTopic` se escribe con los hilos (bloque 5).
+- `validateThreadTopic` llegó con los hilos (bloque 5), en `comment-model.ts`.
 
 ### Resultado del bloque 2
 
@@ -461,6 +462,48 @@ servidor (código y estado, nunca el texto ni el correo).
   de Quotes no se puede probar a mano hasta que haya Quotes publicados (hoy el feed está
   vacío).
 
+### Resultado del bloque 5
+
+- **Abrir un hilo** (`thread-form.tsx`): "Abrir un hilo nuevo" despliega en la lista Tema
+  y Mensaje (contadores cerca del límite, Escape o "Cancelar" lo cierran y devuelven el
+  foco al botón). Sin sesión es "Entra para abrir un hilo"; sin nombre elegido, "Elige tu
+  nombre para abrir un hilo". Al publicar, la acción refresca `threads:<slug>` y lleva a
+  la página del hilo (`redirect`). Si falla, conserva lo escrito y vuelve al tema.
+- **Lista de hilos:** el tema de cada hilo es un enlace a su página; "Abierto por … · N
+  respuestas" queda debajo como texto (así el nombre del enlace es solo el tema).
+- **Página del hilo** (`/libros/[slug]/hilos/[id]`, `thread-view.tsx`): cabecera oscura
+  como la ficha ("Volver a <libro>") y una tarjeta clara con el tema (`h1`), quién lo abrió,
+  fecha, "editado", el mensaje, el menú ⋯ del hilo, las respuestas ("Todavía no hay
+  respuestas.") y la caja para responder. Las respuestas son comentarios con `thread_id`:
+  tienen Me gusta, Responder, editar, borrar, reportar y fijar como los demás.
+  `generateStaticParams` solo declara el parámetro de relleno; el resto se genera al
+  pedirlo. Un hilo de otro libro, oculto o con un id mal formado responde 404.
+- **Menú ⋯ del hilo:** el dueño edita (tema y mensaje en su lugar) y borra; el autor
+  borra cualquiera; los demás reportan (`threadPermissions`). Borrar lleva a la ficha del
+  libro con `redirect(…, replace)` para que "atrás" no vuelva a un hilo que ya no existe.
+  El menú ⋯ pasa a ser una pieza genérica (`ManageMenu`) que usan comentarios e hilos.
+- **Desviación de datos:** en lugar de que `Thread` gane `body`, `createdAt` y `editedAt`,
+  se añade `ThreadDetail` (extiende `Thread`). La lista sigue pidiendo solo lo que muestra;
+  el mensaje (hasta 1000 caracteres por hilo) solo se lee en la página.
+- **Caché:** `getThread` comparte la etiqueta `threads:<slug>` con la lista, así editar,
+  borrar o reportar un hilo refresca las dos. Comentar en un hilo refresca
+  `comments:thread:<id>` y también `threads:<slug>` (la lista muestra el número de
+  respuestas): lo hace `refreshComments`. El slug del formulario se comprueba en la base
+  (`resolveThreadId` busca el hilo dentro de ese libro) antes de usarlo en la etiqueta.
+- **Pruebas:** unitarias (destino hilo en `parseCommentTarget`, `validateThreadTopic` con
+  emojis, `threadPermissions`, `commentTargetFromRow` de un hilo); componentes (lista:
+  enlaces, cargando, sin sesión, sin nombre, desplegar y Escape, publicar, error; página:
+  contenido, menú según quién mira, editar, Escape, error, borrar con confirmación y
+  error, reportar); `pnpm test:db` como anónimo (hilo inexistente, respuestas de un hilo,
+  Me gusta propios en un hilo, abrir, editar, borrar y reportar llegan a la base o se
+  detectan antes); SQL (`0003_escritura.sql`, 9 casos nuevos: editar y marcar "editado",
+  no editar ni borrar lo ajeno, no ocultar, no reportarse, un reporte por hilo, el autor
+  borra un hilo ajeno). Verificación con datos reales: un hilo temporal con una respuesta
+  se vio completo en el servidor de producción local y se borró después (0 filas).
+- **Pendiente:** probar a mano abrir, responder, editar y borrar un hilo con la cuenta del
+  autor. La prueba de `test:db` con un hilo existente no comprueba nada mientras la base
+  no tenga hilos (lo dice en su comentario).
+
 ### Orden dentro del paso
 
 Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
@@ -470,7 +513,7 @@ Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
 2. **Comentar** (hecho): caja, respuestas, cita desde la selección, Me gusta en comentarios.
 3. **Gestionar** (hecho): editar, borrar, reportar, fijar.
 4. **Reacciones y Me gusta de Quotes** (hecho): libro, capítulo y feed.
-5. **Hilos:** abrir, página del hilo, responder, editar, borrar y reportar.
+5. **Hilos** (hecho): abrir, página del hilo, responder, editar, borrar y reportar.
 
 ## Orden de implementación
 
@@ -513,7 +556,7 @@ Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
 - [x] Nadie puede asignarse el rol de autor ni cambiar sus iniciales o `name_chosen` desde
       la API.
 - [ ] El menú de usuario funciona con teclado y la cabecera no salta al cargar la sesión.
-- [ ] Sin sesión, las acciones de escritura piden entrar y no envían nada (paso 2).
+- [x] Sin sesión, las acciones de escritura piden entrar y no envían nada (paso 2).
 
 ## Preguntas abiertas
 
