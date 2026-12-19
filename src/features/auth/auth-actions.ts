@@ -18,9 +18,9 @@ import { NEXT_PATH_PARAM, parseNextPath } from "@/lib/auth/next-path";
 import { createActionClient } from "@/lib/auth/session-client";
 import { readSessionUserId } from "@/lib/auth/session-user";
 import { isStudioPath } from "@/lib/auth/studio-path";
+import { formText } from "@/lib/form-data";
 import { routes } from "@/lib/routes";
 import {
-  formText,
   type DisplayNameState,
   type RequestCodeState,
   type VerifyCodeState,

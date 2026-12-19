@@ -33,9 +33,3 @@ export function resendLabel(secondsLeft: number): string {
   const seconds = String(secondsLeft % 60).padStart(2, "0");
   return `Reenviar código (${minutes}:${seconds})`;
 }
-
-/** Lee un campo de texto de un formulario; un archivo o un campo ausente cuenta como vacío. */
-export function formText(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value : "";
-}
