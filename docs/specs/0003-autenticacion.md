@@ -197,7 +197,7 @@ publicable). Las credenciales SMTP viven en el panel de Supabase, nunca en el re
 
 ## Paso 2 · Escritura de la comunidad
 
-> **Estado de esta sección:** Aprobada (2026-12-19). Bloques 1, 2 y 3 implementados.
+> **Estado de esta sección:** Aprobada (2026-12-19). Bloques 1 a 4 implementados.
 
 La base ya tiene casi todo desde 0002: tablas, RLS, permisos por columna, límites de
 frecuencia, repetición, enlaces, reportes y ocultado automático. Este paso añade las Server
@@ -287,8 +287,9 @@ servidor (código y estado, nunca el texto ni el correo).
       los comentarios del destino con el mismo filtro que `queryComments`. Incluye las
       respuestas y deja fuera los ocultos (RLS).
     - `getOwnQuoteLikes()`: todos los `quote_likes` del usuario (clave primaria).
-- **Escrituras:** todas en Server Actions (`src/features/comments/community-actions.ts` y
-  `src/features/book/reaction-actions.ts`), con `createActionClient()`. Cada una:
+- **Escrituras:** todas en Server Actions (`src/features/comments/community-actions.ts`,
+  `src/features/book/reaction-actions.ts` y `src/features/quotes/quote-actions.ts`), con
+  `createActionClient()`. Cada una:
   1. Vuelve a leer la sesión (`getClaims`) y el perfil.
   2. Valida la entrada.
   3. Escribe con la sesión, para que RLS y los triggers apliquen.
@@ -425,6 +426,41 @@ servidor (código y estado, nunca el texto ni el correo).
 - **Pendiente:** reportar no se puede probar a mano con la cuenta del autor (nadie se
   reporta a sí mismo); queda probado en SQL y en componentes.
 
+### Resultado del bloque 4
+
+- **Reacciones** (`reaction-buttons.tsx`, una sola pieza para la ficha y el lector): en
+  el panel del libro con su recuento; en el pie del capítulo sin números. Sin sesión, cada
+  reacción es un enlace "…. Entra para reaccionar". Con sesión, `aria-pressed`, cambio
+  optimista (el recuento resta a la anterior y suma a la nueva, `reactionCountsShown`) y
+  aviso `role="alert"` si falla. "Reaccionar" en la barra de selección ya lleva a
+  botones que funcionan.
+- **Escritura de la reacción** (`writeReaction`, `reaction-writes.ts`): en lugar de leer
+  primero, intenta `update` de la suya (el caso más común tras la primera vez) y, si no
+  cambió ninguna fila, `insert`; si el `insert` choca con el único (`23505`), repite el
+  `update`. Quitar es un `delete` filtrado por usuario y destino. El destino que envía el
+  cliente se valida con `parseReactionTarget` (forma exacta e identificadores) y su id se
+  busca en la base (`resolveBookId` / `resolveChapterId`, compartidos con comentar).
+- **Me gusta de Quotes** (`quote-like-button.tsx`, `writeQuoteLike`): optimista sobre la
+  lista de ids (`withQuoteLike`), un solo componente para todos los fragmentos. Un error
+  se muestra en el aviso del feed (`role="status"`), donde ya iban los de compartir.
+- **Cómo se confirma lo optimista:** el libro llama a `updateTag(reactions:<slug>)`, que
+  además vuelve a renderizar la página. El capítulo y el feed no tienen nada en caché que
+  invalidar: llaman a `refresh()` (Next 16), que solo vuelve a ejecutar la parte dinámica
+  de la ruta (la reacción o los Me gusta propios). Así el estado confirmado siempre viene
+  del servidor, igual que en los Me gusta de comentarios.
+- **Ayudantes compartidos:** `action-session.ts` reúne la lectura de la sesión y la
+  traducción de errores que usan las tres familias de acciones.
+- **Pruebas:** unitarias (`parseReactionTarget`, `isReactionKind`, `nextReaction`,
+  `reactionCountsShown`, `withQuoteLike`); componentes (reacciones: cargando, sin sesión,
+  marcar, cambiar, quitar, revertir, capítulo sin números; feed: cargando, sin sesión,
+  marcar solo el actual, quitar, revertir); `pnpm test:db` como anónimo (reaccionar,
+  quitar y Me gusta llegan a la base y los rechazan los permisos; un capítulo inexistente
+  no se escribe); SQL (`0003_escritura.sql`, 9 casos nuevos: cambiar y quitar solo lo
+  propio, no mover la reacción a otro libro, un Me gusta por Quote).
+- **Pendiente:** la prueba manual de las reacciones con la cuenta del autor. El Me gusta
+  de Quotes no se puede probar a mano hasta que haya Quotes publicados (hoy el feed está
+  vacío).
+
 ### Orden dentro del paso
 
 Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
@@ -433,7 +469,7 @@ Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
    `ReactionTarget`, traducción de errores, validaciones y lo propio de cada persona.
 2. **Comentar** (hecho): caja, respuestas, cita desde la selección, Me gusta en comentarios.
 3. **Gestionar** (hecho): editar, borrar, reportar, fijar.
-4. **Reacciones y Me gusta de Quotes:** libro, capítulo y feed.
+4. **Reacciones y Me gusta de Quotes** (hecho): libro, capítulo y feed.
 5. **Hilos:** abrir, página del hilo, responder, editar, borrar y reportar.
 
 ## Orden de implementación

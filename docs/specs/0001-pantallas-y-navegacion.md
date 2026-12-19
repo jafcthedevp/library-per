@@ -54,13 +54,13 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 - Portada grande con animación de acercamiento; datos calculados: capítulos publicados, minutos de lectura (200 palabras/min, a partir del recuento de palabras que guarda la base) y fecha de actualización.
 - Los clásicos muestran "Texto: Wikisource" con enlace a la revisión importada (se abre en otra pestaña, avisado en el nombre accesible).
-- Panel de comunidad: reacciones con su número real, pestañas Comentarios/Hilos con el patrón ARIA de pestañas y flechas del teclado, hilos desplegables y caja para comentar. Comentar, responder y dar Me gusta a los comentarios funcionan con sesión (spec 0003, paso 2); sin sesión llevan a entrar. Reaccionar sigue deshabilitado hasta el bloque 4 de ese paso.
+- Panel de comunidad: reacciones con su número real, pestañas Comentarios/Hilos con el patrón ARIA de pestañas y flechas del teclado, hilos desplegables y caja para comentar. Comentar, responder, dar Me gusta a los comentarios y reaccionar funcionan con sesión (spec 0003, paso 2); sin sesión llevan a entrar.
 
 ### 3. Quotes (feed)
 
 - Un fragmento a pantalla completa sobre el color profundo de la portada.
 - "Para ti" muestra todo; "Este libro" filtra por el libro del fragmento actual.
-- Me gusta (por fragmento), Comentar, Citar (lleva el texto) y Compartir (Web Share API o copia del enlace).
+- Me gusta (por fragmento, guardado con sesión; sin ella lleva a entrar), Comentar, Citar (lleva el texto) y Compartir (Web Share API o copia del enlace).
 - "Leer este capítulo" abre el lector en el fragmento (`#quote-<id>`).
 - Sin Quotes publicados: "Todavía no hay Quotes publicados." con un enlace a la galería.
 
@@ -70,7 +70,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 - Modo claro/oscuro y tres tamaños de letra.
 - Al seleccionar texto aparece una barra: Citar (con el texto), Comentar y Reaccionar.
 - Si se llega desde un Quote, el fragmento se resalta con "Llegaste aquí desde este Quote" (CSS `:target`).
-- Reacciones al capítulo y navegación al capítulo anterior/siguiente.
+- Reacciones al capítulo (guardadas con sesión, sin números) y navegación al capítulo anterior/siguiente.
 
 ### 5. Comentarios e hilos (móvil)
 
@@ -99,24 +99,24 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 - [x] Cada pantalla de la maqueta tiene su ruta y se ve igual en escritorio y móvil.
 - [x] Galería: estantes, filtros, acordeón y foco con teclado (pruebas en `gallery.test.tsx`).
-- [x] Libro: reacciones con su número, pestañas con teclado, hilos y acciones deshabilitadas (`community-panel.test.tsx`); comentarios, citas, "editado" y estados vacíos (`comment-list.test.tsx`, `thread-list.test.tsx`).
-- [x] Feed: avanzar, Me gusta por fragmento, "Este libro" y enlaces correctos (`quote-feed.test.tsx`).
+- [x] Libro: reacciones con su número (`community-panel.test.tsx`, `reaction-buttons.test.tsx`), pestañas con teclado y hilos; comentarios, citas, "editado" y estados vacíos (`comment-list.test.tsx`, `thread-list.test.tsx`).
+- [x] Feed: avanzar, Me gusta por fragmento (con y sin sesión), "Este libro" y enlaces correctos (`quote-feed.test.tsx`).
 - [x] Lector: tema y tamaño de letra (`reader-shell.test.tsx`); índice, progreso y selección (`reader-model.test.ts`).
 - [x] Citar: texto desde la URL, estado vacío y colores (`quote-composer.test.tsx`, `cite-model.test.ts`).
 - [x] Un borrador no se puede abrir desde una ruta pública (`catalog.test.ts`).
 
 ## Pendiente (otras specs)
 
-| Acción                                                     | Estado actual                           | Spec |
-| ---------------------------------------------------------- | --------------------------------------- | ---- |
-| Comentar, responder y Me gusta en comentarios              | Hecho                                   | 0003 |
-| Reaccionar y Me gusta en Quotes                            | Deshabilitado (se ven los datos reales) | 0003 |
-| Abrir y crear hilos                                        | Deshabilitado                           | 0003 |
-| Publicar una cita / compartirla como imagen                | Deshabilitado                           | 0006 |
-| Entrar (iniciar sesión)                                    | Deshabilitado                           | 0003 |
-| Editar, guardar y publicar en el Estudio; asistente Claude | Deshabilitado                           | 0004 |
-| Portada animada en loop                                    | Etiqueta de la maqueta                  | —    |
-| Recordar tema y tamaño de letra del lector                 | No persiste                             | —    |
+| Acción                                                     | Estado actual          | Spec |
+| ---------------------------------------------------------- | ---------------------- | ---- |
+| Comentar, responder y Me gusta en comentarios              | Hecho                  | 0003 |
+| Reaccionar y Me gusta en Quotes                            | Hecho                  | 0003 |
+| Abrir y crear hilos                                        | Deshabilitado          | 0003 |
+| Publicar una cita / compartirla como imagen                | Deshabilitado          | 0006 |
+| Entrar (iniciar sesión)                                    | Deshabilitado          | 0003 |
+| Editar, guardar y publicar en el Estudio; asistente Claude | Deshabilitado          | 0004 |
+| Portada animada en loop                                    | Etiqueta de la maqueta | —    |
+| Recordar tema y tamaño de letra del lector                 | No persiste            | —    |
 
 ## Decisiones y desviaciones
 
