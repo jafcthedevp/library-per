@@ -5,7 +5,7 @@
  * la clave secreta. No lanzan por errores de la base: los devuelven para que la Server
  * Action los traduzca.
  */
-import { CatalogRowError } from "@/lib/data/catalog-mappers";
+import { CatalogRowError, required } from "@/lib/data/catalog-mappers";
 import type { CatalogClient } from "@/lib/data/supabase";
 import type { CommentTarget } from "@/lib/domain/types";
 
@@ -100,17 +100,22 @@ export async function insertComment(
   return { ok: true, value: null };
 }
 
-/** Destino del comentario marcado, para saber qué etiqueta de caché invalidar. */
-const LIKED_COMMENT =
-  "comment:comments!inner(quote_id, thread_id, book:books!comments_book_id_fkey(slug), chapter:chapters!comments_chapter_id_fkey(number, book:books!chapters_book_id_fkey(slug)))";
+/** Columnas que dicen a qué destino pertenece un comentario (para invalidar su caché). */
+const COMMENT_TARGET =
+  "quote_id, thread_id, book:books!comments_book_id_fkey(slug), chapter:chapters!comments_chapter_id_fkey(number, book:books!chapters_book_id_fkey(slug))";
+
+/** El comentario de un Me gusta, con su destino. */
+const LIKED_COMMENT = `comment:comments!inner(${COMMENT_TARGET})` as const;
+
+export interface CommentTargetRow {
+  quote_id: string | null;
+  thread_id: string | null;
+  book: { slug: string } | null;
+  chapter: { number: number; book: { slug: string } | null } | null;
+}
 
 export interface LikedCommentRow {
-  comment: {
-    quote_id: string | null;
-    thread_id: string | null;
-    book: { slug: string } | null;
-    chapter: { number: number; book: { slug: string } | null } | null;
-  } | null;
+  comment: CommentTargetRow | null;
 }
 
 /**
@@ -119,37 +124,34 @@ export interface LikedCommentRow {
  * hilo, bloque 5), así que no hay caché que invalidar.
  */
 export function commentTargetFromRow(
-  row: LikedCommentRow,
-  path = "comment_like",
+  row: CommentTargetRow,
+  path = "comment",
 ): CommentTarget | null {
-  const comment = row.comment;
-  if (comment === null) {
-    throw new CatalogRowError(`${path}.comment`, "falta el comentario");
+  if (row.book !== null) {
+    return { kind: "book", bookSlug: row.book.slug };
   }
-  if (comment.book !== null) {
-    return { kind: "book", bookSlug: comment.book.slug };
-  }
-  if (comment.chapter !== null) {
-    const book = comment.chapter.book;
+  if (row.chapter !== null) {
+    const book = row.chapter.book;
     if (book === null) {
-      throw new CatalogRowError(
-        `${path}.comment.chapter.book`,
-        "falta el libro",
-      );
+      throw new CatalogRowError(`${path}.chapter.book`, "falta el libro");
     }
     return {
       kind: "chapter",
       bookSlug: book.slug,
-      chapterNumber: comment.chapter.number,
+      chapterNumber: row.chapter.number,
     };
   }
-  if (comment.quote_id !== null) {
-    return { kind: "quote", quoteId: comment.quote_id };
+  if (row.quote_id !== null) {
+    return { kind: "quote", quoteId: row.quote_id };
   }
-  if (comment.thread_id !== null) return null;
-  throw new CatalogRowError(
-    `${path}.comment`,
-    "el comentario no tiene destino",
+  if (row.thread_id !== null) return null;
+  throw new CatalogRowError(path, "el comentario no tiene destino");
+}
+
+function likedCommentTarget(row: LikedCommentRow): CommentTarget | null {
+  return commentTargetFromRow(
+    required(row.comment, "comment_like.comment"),
+    "comment_like.comment",
   );
 }
 
@@ -174,7 +176,7 @@ export async function setCommentLike(
       if (error.code === UNIQUE_VIOLATION) return { ok: true, value: null };
       return { ok: false, error };
     }
-    return { ok: true, value: commentTargetFromRow(data) };
+    return { ok: true, value: likedCommentTarget(data) };
   }
 
   const { data, error } = await client
@@ -187,6 +189,108 @@ export async function setCommentLike(
   const [removed] = data;
   return {
     ok: true,
-    value: removed === undefined ? null : commentTargetFromRow(removed),
+    value: removed === undefined ? null : likedCommentTarget(removed),
   };
+}
+
+/**
+ * Resultado de cambiar un comentario: `missing` si no afectó a ninguna fila (RLS lo
+ * negó o ya no existe); si cambió, el destino cuya caché hay que invalidar (`null` en
+ * un hilo, ver `commentTargetFromRow`).
+ */
+export type CommentChange =
+  { kind: "missing" } | { kind: "changed"; target: CommentTarget | null };
+
+function toCommentChange(rows: readonly CommentTargetRow[]): CommentChange {
+  const [row] = rows;
+  return row === undefined
+    ? { kind: "missing" }
+    : { kind: "changed", target: commentTargetFromRow(row) };
+}
+
+/** Cambia el texto de un comentario propio (el trigger marca `edited_at`). */
+export async function updateCommentBody(
+  client: CatalogClient,
+  commentId: string,
+  body: string,
+): Promise<WriteResult<CommentChange>> {
+  const { data, error } = await client
+    .from("comments")
+    .update({ body })
+    .eq("id", commentId)
+    .select(COMMENT_TARGET);
+  if (error) return { ok: false, error };
+  return { ok: true, value: toCommentChange(data) };
+}
+
+/** Borra un comentario (el dueño o el autor) y, en cascada, sus respuestas. */
+export async function deleteComment(
+  client: CatalogClient,
+  commentId: string,
+): Promise<WriteResult<CommentChange>> {
+  const { data, error } = await client
+    .from("comments")
+    .delete()
+    .eq("id", commentId)
+    .select(COMMENT_TARGET);
+  if (error) return { ok: false, error };
+  return { ok: true, value: toCommentChange(data) };
+}
+
+/** Fija o desfija un comentario (solo el autor: lo exige el trigger). */
+export async function updateCommentPinned(
+  client: CatalogClient,
+  commentId: string,
+  pinned: boolean,
+): Promise<WriteResult<CommentChange>> {
+  const { data, error } = await client
+    .from("comments")
+    .update({ pinned })
+    .eq("id", commentId)
+    .select(COMMENT_TARGET);
+  if (error) return { ok: false, error };
+  return { ok: true, value: toCommentChange(data) };
+}
+
+/**
+ * Reporta un comentario a nombre del usuario. Los lectores no pueden leer reportes,
+ * así que el destino (para invalidar la caché si el reporte lo oculta) se lee antes.
+ */
+export async function insertCommentReport(
+  client: CatalogClient,
+  commentId: string,
+): Promise<WriteResult<CommentChange>> {
+  const { data, error } = await client
+    .from("comments")
+    .select(COMMENT_TARGET)
+    .eq("id", commentId)
+    .maybeSingle();
+  if (error) return { ok: false, error };
+  if (data === null) return { ok: true, value: { kind: "missing" } };
+
+  const { error: reportError } = await client
+    .from("reports")
+    .insert({ comment_id: commentId });
+  if (reportError) return { ok: false, error: reportError };
+  return {
+    ok: true,
+    value: { kind: "changed", target: commentTargetFromRow(data) },
+  };
+}
+
+/**
+ * ¿El usuario tiene rol de autor? Las acciones solo del autor (fijar) lo comprueban
+ * antes de escribir; la base lo vuelve a exigir (`jf_author_only`).
+ */
+export async function readIsAuthor(
+  client: CatalogClient,
+  userId: string,
+): Promise<WriteResult<boolean>> {
+  const { data, error } = await client
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) return { ok: false, error };
+  return { ok: true, value: data?.role === "author" };
 }

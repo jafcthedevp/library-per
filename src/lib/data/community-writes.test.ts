@@ -3,22 +3,18 @@ import { describe, expect, it } from "vitest";
 import { CatalogRowError } from "@/lib/data/catalog-mappers";
 import {
   commentTargetFromRow,
-  type LikedCommentRow,
+  type CommentTargetRow,
 } from "@/lib/data/community-writes";
 
 const QUOTE_ID = "0b6f8a52-3c1d-4e2f-9a7b-1c2d3e4f5a6b";
 
-function row(
-  comment: Partial<NonNullable<LikedCommentRow["comment"]>>,
-): LikedCommentRow {
+function row(fields: Partial<CommentTargetRow>): CommentTargetRow {
   return {
-    comment: {
-      quote_id: null,
-      thread_id: null,
-      book: null,
-      chapter: null,
-      ...comment,
-    },
+    quote_id: null,
+    thread_id: null,
+    book: null,
+    chapter: null,
+    ...fields,
   };
 }
 
@@ -43,10 +39,7 @@ describe("commentTargetFromRow", () => {
     expect(commentTargetFromRow(row({ thread_id: QUOTE_ID }))).toBeNull();
   });
 
-  it("una fila sin comentario, sin libro del capítulo o sin destino es un error", () => {
-    expect(() => commentTargetFromRow({ comment: null })).toThrow(
-      CatalogRowError,
-    );
+  it("una fila sin libro del capítulo o sin destino es un error", () => {
     expect(() =>
       commentTargetFromRow(row({ chapter: { number: 1, book: null } })),
     ).toThrow(CatalogRowError);

@@ -8,9 +8,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  deleteComment,
   insertComment,
+  insertCommentReport,
+  readIsAuthor,
   setCommentLike,
   TARGET_UNAVAILABLE,
+  updateCommentBody,
+  updateCommentPinned,
 } from "@/lib/data/community-writes";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
 
@@ -60,4 +65,31 @@ describe("setCommentLike como anónimo", () => {
       if (!result.ok) expect(result.error.code).toBe(PERMISSION_DENIED);
     },
   );
+});
+
+describe("cambiar comentarios como anónimo", () => {
+  it.each([
+    ["editar", () => updateCommentBody(client, MISSING_COMMENT, "Otro texto")],
+    ["borrar", () => deleteComment(client, MISSING_COMMENT)],
+    ["fijar", () => updateCommentPinned(client, MISSING_COMMENT, true)],
+  ] as const)("%s: la base rechaza la escritura", async (_name, write) => {
+    const result = await write();
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe(PERMISSION_DENIED);
+  });
+
+  it("reportar un comentario que no existe no llega a escribirse", async () => {
+    await expect(insertCommentReport(client, MISSING_COMMENT)).resolves.toEqual(
+      { ok: true, value: { kind: "missing" } },
+    );
+  });
+});
+
+describe("readIsAuthor", () => {
+  it("un usuario que no existe no es autor", async () => {
+    await expect(readIsAuthor(client, NOBODY)).resolves.toEqual({
+      ok: true,
+      value: false,
+    });
+  });
 });

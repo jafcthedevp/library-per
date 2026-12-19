@@ -20,6 +20,7 @@ export const COMMUNITY_MESSAGES = {
   unavailable: "Este contenido ya no está disponible.",
   notAllowed: "No puedes hacer esto.",
   alreadyReported: "Ya lo reportaste.",
+  goneOrNotAllowed: "Ya no está disponible o no puedes cambiarlo.",
   unknown: "No pudimos guardar el cambio. Inténtalo de nuevo.",
 } as const;
 
