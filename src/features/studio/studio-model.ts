@@ -10,3 +10,22 @@ export const chapterStatusLabel: Record<ChapterStatus, string> = {
   publicado: "Publicado",
   borrador: "Borrador",
 };
+
+/** Dónde abre `/estudio`: un capítulo, o el estado vacío si no hay nada que editar. */
+export type StudioEntry =
+  { kind: "chapter"; slug: string; chapterNumber: number } | { kind: "empty" };
+
+/** El primer libro propio (en el orden del estante) que tenga capítulos. */
+export function studioEntry(ownBooks: readonly Book[]): StudioEntry {
+  for (const book of ownBooks) {
+    const chapter = defaultStudioChapter(book);
+    if (chapter) {
+      return {
+        kind: "chapter",
+        slug: book.slug,
+        chapterNumber: chapter.number,
+      };
+    }
+  }
+  return { kind: "empty" };
+}

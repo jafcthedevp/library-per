@@ -1,13 +1,22 @@
-import { notFound, redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
 import { getShelfBooks } from "@/lib/data/catalog";
 import { routes } from "@/lib/routes";
-import { defaultStudioChapter } from "@/features/studio/studio-model";
+import { StudioEmptyState } from "@/features/studio/studio-empty-state";
+import { studioEntry } from "@/features/studio/studio-model";
 
-/** Abre el Estudio en el primer libro propio y su capítulo en curso. */
+export const metadata: Metadata = {
+  title: "Estudio de escritura",
+  robots: { index: false, follow: false },
+};
+
+/**
+ * Abre el Estudio en el primer libro propio y su capítulo en curso; sin libros propios,
+ * el estado vacío. Solo llega aquí el autor (proxy.ts y el layout).
+ */
 export default async function StudioIndexPage() {
-  const [firstBook] = await getShelfBooks("mine");
-  if (!firstBook) notFound();
-  const chapter = defaultStudioChapter(firstBook);
-  if (!chapter) notFound();
-  redirect(routes.studioChapter(firstBook.slug, chapter.number));
+  const entry = studioEntry(await getShelfBooks("mine"));
+  if (entry.kind === "empty") return <StudioEmptyState />;
+  redirect(routes.studioChapter(entry.slug, entry.chapterNumber));
 }

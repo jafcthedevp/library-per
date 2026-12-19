@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   chapterStatusLabel,
   defaultStudioChapter,
+  studioEntry,
 } from "@/features/studio/studio-model";
 import { chapterSummary, ownBook } from "@/test/builders";
 
@@ -44,6 +45,42 @@ describe("chapterStatusLabel", () => {
     expect(chapterStatusLabel).toEqual({
       publicado: "Publicado",
       borrador: "Borrador",
+    });
+  });
+});
+
+describe("studioEntry", () => {
+  it("sin libros propios abre el estado vacío", () => {
+    expect(studioEntry([])).toEqual({ kind: "empty" });
+  });
+
+  it("abre el capítulo por defecto del primer libro", () => {
+    const books = [
+      ownBook(1, { chapters: [chapterSummary(1), chapterSummary(2)] }),
+      ownBook(2),
+    ];
+    expect(studioEntry(books)).toEqual({
+      kind: "chapter",
+      slug: "libro-1",
+      chapterNumber: 2,
+    });
+  });
+
+  it("salta los libros sin capítulos", () => {
+    const books = [
+      ownBook(1, { chapters: [] }),
+      ownBook(2, { chapters: [chapterSummary(1, { status: "borrador" })] }),
+    ];
+    expect(studioEntry(books)).toEqual({
+      kind: "chapter",
+      slug: "libro-2",
+      chapterNumber: 1,
+    });
+  });
+
+  it("si ningún libro tiene capítulos, abre el estado vacío", () => {
+    expect(studioEntry([ownBook(1, { chapters: [] })])).toEqual({
+      kind: "empty",
     });
   });
 });
