@@ -195,6 +195,171 @@ publicable). Las credenciales SMTP viven en el panel de Supabase, nunca en el re
   salir, `/estudio` como lector y como autor). Sin SMTP propio solo los miembros del equipo
   del proyecto reciben el código.
 
+## Paso 2 · Escritura de la comunidad
+
+> **Estado de esta sección:** Aprobada (2026-12-19). Bloque 1 implementado.
+
+La base ya tiene casi todo desde 0002: tablas, RLS, permisos por columna, límites de
+frecuencia, repetición, enlaces, reportes y ocultado automático. Este paso añade las Server
+Actions, la UI que las usa y lo propio de cada persona.
+
+### Decisiones
+
+| Pregunta                                    | Decisión                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ¿Quién comprueba el nombre elegido?         | **La base, además de la Server Action.** Migración `escribir_con_nombre`: `assert_posting_allowed` rechaza con `jf_name_required` si `name_chosen` es falso. Si no, cualquiera con sesión publicaría como "Lector" llamando a la API directamente. Solo afecta a comentarios e hilos (Me gusta y reacciones no muestran el nombre).                        |
+| ¿Cómo llega lo propio de cada persona?      | Las listas públicas siguen en caché como anónimo. Aparte, sin caché y dentro de `<Suspense>`, `getOwnReaction`, `getOwnCommentLikes` y `getOwnQuoteLikes` leen con la sesión su reacción y sus Me gusta (una consulta cada una, en paralelo, por clave primaria o índice único). Qué comentarios son suyos se sabe comparando `author.id` con `viewer.id`. |
+| ¿Cómo ve quien escribe su cambio?           | Cada acción llama a `updateTag` con la etiqueta del destino (`cache-tags.ts`). La página se vuelve a renderizar con datos frescos en la misma respuesta. Me gusta y reacciones cambian antes, con `useOptimistic`, y se revierten si la acción falla.                                                                                                      |
+| ¿De dónde sale la etiqueta que se invalida? | **De la fila afectada, nunca del cliente.** Editar, borrar y dar Me gusta devuelven la fila con su destino (`.select()` con embebidos) y la etiqueta se calcula de ahí. Si afecta a 0 filas (RLS lo negó o ya no existe), la acción responde "Ya no está disponible o no puedes cambiarlo".                                                                |
+| ¿Cómo se resuelve el destino al comentar?   | El formulario envía el destino visible (slug + número de capítulo, id de Quote o de hilo). La acción lo valida (`identifiers.ts`) y busca su id en una consulta. El trigger de la base vuelve a comprobar que es visible.                                                                                                                                  |
+| Reacciones                                  | Una por persona y destino. Pulsar otra la cambia; pulsar la marcada la quita (`aria-pressed`). La acción lee la suya y hace `update`, `insert` o `delete`. Si dos clics compiten y el `insert` choca con el único (`23505`), se repite como `update`.                                                                                                      |
+| Hilos                                       | Página propia `/libros/[slug]/hilos/[id]`: tema, mensaje, quién lo abrió, fecha, "editado", respuestas (comentarios con `thread_id`) y caja para responder. "Abrir un hilo nuevo" despliega un formulario en la lista (Tema, máx. 120; Mensaje, máx. 1000) y al publicar lleva a la página del hilo.                                                       |
+| Moderación del autor                        | El autor puede **borrar** cualquier comentario o hilo y **fijar o desfijar** comentarios desde la propia lista. La revisión de lo ocultado por reportes (volver a mostrar o borrar) necesita leer con la sesión del autor una cola aparte: va a la spec 0004 (pestaña del Estudio). Mientras tanto se hace en el SQL Editor.                               |
+| Reportar                                    | Confirmación sin motivo ("¿Reportar este comentario? Se ocultará si varias personas lo reportan.") y luego "Gracias. Lo revisaremos". Repetir el reporte (`23505`) muestra "Ya lo reportaste". No se reporta lo propio: la opción no aparece.                                                                                                              |
+| Citar al comentar                           | "Comentar" en la barra de selección del lector lleva la frase a la hoja de comentarios del capítulo (`?cita=`, normalizada y recortada a 280 como en Citar). La caja la muestra con "Quitar cita" y se guarda como `citation_text` y `citation_chapter_id`.                                                                                                |
+
+### Comportamiento
+
+- **Sin sesión:** la caja se convierte en el enlace "Entra para comentar". Reacciones y Me
+  gusta siguen mostrando su número, pero son enlaces a `/entrar?siguiente=<página>`, con
+  "entra para…" en el nombre accesible. Responder y el menú ⋯ no aparecen.
+- **Con sesión sin nombre elegido:** la caja muestra "Elige tu nombre para comentar"
+  (enlace a `/cuenta/nombre?siguiente=<página>`). Me gusta y reacciones sí funcionan.
+- **Caja de comentario:** campo de varias líneas que crece hasta 5. El contador aparece
+  desde 900 caracteres. Enviar valida en el servidor y, si va bien, vacía la caja y deja el
+  foco en ella. Los errores van junto a la caja (`role="alert"`).
+- **Responder:** abre una caja bajo el comentario raíz, con el foco en ella. Responder a
+  una respuesta contesta al mismo comentario raíz (la base solo admite un nivel). Escape o
+  "Cancelar" cierran la caja y devuelven el foco a "Responder".
+- **Menú ⋯ de cada comentario** (patrón de divulgación, como el menú de usuario):
+  - Propio: "Editar" (el texto pasa a una caja con Guardar y Cancelar) y "Borrar".
+  - Ajeno: "Reportar".
+  - Autor: también "Borrar" y "Fijar" o "Desfijar".
+  - Borrar pide confirmar en un `<dialog>` ("También se borran sus respuestas"). Después,
+    el foco pasa al comentario siguiente o, si no hay, al título de la lista.
+- **Panel de la ficha del libro:** gana Me gusta, Responder y el menú ⋯, que hoy solo
+  muestra la hoja móvil. Es una desviación de la maqueta: sin ellos los comentarios del
+  libro no se podrían responder, editar ni borrar en ningún sitio.
+- **Me gusta de los Quotes** (feed): se guarda en `quote_likes`. El feed no muestra el
+  número, así que no hay que invalidar ninguna caché.
+- **Reacciones del capítulo** (lector): se guardan con `chapter_id`. Hoy viven en el
+  estado del navegador. Siguen sin número, como en la maqueta.
+
+### Errores de la base → mensajes
+
+Función pura `communityErrorMessage` (`src/features/comments/community-errors.ts`, con
+pruebas). Lee `code` y `message` de PostgREST; el detalle desconocido va al registro del
+servidor (código y estado, nunca el texto ni el correo).
+
+| Error                                                                 | Mensaje                                                           |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `jf_rate_limited`                                                     | "Vas muy rápido. Espera un momento."                              |
+| `jf_duplicate`                                                        | "Ya publicaste este comentario."                                  |
+| `jf_too_many_links`                                                   | "Máximo 2 enlaces por comentario."                                |
+| `jf_links_new_account`                                                | "Las cuentas nuevas pueden publicar enlaces después de 24 horas." |
+| `jf_name_required`                                                    | "Elige tu nombre público antes de comentar."                      |
+| `jf_auth_required` o sesión rechazada                                 | "Tu sesión terminó. Entra de nuevo."                              |
+| `jf_target_unavailable`, `jf_reply_depth`, `jf_reply_target_mismatch` | "Este contenido ya no está disponible."                           |
+| `jf_not_owner`, `jf_author_only`, `jf_cannot_report_own`, `42501`     | "No puedes hacer esto."                                           |
+| `23505` al reportar                                                   | "Ya lo reportaste."                                               |
+| Cualquier otro                                                        | "No pudimos guardar el cambio. Inténtalo de nuevo."               |
+
+### Datos
+
+- **Dominio:**
+  - `ReactionTarget`: `{ kind: "book"; bookSlug }` o `{ kind: "chapter"; bookSlug; chapterNumber }`.
+  - Con los hilos (bloque 5): `CommentTarget` gana `{ kind: "thread"; bookSlug; threadId }`
+    y `Thread` gana `body`, `createdAt` y `editedAt`.
+- **Consultas nuevas:**
+  - `getThread(slug, id)`: hilo + quien lo abrió, en caché con `threads:<slug>`.
+  - `getComments({ kind: "thread" })`: la consulta de 0002 con otro filtro, etiqueta
+    `comments:thread:<id>`.
+  - Lo propio de cada persona (`src/lib/data/viewer-state.ts`, sin caché, cliente con
+    sesión; las consultas en `viewer-queries.ts`). Sin sesión no hay ninguna petición.
+    Devuelven listas de ids, no `Set`, para pasarlas tal cual a los componentes de cliente.
+    - `getOwnReaction(target)`: por `(user_id, book_id | chapter_id)` (índice único) y el
+      slug del libro, o slug y número del capítulo.
+    - `getOwnCommentLikes(target)`: `comment_likes` del usuario (clave primaria) unidos a
+      los comentarios del destino con el mismo filtro que `queryComments`. Incluye las
+      respuestas y deja fuera los ocultos (RLS).
+    - `getOwnQuoteLikes()`: todos los `quote_likes` del usuario (clave primaria).
+- **Escrituras:** todas en Server Actions (`src/features/comments/community-actions.ts` y
+  `src/features/book/reaction-actions.ts`), con `createActionClient()`. Cada una:
+  1. Vuelve a leer la sesión (`getClaims`) y el perfil.
+  2. Valida la entrada.
+  3. Escribe con la sesión, para que RLS y los triggers apliquen.
+  4. Traduce el error.
+  5. Llama a `updateTag`.
+
+  Nunca usan la clave secreta.
+
+- **Validación:** `validateCommentBody` pasa a contar puntos de código, como `char_length`
+  de la base (hoy cuenta unidades UTF-16 y rechaza de más con emojis). Se añaden
+  `validateThreadTopic` (1–120) y la lectura del destino desde el formulario
+  (`parseCommentTarget`), las dos con pruebas.
+- **Página del hilo:** `generateStaticParams` con el parámetro de relleno (los hilos los
+  crean los lectores después del build).
+
+### Pruebas
+
+- **Unitarias:** traducción de errores, validación (cuerpo con emojis, tema), lectura del
+  destino desde `FormData` (válido, slug o UUID mal formado, campos de más) y los cambios
+  optimistas (Me gusta y reacciones: marcar, cambiar, quitar, revertir).
+- **Componentes** (Server Actions como límite simulado):
+  - Caja: sin sesión, sin nombre, error, éxito con foco.
+  - Responder: foco y Escape.
+  - Menú ⋯: según dueño, ajeno o autor.
+  - Editar.
+  - Borrar con `<dialog>` y destino del foco.
+  - Me gusta y reacciones: optimista y revertido.
+  - Formulario de hilo nuevo.
+- **SQL** (`supabase/tests/0003_escritura.sql`):
+  - Sin nombre elegido no se comenta ni se abre un hilo; con nombre sí.
+  - Un lector no abre un hilo a nombre de otro (cierra el criterio pendiente de 0002).
+  - Un lector no cambia `hidden_at`, el destino ni el dueño de un comentario.
+  - El 31.º comentario en una hora se rechaza.
+- **`pnpm test:db`:** `getThread` y los comentarios de un hilo como anónimo, una petición
+  cada una.
+- **Manual** con la cuenta del autor (la única que recibe correos sin dominio propio):
+  - Comentar, responder, citar, editar, borrar, fijar, Me gusta, reaccionar, y abrir y
+    responder un hilo, en desarrollo y en el servidor de producción local.
+  - Lo propio de un lector (límites, nombre sin elegir, reportar) solo se prueba en SQL
+    hasta verificar un dominio en Resend: el autor está exento de los límites y no puede
+    reportarse a sí mismo.
+
+### Resultado del bloque 1
+
+- Migración `20261219141502_escribir_con_nombre` aplicada. `pnpm db:test`: escritura 11 de
+  11 (fallaba sin la migración), reglas 46 de 46 y nombre público 11 de 11. Las pruebas de
+  0002 marcan ahora el nombre elegido de sus lectores de prueba.
+- Asesores: rendimiento, solo los "índice sin usar" ya aceptados. Seguridad: aparece
+  "Leaked Password Protection Disabled". No aplica: el sitio no usa contraseñas (solo
+  código por correo).
+- `pnpm test:db` comprueba como anónimo que las tres consultas propias son válidas y
+  hacen una petición cada una. **Verificación con datos reales (una vez, 2026-12-19):** dos
+  usuarios de prueba con reacciones al libro y al capítulo 1 y Me gusta en comentarios
+  del libro, de una respuesta, de los capítulos 1 y 2 y de uno oculto. Cada consulta
+  devolvió solo lo de su usuario y su destino, sin el oculto. Después se borraron: 0
+  usuarios, comentarios, Me gusta y reacciones de prueba.
+- `formText` pasó de `features/auth` a `src/lib/form-data.ts`: también la usan las
+  acciones de la comunidad.
+- La validación del destino (`isValidCommentTarget`, `isValidReactionTarget`,
+  `isChapterNumber`) vive en `lib/domain/identifiers.ts`. La usan `catalog.ts`,
+  `viewer-state.ts` y `parseCommentTarget`. El número de capítulo queda limitado a 1–9999,
+  como en la URL.
+- `validateThreadTopic` se escribe con los hilos (bloque 5).
+
+### Orden dentro del paso
+
+Cada bloque termina con `pnpm check`, `pnpm build` y sus commits:
+
+1. **Base y dominio** (hecho): migración `escribir_con_nombre` y sus pruebas SQL,
+   `ReactionTarget`, traducción de errores, validaciones y lo propio de cada persona.
+2. **Comentar:** caja, respuestas, cita desde la selección, Me gusta en comentarios.
+3. **Gestionar:** editar, borrar, reportar, fijar.
+4. **Reacciones y Me gusta de Quotes:** libro, capítulo y feed.
+5. **Hilos:** abrir, página del hilo, responder, editar, borrar y reportar.
+
 ## Orden de implementación
 
 1. **Sesión y acceso:** migración `nombre_publico`, `@supabase/ssr`, `proxy.ts`,

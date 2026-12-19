@@ -62,6 +62,7 @@ src/
   proxy.ts             Refresca la sesión y responde 404 en /estudio a quien no es autor
   test/                Constructores de datos para las pruebas de componentes
   lib/routes.ts        Constructores de URL: nunca armar rutas a mano
+  lib/form-data.ts     Lectura de campos de formulario en las Server Actions
 scripts/classics/      Comandos `pnpm classics:import` y `pnpm classics:sql` (ver spec 0002)
 scripts/db/            Comandos `pnpm db:run` y `pnpm db:test` (ver spec 0002)
 scripts/cache/         Comando `pnpm cache:refresh` (ver spec 0002)
