@@ -7,8 +7,6 @@
  */
 import { updateTag } from "next/cache";
 
-import { createActionClient } from "@/lib/auth/session-client";
-import { readSessionUserId, SessionReadError } from "@/lib/auth/session-user";
 import { commentsTag } from "@/lib/data/cache-tags";
 import {
   deleteComment,
@@ -19,10 +17,8 @@ import {
   updateCommentBody,
   updateCommentPinned,
   type CommentChange,
-  type DatabaseErrorInfo,
   type WriteResult,
 } from "@/lib/data/community-writes";
-import type { CatalogClient } from "@/lib/data/supabase";
 import { isUuid } from "@/lib/domain/identifiers";
 import { formText } from "@/lib/form-data";
 import {
@@ -35,57 +31,15 @@ import {
   type PostCommentState,
 } from "@/features/comments/comment-model";
 import {
+  failureMessage,
+  readSession,
+  sessionMessage,
+} from "@/features/comments/action-session";
+import {
   COMMUNITY_MESSAGES,
-  communityErrorMessage,
   type CommunityOperation,
 } from "@/features/comments/community-errors";
 import { normalizeSelection } from "@/features/reader/reader-model";
-
-/** Registra el fallo sin datos personales ni el texto: solo la operación y el código. */
-function logCommunityFailure(
-  operation: string,
-  error: DatabaseErrorInfo,
-): void {
-  console.error(`[comunidad] ${operation} falló`, { code: error.code });
-}
-
-function failureMessage(
-  operation: string,
-  error: DatabaseErrorInfo,
-  kind: CommunityOperation,
-): string {
-  const message = communityErrorMessage(error, kind);
-  if (message === COMMUNITY_MESSAGES.unknown) {
-    logCommunityFailure(operation, error);
-  }
-  return message;
-}
-
-type Session =
-  | { status: "member"; client: CatalogClient; userId: string }
-  | { status: "anonymous" }
-  | { status: "unavailable" };
-
-/** Cliente con la sesión de quien escribe. Un fallo al verificarla se registra. */
-async function readSession(operation: string): Promise<Session> {
-  const client = await createActionClient();
-  try {
-    const userId = await readSessionUserId(client);
-    return userId === null
-      ? { status: "anonymous" }
-      : { status: "member", client, userId };
-  } catch (error) {
-    if (!(error instanceof SessionReadError)) throw error;
-    console.error(`[comunidad] ${operation}: no se pudo verificar la sesión`);
-    return { status: "unavailable" };
-  }
-}
-
-function sessionMessage(session: Exclude<Session, { status: "member" }>) {
-  return session.status === "anonymous"
-    ? COMMUNITY_MESSAGES.sessionEnded
-    : COMMUNITY_MESSAGES.unknown;
-}
 
 /** Publica un comentario raíz, una respuesta o un comentario con cita. */
 export async function postComment(
