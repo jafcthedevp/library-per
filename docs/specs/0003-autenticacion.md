@@ -1,43 +1,244 @@
 # 0003 · Autenticación y roles
 
-- **Estado:** Borrador
-- **Fecha:** 2026-12-15
+- **Estado:** Aprobada (2026-12-18). Paso 1 implementado; falta la verificación manual con el correo del autor
+- **Fecha:** 2026-12-15 (detallada el 2026-12-18)
 - **Depende de:** 0002
 
 ## Problema
 
-Para comentar, reaccionar, dar Me gusta o publicar citas, el lector necesita una cuenta.
-El Estudio y los borradores deben quedar reservados al autor.
+Para comentar, reaccionar, dar Me gusta o abrir hilos, el lector necesita una cuenta. El
+Estudio y los borradores deben quedar reservados al autor. Hoy todo eso está deshabilitado
+(spec 0002, paso 3) y el Estudio solo existe en desarrollo (condición sobre `NODE_ENV`).
 
 ## Alcance
 
-**Incluye:** registro e inicio de sesión con Supabase Auth, roles `reader` y `author`,
-protección del Estudio y botón "Entrar" / menú de usuario.
+**Incluye:** entrar y salir con Supabase Auth (código por correo), nombre público, menú de
+usuario, roles `reader` y `author`, protección del Estudio, y después la escritura de la
+comunidad y la lectura de borradores en el Estudio (ver "Orden de implementación").
 
-**No incluye:** pagos, suscripciones ni perfiles públicos.
-
-## Comportamiento
-
-- "Entrar" abre el acceso (enlace mágico por correo; proveedores sociales en una fase posterior).
-- Un visitante sin sesión puede leer todo lo publicado. Al intentar comentar, reaccionar o citar, se le pide iniciar sesión y vuelve al mismo lugar después.
-- El autor ve el acceso al Estudio. Cualquier otra persona que abra `/estudio` recibe 404 (no se revela que existe).
-
-## Seguridad
-
-- Sesión con `@supabase/ssr` en cookies HTTP-only; `getUser()` en el servidor (no confiar en `getSession()` para decisiones de acceso).
-- La sesión se refresca en `proxy.ts`: en Next 16 `middleware.ts` está obsoleto y pasó a llamarse `proxy.ts` (guía `file-conventions/proxy.md`).
-- Comprobación del rol en el servidor (layout de `/estudio`, Server Actions) **y** en la base (RLS con `is_author()`). Las dos capas son obligatorias.
-- El rol `author` no se puede asignar desde la app.
-- Redirecciones solo a rutas internas (lista permitida) para evitar redirecciones abiertas.
-
-## Criterios de aceptación
-
-- [ ] Sin sesión, las acciones de escritura piden iniciar sesión y no envían nada.
-- [ ] Un lector que abre `/estudio` recibe 404, en desarrollo y en producción.
-- [ ] El autor puede abrir el Estudio en producción.
-- [ ] Una petición directa a la API con la sesión de un lector no puede leer borradores.
-- [ ] Al volver del enlace mágico, el usuario regresa a la página donde estaba.
+**No incluye:** contraseñas, proveedores sociales (fase posterior), pagos, suscripciones,
+perfiles públicos (0006) ni publicar citas como tarjeta (0006).
 
 ## Decisiones
 
-- Mientras no exista esta spec implementada, `src/app/estudio/layout.tsx` responde 404 en producción (condición sobre `NODE_ENV`). Al implementarla, esa condición se reemplaza por la comprobación de sesión y rol en el servidor, igual en desarrollo y en producción.
+| Pregunta                     | Decisión                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ¿Cómo se entra?              | **Código de 6 dígitos por correo** (OTP de Supabase), escrito en la misma pestaña. Sin contraseña. Se prefiere al enlace mágico porque los antivirus de correo abren los enlaces y gastan su único uso, porque no exige configurar URLs de retorno y porque la persona no cambia de pestaña (vuelve sola a donde estaba).                                                                                                                                                                                                                                                                |
+| ¿Registro aparte?            | No. El mismo formulario crea la cuenta la primera vez (`shouldCreateUser: true`): así no se revela si un correo ya tiene cuenta.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ¿Nombre público?             | Se elige justo después del primer ingreso ("¿Cómo quieres que te vean?") y se puede cambiar desde el menú. **Nunca se deriva del correo**: hoy el trigger de registro usa la parte anterior a la `@` si falta el nombre, y los perfiles son públicos. Se corrige en la migración de este paso.                                                                                                                                                                                                                                                                                           |
+| ¿Quién envía los correos?    | Supabase Auth a través de **Resend por SMTP** (decidido el 2026-12-18). El servidor incluido de Supabase no sirve: solo envía a los miembros del equipo y **no deja editar las plantillas**, y la suya por defecto manda un enlace, no el código. Por ahora sin dominio propio: remitente `onboarding@resend.dev`, que Resend solo entrega al correo de la cuenta de Resend (el del autor). Para abrir el registro a lectores hay que verificar un dominio en Resend y cambiar el remitente. La clave de Resend vive solo en el panel de Supabase; la app no envía correos ni la conoce. |
+| ¿Cómo se lee la sesión?      | `@supabase/ssr` con cookies HTTP-only. `getClaims()` en el servidor (verifica la firma del JWT; si el proyecto usa claves simétricas, pregunta al servidor de Auth). Nunca `getSession()` para decidir acceso.                                                                                                                                                                                                                                                                                                                                                                           |
+| ¿Quién refresca la sesión?   | `src/proxy.ts` (en Next 16 `middleware.ts` pasó a llamarse `proxy.ts`). Solo refresca cookies; no decide permisos, salvo el 404 del Estudio (abajo).                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ¿Cómo responde `/estudio`?   | **404 de verdad** a quien no es autor, sin revelar que existe. Con Cache Components una página que lee cookies transmite primero el armazón con `200` (lo mismo que pasa con las URLs inexistentes, spec 0002), así que el 404 lo da `proxy.ts` antes de renderizar. El layout del Estudio repite la comprobación y RLS es la tercera barrera.                                                                                                                                                                                                                                           |
+| ¿Cómo se asigna el autor?    | Solo desde la base (`pnpm db:run` o el panel). La app nunca puede asignar ni cambiar `role`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ¿Adónde se vuelve al entrar? | A la página desde la que se pidió entrar (`/entrar?siguiente=/ruta`). `siguiente` se valida con una lista de rutas internas; cualquier otro valor vuelve a la galería.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+## Comportamiento
+
+### Entrar (`/entrar`)
+
+1. **Correo.** Campo "Correo" y botón "Enviarme un código". La Server Action valida el
+   formato y llama a `signInWithOtp`. Si va bien, pasa al paso 2 mostrando "Te enviamos un
+   código a ana@…" (el correo solo vive en el estado del formulario; nunca en la URL).
+2. **Código.** Campo "Código de 6 dígitos" (`inputMode="numeric"`,
+   `autoComplete="one-time-code"`) y botón "Entrar". La Server Action llama a `verifyOtp`.
+   Si va bien: a "Elige tu nombre" si aún no lo eligió; si no, a `siguiente`.
+3. "Usar otro correo" vuelve al paso 1. "Reenviar código" queda deshabilitado los 60 s que
+   Supabase exige entre envíos, con la cuenta atrás visible y anunciada sin interrumpir.
+
+Errores (junto al campo, con `aria-invalid` y `role="alert"`):
+
+| Causa                                    | Mensaje                                                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Correo mal escrito                       | "Revisa el correo: falta algo."                                                                |
+| Código incorrecto o vencido              | "El código no es válido o ya venció. Pide uno nuevo."                                          |
+| Demasiados envíos (`429`)                | "Ya enviamos varios códigos. Espera un momento antes de pedir otro."                           |
+| Correo no autorizado (sin SMTP propio)   | "Por ahora el acceso está limitado. Vuelve pronto."                                            |
+| Cualquier otro error de Auth o de la red | "No pudimos completar el acceso. Inténtalo de nuevo." (el detalle va al registro del servidor) |
+
+Una persona con sesión que abre `/entrar` va directo a `siguiente`.
+
+### Nombre público (`/cuenta/nombre`)
+
+- Campo "Nombre público" (1–40 caracteres, sin solo espacios), con la explicación "Así
+  aparecerás en los comentarios". Guardar lleva a `siguiente`.
+- Hasta elegirlo, el perfil se llama "Lector" y no se puede escribir en la comunidad (lo
+  comprueban las Server Actions del paso 2).
+- Las iniciales las calcula la base a partir del nombre; el cliente ya no puede enviarlas.
+
+### Menú de usuario (cabecera)
+
+- Sin sesión: enlace "Entrar" a `/entrar?siguiente=<página actual>`.
+- Con sesión: botón con avatar e iniciales que abre un menú (`aria-expanded`, Escape cierra
+  y devuelve el foco): nombre, "Cambiar nombre", "Estudio" (solo el autor) y "Salir".
+- Se lee en un límite `<Suspense>` (con Cache Components leer cookies fuera de uno es un
+  error de build) con un marcador del mismo tamaño, para que la cabecera no salte.
+- "Salir" cierra la sesión en este dispositivo y deja a la persona en la misma página.
+
+### Escribir sin sesión
+
+Mientras se implementa el paso 2, comentar, reaccionar y dar Me gusta siguen deshabilitados.
+Con el paso 2, sin sesión esos controles se convierten en el enlace "Entra para comentar"
+(o para reaccionar) a `/entrar?siguiente=<página actual>`, y no envían nada.
+
+## Datos
+
+**Dominio** (`types.ts`):
+
+```ts
+export type Viewer =
+  | { kind: "anonymous" }
+  | {
+      kind: "member";
+      id: string;
+      displayName: string;
+      initials: string;
+      isAuthor: boolean;
+      /** false hasta que elige su nombre público. */
+      hasChosenName: boolean;
+    };
+```
+
+Nunca lleva el correo: lo que llega al cliente es el nombre y las iniciales.
+
+**Migración `nombre_publico`:**
+
+- `handle_new_user` ya no usa el correo **ni los metadatos** del registro (los escribe el
+  cliente y no se validan): todo perfil nace como "Lector" y el nombre se elige después.
+- `profiles.name_chosen boolean not null default false`.
+- Trigger `before update` en `profiles`: si cambia `display_name`, normaliza los espacios,
+  exige de 1 a 40 caracteres (`jf_invalid_name`), recalcula `initials` y pone
+  `name_chosen = true`. Se retira el permiso de escribir `initials` desde la API (queda
+  `update (display_name)`). El formulario aplica la misma regla, contando caracteres como
+  `char_length` (puntos de código), para avisar antes de enviar.
+- Hoy no hay perfiles en la base, así que no hace falta corregir datos.
+
+**Lectura de la sesión** (`src/lib/auth/`, `server-only`):
+
+- `createSessionClient()` para Server Components: lee cookies y **no escribe** (los Server
+  Components no pueden poner cookies; las refresca `proxy.ts`). No recibe `setAll`: si
+  alguna vez necesitara escribir, `@supabase/ssr` deja un aviso en el registro del servidor,
+  y ese aviso señala un fallo de `proxy.ts` (mejor que un `setAll` vacío que lo callaría).
+- `createActionClient()` para Server Actions y Route Handlers: lee y escribe cookies.
+- `getViewer()`: llama a `getClaims()` y, con sesión, lee el perfil propio (id, nombre,
+  iniciales, rol, `name_chosen`) en una petición; devuelve `Viewer`. Sin cookie de sesión no
+  hay ninguna petición. Un token rechazado (4xx) es una persona anónima; un fallo de red o de
+  Auth (estado 0 o 5xx) es un error. Sin perfil (cuenta borrada con el token aún vivo) es
+  anónima.
+- **Desviación:** `getViewer()` usa `cache` de React (se lee una vez por petición) y no
+  `'use cache: private'`. Con `'use cache: private'` el navegador guarda el resultado hasta
+  5 minutos en las páginas precargadas, y tras "Salir" o cambiar el nombre otra página podía
+  seguir mostrando la sesión anterior; `updateTag` o `revalidatePath` lo evitarían, pero
+  también vaciarían la caché del catálogo.
+- `readSessionUserId()` vive aparte (`session-user.ts`, sin `server-only` ni
+  `next/headers`) porque también lo usa `proxy.ts`.
+- El catálogo y la comunidad siguen leyéndose como anónimo y en caché: son públicos. Lo
+  propio de cada persona (su reacción, sus Me gusta) llega en el paso 2, fuera de la caché
+  compartida.
+
+**Variables:** ninguna nueva en la app (usa `NEXT_PUBLIC_SUPABASE_URL` y la clave
+publicable). Las credenciales SMTP viven en el panel de Supabase, nunca en el repositorio.
+
+## Seguridad
+
+- Tres barreras para el Estudio: `proxy.ts` (404 antes de renderizar), el layout del
+  Estudio (vuelve a comprobar con `getViewer()`) y RLS con `is_author()`.
+- Toda Server Action vuelve a leer la sesión y el rol; nunca confía en lo que mande el
+  cliente ni solo en `proxy.ts` (la guía de Next advierte que un cambio de matcher puede
+  dejar una acción sin cubrir).
+- `siguiente`: función pura `parseNextPath` con pruebas. Acepta solo rutas que empiezan
+  por una sola `/`, sin esquema, sin `//` ni `\`, sin caracteres de control, de hasta 512
+  caracteres y cuyo primer segmento está en la lista (`libros`, `quotes`, `cuenta`,
+  `estudio` o la raíz). Lo demás devuelve `/`.
+- Nada personal en claves ni etiquetas de caché (la guía de Next avisa que se guardan en
+  texto plano): se usa el id de usuario, nunca el correo.
+- El correo no aparece en URLs, registros ni respuestas, salvo en el aviso "Te enviamos un
+  código a…" que ve la propia persona.
+- Plantillas del correo (panel de Supabase, "Confirm sign up" para la primera vez y "Magic link or OTP" para las siguientes): solo el código (`{{ .Token }}`) y una línea, sin
+  enlaces ni datos del usuario, como recomienda Supabase para no caer en spam. Validez del
+  código: 1 hora o menos.
+
+## Accesibilidad
+
+- Cada formulario con `<label>` visible, errores asociados con `aria-describedby` y el foco
+  en el primer campo con error. Al pasar al paso 2, el foco va al campo del código.
+- La cuenta atrás de "Reenviar código" se anuncia con `aria-live="polite"` solo al llegar a
+  cero, no cada segundo.
+- El menú de usuario es un botón que despliega enlaces (patrón de divulgación con
+  `aria-expanded` y `aria-controls`), no un `role="menu"` con flechas: son enlaces de
+  navegación y un botón, y así funcionan con Tab como el resto de la página. Escape lo
+  cierra y devuelve el foco al botón; un clic fuera o salir con Tab también lo cierran.
+- Áreas táctiles de 44 px.
+
+## Resultado del paso 1
+
+- `src/proxy.ts` responde el 404 reescribiendo a `/_no-encontrado` (una carpeta con `_` es
+  privada, así que no hay ruta y Next devuelve su página 404 con estado 404). Probado en el
+  servidor de producción local: `/estudio` y `/estudio/x/1` sin sesión dan 404 con la
+  página "Esta página no existe"; `/`, `/entrar` y un libro dan 200.
+- El matcher deja fuera `/api/`, `_next/static`, `_next/image` y las imágenes; las Server
+  Actions pasan porque van por POST a su página.
+- Las redirecciones que dependen de la sesión dentro de la página (`/cuenta/nombre` sin
+  sesión → `/entrar`; `/entrar` con sesión → `siguiente`) se transmiten dentro del límite de
+  Suspense: Next las hace con `<meta http-equiv="refresh">` y en el navegador, no con un
+  `307`. Se acepta: son páginas sin índice y no exponen nada.
+- Con la zona de la cuenta en la cabecera, la galería y las páginas de libro llevan una
+  parte dinámica: su respuesta sale con `Cache-Control: private, no-store`, aunque el
+  armazón sigue prerenderizado y el catálogo sigue en caché.
+- Asesores de Supabase tras la migración: seguridad sin avisos; rendimiento solo los
+  "índice sin usar" ya aceptados en 0002.
+- **Estudio sin libros propios (añadido el 2026-12-18):** el autor ve un estado vacío en vez
+  del 404 que dejaba la spec 0002; así el 404 solo significa "no eres autor" y se puede
+  comprobar que el autor abre `/estudio`. `studioEntry` elige el primer libro propio con
+  capítulos.
+- Pendiente: la prueba manual con el correo del autor (entrar, elegir nombre, volver,
+  salir, `/estudio` como lector y como autor). Sin SMTP propio solo los miembros del equipo
+  del proyecto reciben el código.
+
+## Orden de implementación
+
+1. **Sesión y acceso:** migración `nombre_publico`, `@supabase/ssr`, `proxy.ts`,
+   `getViewer()`, `/entrar`, `/cuenta/nombre`, menú de usuario, salir y Estudio protegido
+   (sustituye la condición sobre `NODE_ENV`). Al terminar, el autor entra con su correo y
+   se le asigna el rol con `pnpm db:run`.
+2. **Escritura de la comunidad:** Server Actions para comentar, responder, editar, borrar,
+   dar Me gusta, reaccionar, reportar y abrir hilos (con su página), traducción de los
+   errores `jf_*`, `updateTag` de las etiquetas de 0002 y el estado propio (mi reacción,
+   mis Me gusta). Su diseño detallado se escribe y se aprueba aquí antes de empezarlo.
+3. **Estudio con borradores:** `getStudioChapter` lee con la sesión del autor e incluye
+   los capítulos en borrador.
+
+## Pruebas
+
+- Unitarias: `parseNextPath` (rutas válidas, externas, `//`, `\`, esquemas, codificadas,
+  largas), traducción de errores de Auth, validación del correo, del código y del nombre,
+  y el paso de fila de perfil a `Viewer`.
+- Componentes: los dos pasos de `/entrar` (foco, errores, cuenta atrás con reloj simulado),
+  el nombre público y el menú de usuario (teclado y foco), con las Server Actions como
+  límite simulado.
+- SQL (`supabase/tests/`): el registro sin nombre no usa el correo; el dueño cambia su
+  nombre y se recalculan las iniciales y `name_chosen`; nadie escribe `initials`, `role`
+  ni `name_chosen` directamente; un lector no cambia el nombre de otro.
+- Manual, con el correo del autor (miembro del equipo, el único que recibe correos sin
+  SMTP propio): entrar, elegir nombre, volver a la página de origen, salir, y `/estudio`
+  con 404 sin sesión, con 404 como lector y abierto como autor, en desarrollo y en el
+  servidor de producción local. Las pruebas E2E automáticas llegan con Playwright (deuda
+  anotada en CLAUDE.md).
+
+## Criterios de aceptación
+
+- [ ] Se entra con el código del correo y se vuelve a la página de origen.
+- [x] Un `siguiente` externo o mal formado lleva a la galería.
+- [ ] El primer ingreso pide el nombre público; el correo nunca se usa como nombre.
+- [ ] Sin sesión o como lector, `/estudio` responde 404 (código de estado), en desarrollo y
+      en producción; el autor lo abre en ambos.
+- [ ] Una petición directa a la API con la sesión de un lector no puede leer borradores.
+- [x] Nadie puede asignarse el rol de autor ni cambiar sus iniciales o `name_chosen` desde
+      la API.
+- [ ] El menú de usuario funciona con teclado y la cabecera no salta al cargar la sesión.
+- [ ] Sin sesión, las acciones de escritura piden entrar y no envían nada (paso 2).
+
+## Preguntas abiertas
+
+- **Dominio del remitente:** qué dominio verificar en Resend. No bloquea el paso 1 (el autor
+  recibe el código desde `onboarding@resend.dev`), pero sí abrir el registro a lectores.

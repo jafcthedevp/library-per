@@ -35,7 +35,7 @@ Galería → Ver Quotes → Feed → Leer este capítulo (llega resaltado al fra
 | 5a  | Comentarios de un Quote    | `/quotes/[id]/comentarios`                    | `generateStaticParams`                   |
 | 5b  | Comentarios de un capítulo | `/libros/[slug]/leer/[capitulo]/comentarios`  | `generateStaticParams`                   |
 | 6   | Citar un fragmento         | `/libros/[slug]/leer/[capitulo]/citar?texto=` | Estático + Suspense (lee `searchParams`) |
-| 7   | Estudio (privado)          | `/estudio` → `/estudio/[slug]/[capitulo]`     | Solo en desarrollo                       |
+| 7   | Estudio (privado)          | `/estudio` → `/estudio/[slug]/[capitulo]`     | Solo el autor (spec 0003)                |
 
 Las URLs se construyen con `src/lib/routes.ts`.
 
@@ -90,7 +90,9 @@ Las URLs se construyen con `src/lib/routes.ts`.
 ## Seguridad
 
 - Los capítulos en borrador nunca se sirven en las rutas públicas (`getPublishedChapter`).
-- El Estudio muestra borradores: hasta que exista la spec 0003 responde 404 en producción.
+- El Estudio muestra borradores: solo lo abre el autor; a los demás responde 404 (spec 0003).
+  Sin libros propios con capítulos, el autor ve el estado vacío "Todavía no tienes libros
+  propios", con cómo cargarlos por terminal y "Nuevo libro" deshabilitado (spec 0004).
 - `?texto=` se normaliza y se recorta; React escapa el contenido (sin `dangerouslySetInnerHTML`).
 
 ## Criterios de aceptación

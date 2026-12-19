@@ -323,7 +323,8 @@ que no supera la validación de la URL y responde 404, como indica la guía de N
 
 **Estudio hasta la spec 0003.** `getStudioChapter` lee como anónimo, igual que el lector:
 solo libros propios y capítulos publicados. Los borradores llegan con la sesión del autor.
-Mientras no haya libros propios, `/estudio` responde "no existe".
+Mientras no haya libros propios, `/estudio` respondía "no existe"; desde la spec 0003 el
+autor ve un estado vacío (y quien no es autor, el 404 de `proxy.ts`).
 
 ### Pruebas
 

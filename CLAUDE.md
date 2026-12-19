@@ -46,7 +46,7 @@ leer la guía en `node_modules/next/dist/docs/`. Puntos que ya nos afectan:
 ```
 src/
   app/                 Rutas. Solo componen: piden datos y renderizan features.
-  features/<dominio>/  UI y lógica de una funcionalidad (gallery, book, reader, quotes, comments, cite, studio)
+  features/<dominio>/  UI y lógica de una funcionalidad (gallery, book, reader, quotes, comments, cite, studio, auth)
     *-model.ts         Lógica pura (sin React) → siempre con pruebas unitarias
     *.tsx              Componentes
   components/ui/       Piezas reutilizables sin lógica de dominio (icons, avatar, pill-tabs)
@@ -58,6 +58,8 @@ src/
   lib/classics/        Importación de clásicos desde Wikisource (lógica pura, con pruebas)
   lib/db/              Lógica pura de los comandos `pnpm db:*` (validar la conexión, leer resultados)
   lib/cache/           Lógica pura de `pnpm cache:refresh` y de su ruta (secreto, cabecera, origen)
+  lib/auth/            Sesión (spec 0003): getViewer(), clientes con cookies, parseNextPath y reglas del acceso
+  proxy.ts             Refresca la sesión y responde 404 en /estudio a quien no es autor
   test/                Constructores de datos para las pruebas de componentes
   lib/routes.ts        Constructores de URL: nunca armar rutas a mano
 scripts/classics/      Comandos `pnpm classics:import` y `pnpm classics:sql` (ver spec 0002)
