@@ -12,7 +12,11 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
-import { isBookSlug, isQuoteId } from "@/lib/domain/identifiers";
+import {
+  isBookSlug,
+  isQuoteId,
+  isValidCommentTarget,
+} from "@/lib/domain/identifiers";
 import type {
   Book,
   Chapter,
@@ -149,21 +153,6 @@ function cacheCommunity(tag: string): void {
   cacheTag(tag);
 }
 
-function isValidTarget(target: CommentTarget): boolean {
-  switch (target.kind) {
-    case "book":
-      return isBookSlug(target.bookSlug);
-    case "chapter":
-      return (
-        isBookSlug(target.bookSlug) &&
-        Number.isInteger(target.chapterNumber) &&
-        target.chapterNumber >= 1
-      );
-    case "quote":
-      return isQuoteId(target.quoteId);
-  }
-}
-
 async function cachedComments(
   target: CommentTarget,
 ): Promise<LimitedList<Comment>> {
@@ -180,7 +169,7 @@ async function cachedComments(
 export async function getComments(
   target: CommentTarget,
 ): Promise<LimitedList<Comment>> {
-  if (!isValidTarget(target)) {
+  if (!isValidCommentTarget(target)) {
     throw new RangeError(
       `Destino de comentarios inválido: ${JSON.stringify(target)}`,
     );

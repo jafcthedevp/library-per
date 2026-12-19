@@ -1,3 +1,5 @@
+import type { CommentTarget, ReactionTarget } from "@/lib/domain/types";
+
 /**
  * Formatos de los identificadores que llegan en la URL. Se validan antes de consultar
  * la base: un valor que no cumple el formato responde 404 sin llegar a Supabase.
@@ -17,4 +19,35 @@ export function isBookSlug(value: string): boolean {
 /** Acepta el UUID en minúsculas, como lo devuelve Postgres y como se arman las rutas. */
 export function isQuoteId(value: string): boolean {
   return UUID.test(value);
+}
+
+/** Número de capítulo: entero de 1 a 9999 (el mismo rango que acepta la URL). */
+export function isChapterNumber(value: number): boolean {
+  return Number.isInteger(value) && value >= 1 && value <= 9999;
+}
+
+/** Un destino de comentarios con identificadores bien formados. */
+export function isValidCommentTarget(target: CommentTarget): boolean {
+  switch (target.kind) {
+    case "book":
+      return isBookSlug(target.bookSlug);
+    case "chapter":
+      return (
+        isBookSlug(target.bookSlug) && isChapterNumber(target.chapterNumber)
+      );
+    case "quote":
+      return isQuoteId(target.quoteId);
+  }
+}
+
+/** Un destino de reacciones con identificadores bien formados. */
+export function isValidReactionTarget(target: ReactionTarget): boolean {
+  switch (target.kind) {
+    case "book":
+      return isBookSlug(target.bookSlug);
+    case "chapter":
+      return (
+        isBookSlug(target.bookSlug) && isChapterNumber(target.chapterNumber)
+      );
+  }
 }

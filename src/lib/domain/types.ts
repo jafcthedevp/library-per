@@ -171,6 +171,11 @@ export type CommentTarget =
   | { kind: "quote"; quoteId: string }
   | { kind: "chapter"; bookSlug: string; chapterNumber: number };
 
+/** A qué se reacciona: un libro o un capítulo (una reacción por persona y destino). */
+export type ReactionTarget =
+  | { kind: "book"; bookSlug: string }
+  | { kind: "chapter"; bookSlug: string; chapterNumber: number };
+
 /**
  * Quién está mirando la página (spec 0003). Nunca lleva el correo: al cliente solo le
  * llegan el nombre público y las iniciales.

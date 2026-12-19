@@ -4,6 +4,7 @@ import {
   citationSource,
   editedTitle,
   likeLabel,
+  parseCommentTarget,
   threadToggleLabel,
   truncatedListNote,
   validateCommentBody,
@@ -28,6 +29,14 @@ describe("validateCommentBody", () => {
 
   it("acepta exactamente el máximo", () => {
     expect(validateCommentBody("a".repeat(COMMENT_MAX_LENGTH)).ok).toBe(true);
+  });
+
+  it("cuenta los emojis como un carácter, igual que char_length de la base", () => {
+    expect(validateCommentBody("😀".repeat(COMMENT_MAX_LENGTH)).ok).toBe(true);
+    expect(validateCommentBody("😀".repeat(COMMENT_MAX_LENGTH + 1))).toEqual({
+      ok: false,
+      error: `Máximo ${COMMENT_MAX_LENGTH} caracteres (tienes ${COMMENT_MAX_LENGTH + 1}).`,
+    });
   });
 });
 
@@ -62,5 +71,90 @@ describe("textos", () => {
     expect(truncatedListNote("threads")).toBe(
       "Se muestran los 50 hilos más recientes.",
     );
+  });
+});
+
+function form(fields: Record<string, string>): FormData {
+  const data = new FormData();
+  for (const [name, value] of Object.entries(fields)) data.set(name, value);
+  return data;
+}
+
+const QUOTE_ID = "0b6f8a52-3c1d-4e2f-9a7b-1c2d3e4f5a6b";
+
+describe("parseCommentTarget", () => {
+  it("lee un libro, un capítulo y un Quote", () => {
+    expect(
+      parseCommentTarget(form({ targetKind: "book", bookSlug: "carmelo" })),
+    ).toEqual({ kind: "book", bookSlug: "carmelo" });
+    expect(
+      parseCommentTarget(
+        form({
+          targetKind: "chapter",
+          bookSlug: "carmelo",
+          chapterNumber: "3",
+        }),
+      ),
+    ).toEqual({ kind: "chapter", bookSlug: "carmelo", chapterNumber: 3 });
+    expect(
+      parseCommentTarget(form({ targetKind: "quote", quoteId: QUOTE_ID })),
+    ).toEqual({ kind: "quote", quoteId: QUOTE_ID });
+  });
+
+  it("rechaza un destino desconocido o sin tipo", () => {
+    expect(parseCommentTarget(form({ bookSlug: "carmelo" }))).toBeNull();
+    expect(
+      parseCommentTarget(form({ targetKind: "thread", bookSlug: "carmelo" })),
+    ).toBeNull();
+  });
+
+  it("rechaza identificadores mal formados", () => {
+    expect(
+      parseCommentTarget(form({ targetKind: "book", bookSlug: "Carmelo" })),
+    ).toBeNull();
+    expect(
+      parseCommentTarget(
+        form({
+          targetKind: "chapter",
+          bookSlug: "carmelo",
+          chapterNumber: "03",
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      parseCommentTarget(
+        form({
+          targetKind: "chapter",
+          bookSlug: "carmelo",
+          chapterNumber: "1.5",
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      parseCommentTarget(form({ targetKind: "quote", quoteId: "no-es-uuid" })),
+    ).toBeNull();
+  });
+
+  it("rechaza campos de otro destino", () => {
+    expect(
+      parseCommentTarget(
+        form({ targetKind: "book", bookSlug: "carmelo", quoteId: QUOTE_ID }),
+      ),
+    ).toBeNull();
+    expect(
+      parseCommentTarget(
+        form({ targetKind: "quote", quoteId: QUOTE_ID, bookSlug: "carmelo" }),
+      ),
+    ).toBeNull();
+    expect(
+      parseCommentTarget(
+        form({
+          targetKind: "chapter",
+          bookSlug: "carmelo",
+          chapterNumber: "2",
+          quoteId: QUOTE_ID,
+        }),
+      ),
+    ).toBeNull();
   });
 });
