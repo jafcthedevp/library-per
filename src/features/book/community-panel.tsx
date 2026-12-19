@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import { PillTabs, type PillTab } from "@/components/ui/pill-tabs";
-import {
-  REACTION_KINDS,
-  type Comment,
-  type LimitedList,
-  type ReactionCounts,
-  type Thread,
+import type {
+  Comment,
+  LimitedList,
+  ReactionCounts,
+  Thread,
 } from "@/lib/domain/types";
 import { CommentComposer } from "@/features/comments/comment-composer";
 import {
@@ -15,9 +14,11 @@ import {
   type CommunityContextValue,
 } from "@/features/comments/community-context";
 import { CommentList } from "@/features/comments/comment-list";
-import { COMING_SOON } from "@/features/comments/comment-model";
 import { ThreadList } from "@/features/comments/thread-list";
-import { reactionLabel } from "@/features/book/reactions";
+import {
+  ReactionButtons,
+  type ReactionsValue,
+} from "@/features/book/reaction-buttons";
 
 type ConversationTab = "comments" | "threads";
 
@@ -32,6 +33,8 @@ interface CommunityPanelProps {
   reactionCounts: ReactionCounts;
   /** Destino (el libro), sesión y Server Actions de la comunidad. */
   community: CommunityContextValue;
+  /** La reacción de quien mira al libro y la acción para cambiarla. */
+  reactions: ReactionsValue;
 }
 
 export function CommunityPanel({
@@ -39,6 +42,7 @@ export function CommunityPanel({
   threads,
   reactionCounts,
   community,
+  reactions,
 }: CommunityPanelProps) {
   const [tab, setTab] = useState<ConversationTab>("comments");
 
@@ -59,17 +63,10 @@ export function CommunityPanel({
             Reacciones
           </h2>
           <div className="flex flex-wrap gap-2">
-            {REACTION_KINDS.map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                disabled
-                title={COMING_SOON}
-                className="min-h-11 cursor-not-allowed rounded-full border border-zinc-700 bg-transparent px-3.5 text-[13px] font-medium text-snow"
-              >
-                {reactionLabel(kind, reactionCounts[kind])}
-              </button>
-            ))}
+            <ReactionButtons
+              reactions={reactions}
+              appearance={{ kind: "panel", counts: reactionCounts }}
+            />
           </div>
         </section>
 

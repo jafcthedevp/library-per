@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   ChatIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
-  HeartIcon,
   QuoteMarkIcon,
   ShareIcon,
 } from "@/components/ui/icons";
@@ -19,20 +18,50 @@ import {
   type FeedItem,
   type FeedScope,
 } from "@/features/quotes/quote-feed-model";
+import {
+  QuoteLike,
+  type QuoteLikesValue,
+} from "@/features/quotes/quote-like-button";
+import { RailButton, RailLink } from "@/features/quotes/quote-rail";
 
 const SCOPES: readonly { id: FeedScope; label: string }[] = [
   { id: "for-you", label: "Para ti" },
   { id: "this-book", label: "Este libro" },
 ];
 
-type ShareStatus = "idle" | "copied" | "error";
+/** Aviso bajo el fragmento: compartir o un Me gusta que no se guardó. */
+type FeedNotice =
+  | { kind: "none" }
+  | { kind: "copied" }
+  | { kind: "shareError" }
+  | { kind: "likeError"; message: string };
 
-export function QuoteFeed({ items }: { items: readonly FeedItem[] }) {
+const NO_NOTICE: FeedNotice = { kind: "none" };
+
+function noticeText(notice: FeedNotice): string {
+  switch (notice.kind) {
+    case "none":
+      return "";
+    case "copied":
+      return "Enlace copiado";
+    case "shareError":
+      return "No se pudo compartir. Inténtalo de nuevo.";
+    case "likeError":
+      return notice.message;
+  }
+}
+
+interface QuoteFeedProps {
+  items: readonly FeedItem[];
+  /** Quién mira, sus Me gusta y la acción para cambiarlos. */
+  likes: QuoteLikesValue;
+}
+
+export function QuoteFeed({ items, likes }: QuoteFeedProps) {
   const [scope, setScope] = useState<FeedScope>("for-you");
   const [anchorBook, setAnchorBook] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
-  const [liked, setLiked] = useState<ReadonlySet<string>>(new Set());
-  const [shareStatus, setShareStatus] = useState<ShareStatus>("idle");
+  const [notice, setNotice] = useState<FeedNotice>(NO_NOTICE);
 
   const visible = visibleItems(items, scope, anchorBook);
   const current = visible[Math.min(index, visible.length - 1)];
@@ -51,7 +80,6 @@ export function QuoteFeed({ items }: { items: readonly FeedItem[] }) {
     );
   }
 
-  const isLiked = liked.has(current.quoteId);
   const position = visible.indexOf(current) + 1;
 
   function selectScope(next: FeedScope) {
@@ -59,16 +87,7 @@ export function QuoteFeed({ items }: { items: readonly FeedItem[] }) {
     setScope(next);
     setAnchorBook(next === "this-book" ? current.bookSlug : null);
     setIndex(0);
-    setShareStatus("idle");
-  }
-
-  function toggleLike(quoteId: string) {
-    setLiked((previous) => {
-      const updated = new Set(previous);
-      if (updated.has(quoteId)) updated.delete(quoteId);
-      else updated.add(quoteId);
-      return updated;
-    });
+    setNotice(NO_NOTICE);
   }
 
   async function share(item: FeedItem) {
@@ -82,11 +101,11 @@ export function QuoteFeed({ items }: { items: readonly FeedItem[] }) {
         return;
       }
       await navigator.clipboard.writeText(url);
-      setShareStatus("copied");
+      setNotice({ kind: "copied" });
     } catch (error) {
       // Cerrar el diálogo de compartir no es un error.
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setShareStatus("error");
+      setNotice({ kind: "shareError" });
     }
   }
 
@@ -143,16 +162,12 @@ export function QuoteFeed({ items }: { items: readonly FeedItem[] }) {
         </div>
 
         <div className="absolute top-[300px] right-2.5 flex flex-col items-center gap-3.5">
-          <RailButton
-            label="Me gusta"
-            pressed={isLiked}
-            onClick={() => toggleLike(current.quoteId)}
-          >
-            <HeartIcon
-              filled={isLiked}
-              className={isLiked ? "text-rose" : undefined}
-            />
-          </RailButton>
+          <QuoteLike
+            quoteId={current.quoteId}
+            likes={likes}
+            onError={(message) => setNotice({ kind: "likeError", message })}
+            onToggle={() => setNotice(NO_NOTICE)}
+          />
           <RailLink
             label="Comentar"
             href={routes.quoteComments(current.quoteId)}
@@ -179,9 +194,7 @@ export function QuoteFeed({ items }: { items: readonly FeedItem[] }) {
             role="status"
             className="min-h-5 text-center text-[13px] text-zinc-200"
           >
-            {shareStatus === "copied" && "Enlace copiado"}
-            {shareStatus === "error" &&
-              "No se pudo compartir. Inténtalo de nuevo."}
+            {noticeText(notice)}
           </p>
           <div>
             <p className="font-serif text-[22px]">{current.bookTitle}</p>
@@ -207,7 +220,7 @@ export function QuoteFeed({ items }: { items: readonly FeedItem[] }) {
               type="button"
               onClick={() => {
                 setIndex(nextIndex(position - 1, visible.length));
-                setShareStatus("idle");
+                setNotice(NO_NOTICE);
               }}
               aria-label="Siguiente fragmento"
               className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-transparent text-snow-soft"
@@ -218,57 +231,5 @@ export function QuoteFeed({ items }: { items: readonly FeedItem[] }) {
         </div>
       </main>
     </div>
-  );
-}
-
-const railItemClass =
-  "flex w-16 cursor-pointer flex-col items-center gap-1 border-0 bg-transparent text-[11px] font-medium text-snow-soft no-underline";
-
-function RailIcon({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex size-12 items-center justify-center rounded-full bg-black/30">
-      {children}
-    </span>
-  );
-}
-
-function RailButton({
-  label,
-  pressed,
-  onClick,
-  children,
-}: {
-  label: string;
-  pressed?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={railItemClass}
-    >
-      <RailIcon>{children}</RailIcon>
-      {label}
-    </button>
-  );
-}
-
-function RailLink({
-  label,
-  href,
-  children,
-}: {
-  label: string;
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <Link href={href} className={railItemClass}>
-      <RailIcon>{children}</RailIcon>
-      {label}
-    </Link>
   );
 }

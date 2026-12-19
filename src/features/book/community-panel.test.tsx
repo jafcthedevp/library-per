@@ -8,7 +8,7 @@ import {
   reader,
   thread,
 } from "@/test/builders";
-import { communityValue } from "@/test/community";
+import { communityValue, reactionsValue } from "@/test/community";
 import { renderSettled } from "@/test/render-settled";
 import { CommunityPanel } from "@/features/book/community-panel";
 
@@ -41,6 +41,7 @@ async function renderPanel(
       threads={threads}
       reactionCounts={NO_REACTIONS}
       community={communityValue()}
+      reactions={reactionsValue()}
       {...overrides}
     />,
   );
@@ -53,21 +54,13 @@ describe("Panel de comunidad del libro", () => {
     });
 
     expect(
-      screen.getByRole("button", { name: "Me encantó · 3" }),
-    ).toBeInTheDocument();
+      screen.getByRole("link", {
+        name: "Me encantó · 3. Entra para reaccionar",
+      }),
+    ).toHaveAttribute("href", "/entrar?siguiente=%2Flibros%2Fmi-libro");
     expect(
-      screen.getByRole("button", { name: "Me hizo reír" }),
+      screen.getByRole("link", { name: "Me hizo reír. Entra para reaccionar" }),
     ).toBeInTheDocument();
-  });
-
-  it("las reacciones quedan deshabilitadas hasta que exista la sesión", async () => {
-    await renderPanel();
-
-    for (const name of ["Me encantó", "Me hizo reír", "Me dejó pensando"]) {
-      const button = screen.getByRole("button", { name });
-      expect(button).toBeDisabled();
-      expect(button).toHaveAttribute("title", "Disponible pronto");
-    }
   });
 
   it("sin sesión la caja invita a entrar en lugar de fingir publicar", async () => {

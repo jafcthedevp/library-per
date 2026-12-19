@@ -1,14 +1,19 @@
 /**
  * Constructores para las pruebas de la comunidad: quién mira y las Server Actions como
- * límite simulado (spec 0003, paso 2).
+ * límite simulado (spec 0003, paso 2): comentarios, reacciones y Me gusta de Quotes.
  */
 import { vi } from "vitest";
 
 import type {
   CommentTarget,
   CommunityViewerState,
+  QuoteLikesViewerState,
+  ReactionKind,
+  ReactionTarget,
+  ReactionViewerState,
   Viewer,
 } from "@/lib/domain/types";
+import type { ReactionsValue } from "@/features/book/reaction-buttons";
 import type {
   CommunityActions,
   CommunityContextValue,
@@ -18,6 +23,7 @@ import type {
   EditCommentState,
   PostCommentState,
 } from "@/features/comments/comment-model";
+import type { QuoteLikesValue } from "@/features/quotes/quote-like-button";
 
 export const ANONYMOUS: Viewer = { kind: "anonymous" };
 
@@ -79,4 +85,48 @@ export function communityValue({
 }: CommunityOptions = {}): CommunityContextValue {
   const state: CommunityViewerState = { viewer, likedCommentIds };
   return { target, viewerState: Promise.resolve(state), actions };
+}
+
+interface ReactionsOptions {
+  target?: ReactionTarget;
+  viewer?: Viewer;
+  reaction?: ReactionKind | null;
+  chooseReaction?: ReactionsValue["chooseReaction"];
+}
+
+export function mockChooseReaction() {
+  return vi.fn<ReactionsValue["chooseReaction"]>(
+    async (): Promise<CommunityActionResult> => ({ ok: true }),
+  );
+}
+
+export function reactionsValue({
+  target = { kind: "book", bookSlug: "mi-libro" },
+  viewer = ANONYMOUS,
+  reaction = null,
+  chooseReaction = mockChooseReaction(),
+}: ReactionsOptions = {}): ReactionsValue {
+  const state: ReactionViewerState = { viewer, reaction };
+  return { target, viewerState: Promise.resolve(state), chooseReaction };
+}
+
+export function mockToggleQuoteLike() {
+  return vi.fn<QuoteLikesValue["toggleQuoteLike"]>(
+    async (): Promise<CommunityActionResult> => ({ ok: true }),
+  );
+}
+
+interface QuoteLikesOptions {
+  viewer?: Viewer;
+  likedQuoteIds?: readonly string[];
+  toggleQuoteLike?: QuoteLikesValue["toggleQuoteLike"];
+}
+
+export function quoteLikesValue({
+  viewer = ANONYMOUS,
+  likedQuoteIds = [],
+  toggleQuoteLike = mockToggleQuoteLike(),
+}: QuoteLikesOptions = {}): QuoteLikesValue {
+  const state: QuoteLikesViewerState = { viewer, likedQuoteIds };
+  return { viewerState: Promise.resolve(state), toggleQuoteLike };
 }

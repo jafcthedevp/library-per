@@ -6,8 +6,9 @@ import { getPublishedChapter } from "@/lib/data/catalog";
 import { publishedChapterParams } from "@/lib/data/static-params";
 import { readingProgressPercent } from "@/lib/domain/books";
 import { routes } from "@/lib/routes";
+import { ReactionButtons } from "@/features/book/reaction-buttons";
+import { reactionsFor } from "@/features/book/reaction-props";
 import { ChapterContent } from "@/features/reader/chapter-content";
-import { ChapterReactions } from "@/features/reader/chapter-reactions";
 import {
   adjacentChapters,
   chapterNavItems,
@@ -118,7 +119,14 @@ export default async function ReaderPage({ params }: ReaderPageProps) {
               ¿Qué te pareció este capítulo?
             </h2>
             <div className="flex flex-wrap gap-2">
-              <ChapterReactions />
+              <ReactionButtons
+                reactions={reactionsFor({
+                  kind: "chapter",
+                  bookSlug: book.slug,
+                  chapterNumber: chapter.number,
+                })}
+                appearance={{ kind: "reader" }}
+              />
               <Link
                 href={routes.chapterComments(book.slug, chapter.number)}
                 className="flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-inherit no-underline"

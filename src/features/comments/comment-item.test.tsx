@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Comment, Viewer } from "@/lib/domain/types";
+import { deferred } from "@/test/deferred";
 import { renderSettled } from "@/test/render-settled";
 import { comment, reader } from "@/test/builders";
 import {
@@ -43,15 +44,6 @@ async function renderItem({
     </CommunityProvider>,
   );
   return actions;
-}
-
-/** Promesa que la prueba resuelve cuando quiere (para ver el estado intermedio). */
-function deferred<T>() {
-  let resolve: (value: T) => void = () => undefined;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
 }
 
 describe("Me gusta de un comentario", () => {

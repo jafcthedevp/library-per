@@ -45,3 +45,13 @@ export function nextIndex(current: number, length: number): number {
   if (length === 0) return 0;
   return (current + 1) % length;
 }
+
+/** Los Quotes con Me gusta tras marcar (`liked = true`) o quitar el de `quoteId`. */
+export function withQuoteLike(
+  likedIds: readonly string[],
+  quoteId: string,
+  liked: boolean,
+): readonly string[] {
+  const without = likedIds.filter((id) => id !== quoteId);
+  return liked ? [...without, quoteId] : without;
+}

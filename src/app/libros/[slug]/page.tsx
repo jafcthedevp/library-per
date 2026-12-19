@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { BookHero } from "@/features/book/book-hero";
 import { CommunityPanel } from "@/features/book/community-panel";
+import { reactionsFor } from "@/features/book/reaction-props";
 import {
   getAllBooks,
   getBookBySlug,
@@ -74,6 +75,7 @@ export default async function BookPage({
           threads={threads}
           reactionCounts={reactionCounts}
           community={communityFor(target)}
+          reactions={reactionsFor({ kind: "book", bookSlug: book.slug })}
         />
       </main>
     </div>
