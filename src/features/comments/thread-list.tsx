@@ -1,38 +1,37 @@
+import Link from "next/link";
 import { pluralize } from "@/lib/domain/books";
 import type { LimitedList, Thread } from "@/lib/domain/types";
 import { cn } from "@/lib/cn";
+import { routes } from "@/lib/routes";
 import type { CommentTone } from "@/features/comments/comment-item";
 import {
-  COMING_SOON,
   EMPTY_THREADS_MESSAGE,
   truncatedListNote,
 } from "@/features/comments/comment-model";
+import { NewThread } from "@/features/comments/thread-form";
 
 const toneStyles = {
   dark: {
-    item: "rounded-xl bg-night-panel p-3.5",
+    item: "rounded-xl bg-night-panel p-3.5 text-snow",
     topic: "text-sm",
     meta: "text-xs text-zinc-400",
-    newThread: "min-h-11 border-zinc-600 text-snow",
   },
   light: {
-    item: "rounded-[14px] border border-stone-200 bg-white px-4 py-3.5",
+    item: "rounded-[14px] border border-stone-200 bg-white px-4 py-3.5 text-zinc-900",
     topic: "text-[15px]",
     meta: "text-[13px] text-stone-600",
-    newThread: "min-h-12 border-stone-400 text-zinc-900",
   },
 } as const satisfies Record<CommentTone, Record<string, string>>;
 
 interface ThreadListProps {
   threads: LimitedList<Thread>;
   tone: CommentTone;
+  /** Libro de los hilos: para enlazar cada uno y abrir uno nuevo. */
+  bookSlug: string;
 }
 
-/**
- * Lista de hilos del libro. Abrir un hilo y crear uno nuevo quedan deshabilitados
- * hasta que exista el inicio de sesión (spec 0003).
- */
-export function ThreadList({ threads, tone }: ThreadListProps) {
+/** Hilos del libro: cada uno lleva a su página; al final, abrir uno nuevo. */
+export function ThreadList({ threads, tone, bookSlug }: ThreadListProps) {
   const styles = toneStyles[tone];
   return (
     <div className="flex flex-col gap-[18px]">
@@ -42,10 +41,16 @@ export function ThreadList({ threads, tone }: ThreadListProps) {
         <ul className="flex list-none flex-col gap-3 p-0">
           {threads.items.map((thread) => (
             <li key={thread.id} className={styles.item}>
-              <p className={cn("font-semibold", styles.topic)}>
+              <Link
+                href={routes.thread(bookSlug, thread.id)}
+                className={cn(
+                  "flex min-h-11 items-center font-semibold text-inherit underline-offset-2 hover:underline",
+                  styles.topic,
+                )}
+              >
                 {thread.topic}
-              </p>
-              <p className={cn("mt-1", styles.meta)}>
+              </Link>
+              <p className={styles.meta}>
                 Abierto por {thread.openedBy.displayName} ·{" "}
                 {pluralize(thread.replyCount, "respuesta", "respuestas")}
               </p>
@@ -56,17 +61,7 @@ export function ThreadList({ threads, tone }: ThreadListProps) {
       {threads.hasMore && (
         <p className={styles.meta}>{truncatedListNote("threads")}</p>
       )}
-      <button
-        type="button"
-        disabled
-        title={COMING_SOON}
-        className={cn(
-          "cursor-not-allowed rounded-full border border-dashed bg-transparent text-sm font-medium",
-          styles.newThread,
-        )}
-      >
-        Abrir un hilo nuevo
-      </button>
+      <NewThread bookSlug={bookSlug} tone={tone} />
     </div>
   );
 }

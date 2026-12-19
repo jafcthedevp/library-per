@@ -28,6 +28,8 @@ const TABS: readonly PillTab<ConversationTab>[] = [
 ];
 
 interface CommunityPanelProps {
+  /** Libro de la ficha: sus hilos enlazan a su página y ahí se abren hilos nuevos. */
+  bookSlug: string;
   comments: LimitedList<Comment>;
   threads: LimitedList<Thread>;
   reactionCounts: ReactionCounts;
@@ -38,6 +40,7 @@ interface CommunityPanelProps {
 }
 
 export function CommunityPanel({
+  bookSlug,
   comments,
   threads,
   reactionCounts,
@@ -82,7 +85,7 @@ export function CommunityPanel({
           {tab === "comments" ? (
             <CommentList comments={comments} tone="dark" />
           ) : (
-            <ThreadList threads={threads} tone="dark" />
+            <ThreadList threads={threads} tone="dark" bookSlug={bookSlug} />
           )}
         </PillTabs>
 

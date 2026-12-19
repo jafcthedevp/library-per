@@ -93,7 +93,13 @@ export function avatarToneFor(reader: Reader, tone: CommentTone): string {
   return palette[hash % palette.length] ?? palette[0];
 }
 
-function AuthorName({ reader, tone }: { reader: Reader; tone: CommentTone }) {
+export function AuthorName({
+  reader,
+  tone,
+}: {
+  reader: Reader;
+  tone: CommentTone;
+}) {
   return (
     <>
       <strong>{reader.displayName}</strong>
@@ -112,7 +118,7 @@ function AuthorName({ reader, tone }: { reader: Reader; tone: CommentTone }) {
 }
 
 /** "· editado", con la hora de la edición en `title` y en `<time dateTime>`. */
-function EditedMark({ editedAt }: { editedAt: string | null }) {
+export function EditedMark({ editedAt }: { editedAt: string | null }) {
   if (editedAt === null) return null;
   return (
     <>

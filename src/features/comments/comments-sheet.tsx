@@ -26,6 +26,8 @@ interface CommentsSheetProps {
   /** Fondo detrás de la hoja (color profundo de la portada). */
   backgroundColor: string;
   closeHref: string;
+  /** Libro de los hilos: enlazan a su página y ahí se abren hilos nuevos. */
+  bookSlug: string;
   comments: LimitedList<Comment>;
   threads: LimitedList<Thread>;
   /** Destino (capítulo o Quote), sesión y Server Actions de la comunidad. */
@@ -37,6 +39,7 @@ export function CommentsSheet({
   contextText,
   backgroundColor,
   closeHref,
+  bookSlug,
   comments,
   threads,
   community,
@@ -89,7 +92,7 @@ export function CommentsSheet({
               // El primer hilo con respuestas se muestra abierto para invitar a leerlo.
               <CommentList comments={comments} tone="light" openFirstThread />
             ) : (
-              <ThreadList threads={threads} tone="light" />
+              <ThreadList threads={threads} tone="light" bookSlug={bookSlug} />
             )}
           </PillTabs>
 

@@ -25,6 +25,8 @@ export const routes = {
     const query = new URLSearchParams({ [CITE_TEXT_PARAM]: selectedText });
     return `${base}?${query.toString()}`;
   },
+  thread: (slug: string, threadId: string) =>
+    `/libros/${slug}/hilos/${threadId}`,
   quotes: () => "/quotes",
   quoteComments: (quoteId: string) => `/quotes/${quoteId}/comentarios`,
   signIn: (next?: string) => withNextPath("/entrar", next),

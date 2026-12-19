@@ -5,9 +5,13 @@
  */
 import "server-only";
 
+import { updateTag } from "next/cache";
+
 import { createActionClient } from "@/lib/auth/session-client";
 import { readSessionUserId, SessionReadError } from "@/lib/auth/session-user";
+import { commentsTag, threadsTag } from "@/lib/data/cache-tags";
 import type { DatabaseErrorInfo } from "@/lib/data/community-writes";
+import type { CommentTarget } from "@/lib/domain/types";
 import type { CatalogClient } from "@/lib/data/supabase";
 import {
   COMMUNITY_MESSAGES,
@@ -61,4 +65,13 @@ export function sessionMessage(
   return session.status === "anonymous"
     ? COMMUNITY_MESSAGES.sessionEnded
     : COMMUNITY_MESSAGES.unknown;
+}
+
+/**
+ * Refresca la caché de los comentarios de un destino. Los de un hilo también cambian
+ * la lista de hilos del libro (muestra el número de respuestas).
+ */
+export function refreshComments(target: CommentTarget): void {
+  updateTag(commentsTag(target));
+  if (target.kind === "thread") updateTag(threadsTag(target.bookSlug));
 }

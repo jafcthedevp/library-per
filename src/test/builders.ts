@@ -11,6 +11,7 @@ import type {
   ReactionCounts,
   Reader,
   Thread,
+  ThreadDetail,
 } from "@/lib/domain/types";
 
 export function chapterSummary(
@@ -103,6 +104,19 @@ export function thread(id: string, overrides: Partial<Thread> = {}): Thread {
     topic: `Tema ${id}`,
     openedBy: reader(`autor-de-${id}`),
     replyCount: 0,
+    ...overrides,
+  };
+}
+
+export function threadDetail(
+  id: string,
+  overrides: Partial<ThreadDetail> = {},
+): ThreadDetail {
+  return {
+    ...thread(id),
+    body: `Mensaje del hilo ${id}`,
+    createdAt: "2026-12-14T15:00:00-05:00",
+    editedAt: null,
     ...overrides,
   };
 }

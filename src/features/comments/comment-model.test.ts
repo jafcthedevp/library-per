@@ -5,15 +5,17 @@ import {
   commentCounterLabel,
   commentPermissions,
   deleteQuestion,
-  hasAnyPermission,
   likeCountShown,
   citationSource,
   editedTitle,
   likeLabel,
   parseCommentTarget,
   repliesToggleLabel,
+  THREAD_TOPIC_MAX_LENGTH,
+  threadPermissions,
   truncatedListNote,
   validateCommentBody,
+  validateThreadTopic,
 } from "@/features/comments/comment-model";
 
 describe("validateCommentBody", () => {
@@ -105,6 +107,40 @@ describe("parseCommentTarget", () => {
     expect(
       parseCommentTarget(form({ targetKind: "quote", quoteId: QUOTE_ID })),
     ).toEqual({ kind: "quote", quoteId: QUOTE_ID });
+  });
+
+  it("lee un hilo con el slug de su libro", () => {
+    expect(
+      parseCommentTarget(
+        form({ targetKind: "thread", bookSlug: "carmelo", threadId: QUOTE_ID }),
+      ),
+    ).toEqual({ kind: "thread", bookSlug: "carmelo", threadId: QUOTE_ID });
+  });
+
+  it("rechaza un hilo sin id válido o con campos de otro destino", () => {
+    expect(
+      parseCommentTarget(
+        form({ targetKind: "thread", bookSlug: "carmelo", threadId: "7" }),
+      ),
+    ).toBeNull();
+    expect(
+      parseCommentTarget(form({ targetKind: "thread", threadId: QUOTE_ID })),
+    ).toBeNull();
+    expect(
+      parseCommentTarget(
+        form({
+          targetKind: "thread",
+          bookSlug: "carmelo",
+          threadId: QUOTE_ID,
+          chapterNumber: "1",
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      parseCommentTarget(
+        form({ targetKind: "book", bookSlug: "carmelo", threadId: QUOTE_ID }),
+      ),
+    ).toBeNull();
   });
 
   it("rechaza un destino desconocido o sin tipo", () => {
@@ -201,8 +237,12 @@ describe("commentPermissions", () => {
   const author = { ...reader, id: "autor", isAuthor: true } as const;
 
   it("sin sesión no hay opciones", () => {
-    const none = commentPermissions({ kind: "anonymous" }, "otro", true);
-    expect(hasAnyPermission(none)).toBe(false);
+    expect(commentPermissions({ kind: "anonymous" }, "otro", true)).toEqual({
+      edit: false,
+      remove: false,
+      report: false,
+      pin: false,
+    });
   });
 
   it("el dueño edita y borra lo suyo, sin reportarse ni fijar", () => {
@@ -247,5 +287,68 @@ describe("deleteQuestion", () => {
     );
     expect(deleteQuestion(true, 0)).toBe("¿Borrar este comentario?");
     expect(deleteQuestion(false, 0)).toBe("¿Borrar esta respuesta?");
+  });
+});
+
+describe("validateThreadTopic", () => {
+  it("recorta y acepta un tema normal", () => {
+    expect(validateThreadTopic("  ¿Quién narra?  ")).toEqual({
+      ok: true,
+      topic: "¿Quién narra?",
+    });
+  });
+
+  it("rechaza un tema vacío o solo con espacios", () => {
+    expect(validateThreadTopic("   ")).toEqual({
+      ok: false,
+      error: "Escribe el tema del hilo.",
+    });
+  });
+
+  it("cuenta los emojis como un carácter, igual que la base", () => {
+    const exact = "😀".repeat(THREAD_TOPIC_MAX_LENGTH);
+    expect(validateThreadTopic(exact).ok).toBe(true);
+    expect(validateThreadTopic(`${exact}a`)).toEqual({
+      ok: false,
+      error: "El tema admite 120 caracteres (tienes 121).",
+    });
+  });
+});
+
+describe("threadPermissions", () => {
+  const owner = {
+    kind: "member",
+    id: "ana",
+    displayName: "Ana",
+    initials: "A",
+    isAuthor: false,
+    hasChosenName: true,
+  } as const;
+
+  it("el dueño edita y borra; nunca se fija", () => {
+    expect(threadPermissions(owner, "ana")).toEqual({
+      edit: true,
+      remove: true,
+      report: false,
+      pin: false,
+    });
+  });
+
+  it("el autor borra cualquiera; otro lector reporta; sin sesión nada", () => {
+    expect(
+      threadPermissions({ ...owner, id: "autor", isAuthor: true }, "ana"),
+    ).toEqual({ edit: false, remove: true, report: false, pin: false });
+    expect(threadPermissions({ ...owner, id: "beto" }, "ana")).toEqual({
+      edit: false,
+      remove: false,
+      report: true,
+      pin: false,
+    });
+    expect(threadPermissions({ kind: "anonymous" }, "ana")).toEqual({
+      edit: false,
+      remove: false,
+      report: false,
+      pin: false,
+    });
   });
 });

@@ -5,6 +5,7 @@ import type { CommentTarget, CommunityViewerState } from "@/lib/domain/types";
 import type {
   CommunityActionResult,
   EditCommentState,
+  OpenThreadState,
   PostCommentState,
 } from "@/features/comments/comment-model";
 
@@ -28,6 +29,16 @@ export interface CommunityActions {
     commentId: string,
     pinned: boolean,
   ) => Promise<CommunityActionResult>;
+  openThread: (
+    previous: OpenThreadState,
+    formData: FormData,
+  ) => Promise<OpenThreadState>;
+  editThread: (
+    previous: EditCommentState,
+    formData: FormData,
+  ) => Promise<EditCommentState>;
+  removeThread: (threadId: string) => Promise<CommunityActionResult>;
+  reportThread: (threadId: string) => Promise<CommunityActionResult>;
 }
 
 export interface CommunityContextValue {

@@ -3,11 +3,9 @@
 /**
  * Server Actions de la comunidad (spec 0003, paso 2). Cada una vuelve a leer la sesión,
  * valida la entrada, escribe con la sesión (RLS y triggers aplican las reglas), traduce
- * el error y refresca la caché del destino con `updateTag`. Nunca usan la clave secreta.
+ * el error y refresca la caché del destino (`refreshComments`). Nunca usan la clave
+ * secreta.
  */
-import { updateTag } from "next/cache";
-
-import { commentsTag } from "@/lib/data/cache-tags";
 import {
   deleteComment,
   insertComment,
@@ -33,6 +31,7 @@ import {
 import {
   failureMessage,
   readSession,
+  refreshComments,
   sessionMessage,
 } from "@/features/comments/action-session";
 import {
@@ -96,7 +95,7 @@ export async function postComment(
     };
   }
 
-  updateTag(commentsTag(target));
+  refreshComments(target);
   return { status: "posted", postedAt: Date.now() };
 }
 
@@ -130,7 +129,7 @@ export async function toggleCommentLike(
       message: failureMessage("toggleCommentLike", result.error, "write"),
     };
   }
-  if (result.value !== null) updateTag(commentsTag(result.value));
+  if (result.value !== null) refreshComments(result.value);
   return { ok: true };
 }
 
@@ -150,7 +149,7 @@ async function applyCommentChange(
   if (result.value.kind === "missing") {
     return { ok: false, message: COMMUNITY_MESSAGES.goneOrNotAllowed };
   }
-  if (result.value.target !== null) updateTag(commentsTag(result.value.target));
+  if (result.value.target !== null) refreshComments(result.value.target);
   return { ok: true };
 }
 

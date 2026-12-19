@@ -45,6 +45,7 @@ export default async function QuoteCommentsPage({
         contextText={context.quote.text}
         backgroundColor={deepCoverColor(context.book.coverColor)}
         closeHref={routes.quotes()}
+        bookSlug={context.book.slug}
         comments={comments}
         threads={threads}
         community={communityFor(target)}

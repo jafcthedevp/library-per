@@ -71,6 +71,7 @@ export default async function BookPage({
       <main className="mx-auto flex w-full max-w-[1320px] flex-wrap items-stretch gap-7 px-8 pt-2 pb-12">
         <BookHero book={book} />
         <CommunityPanel
+          bookSlug={book.slug}
           comments={comments}
           threads={threads}
           reactionCounts={reactionCounts}

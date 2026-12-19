@@ -50,6 +50,7 @@ export function editedTitle(editedAt: string): string {
 
 export const EMPTY_COMMENTS_MESSAGE = "Todavía no hay comentarios.";
 export const EMPTY_THREADS_MESSAGE = "Todavía no hay hilos.";
+export const EMPTY_THREAD_REPLIES_MESSAGE = "Todavía no hay respuestas.";
 
 /** Aviso cuando la lista se cortó en el límite. */
 export function truncatedListNote(list: "comments" | "threads"): string {
@@ -67,6 +68,7 @@ export const TARGET_FIELDS = {
   bookSlug: "bookSlug",
   chapterNumber: "chapterNumber",
   quoteId: "quoteId",
+  threadId: "threadId",
 } as const;
 
 /**
@@ -79,19 +81,32 @@ export function parseCommentTarget(formData: FormData): CommentTarget | null {
   const bookSlug = formText(formData, TARGET_FIELDS.bookSlug);
   const chapterNumber = formText(formData, TARGET_FIELDS.chapterNumber);
   const quoteId = formText(formData, TARGET_FIELDS.quoteId);
+  const threadId = formText(formData, TARGET_FIELDS.threadId);
 
   let target: CommentTarget;
-  if (kind === "book" && chapterNumber === "" && quoteId === "") {
+  if (
+    kind === "book" &&
+    chapterNumber === "" &&
+    quoteId === "" &&
+    threadId === ""
+  ) {
     target = { kind: "book", bookSlug };
-  } else if (kind === "chapter" && quoteId === "") {
+  } else if (kind === "chapter" && quoteId === "" && threadId === "") {
     if (!/^[1-9]\d{0,3}$/u.test(chapterNumber)) return null;
     target = {
       kind: "chapter",
       bookSlug,
       chapterNumber: Number(chapterNumber),
     };
-  } else if (kind === "quote" && bookSlug === "" && chapterNumber === "") {
+  } else if (
+    kind === "quote" &&
+    bookSlug === "" &&
+    chapterNumber === "" &&
+    threadId === ""
+  ) {
     target = { kind: "quote", quoteId };
+  } else if (kind === "thread" && chapterNumber === "" && quoteId === "") {
+    target = { kind: "thread", bookSlug, threadId };
   } else {
     return null;
   }
@@ -175,16 +190,6 @@ export function commentPermissions(
   };
 }
 
-/** ¿Hay alguna opción que mostrar? Sin opciones no se dibuja el botón ⋯. */
-export function hasAnyPermission(permissions: CommentPermissions): boolean {
-  return (
-    permissions.edit ||
-    permissions.remove ||
-    permissions.report ||
-    permissions.pin
-  );
-}
-
 /**
  * Número de Me gusta que se muestra mientras el cambio está en camino. `count` viene
  * del servidor e incluye el Me gusta propio si `likedOnServer`.
@@ -208,3 +213,57 @@ export function deleteQuestion(isRoot: boolean, replyCount: number): string {
 export const REPORT_QUESTION =
   "¿Reportar este comentario? Se ocultará si varias personas lo reportan.";
 export const REPORT_THANKS = "Gracias. Lo revisaremos.";
+
+/** Máximo del tema de un hilo (el mensaje usa el de un comentario). */
+export const THREAD_TOPIC_MAX_LENGTH = 120;
+
+export type ThreadTopicValidation =
+  { ok: true; topic: string } | { ok: false; error: string };
+
+/** Regla del tema: 1–120 caracteres contados como la base (puntos de código). */
+export function validateThreadTopic(raw: string): ThreadTopicValidation {
+  const topic = raw.trim();
+  const length = characterCount(topic);
+  if (length === 0) return { ok: false, error: "Escribe el tema del hilo." };
+  if (length > THREAD_TOPIC_MAX_LENGTH) {
+    return {
+      ok: false,
+      error: `El tema admite ${THREAD_TOPIC_MAX_LENGTH} caracteres (tienes ${length}).`,
+    };
+  }
+  return { ok: true, topic };
+}
+
+/** Campos del formulario para abrir un hilo y para editarlo. */
+export const THREAD_FIELDS = {
+  bookSlug: "bookSlug",
+  threadId: "threadId",
+  topic: "topic",
+  body: "body",
+} as const;
+
+/**
+ * Estado del formulario de hilo nuevo. Si va bien, la acción lleva a la página del hilo
+ * (no vuelve); si falla, se conserva lo escrito.
+ */
+export type OpenThreadState =
+  | { status: "idle" }
+  | { status: "error"; message: string; topic: string; body: string };
+
+export const IDLE_OPEN_THREAD: OpenThreadState = { status: "idle" };
+
+/**
+ * Permisos del menú ⋯ de un hilo: los de una respuesta (el dueño edita y borra, el autor
+ * borra, los demás reportan); los hilos no se fijan.
+ */
+export function threadPermissions(
+  viewer: Viewer,
+  openedById: string,
+): CommentPermissions {
+  return commentPermissions(viewer, openedById, false);
+}
+
+export const DELETE_THREAD_QUESTION =
+  "¿Borrar este hilo? También se borran sus respuestas.";
+export const REPORT_THREAD_QUESTION =
+  "¿Reportar este hilo? Se ocultará si varias personas lo reportan.";

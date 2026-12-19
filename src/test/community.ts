@@ -21,6 +21,7 @@ import type {
 import type {
   CommunityActionResult,
   EditCommentState,
+  OpenThreadState,
   PostCommentState,
 } from "@/features/comments/comment-model";
 import type { QuoteLikesValue } from "@/features/quotes/quote-like-button";
@@ -65,6 +66,22 @@ export function mockActions() {
       async (): Promise<CommunityActionResult> => ({ ok: true }),
     ),
     pinComment: vi.fn<CommunityActions["pinComment"]>(
+      async (): Promise<CommunityActionResult> => ({ ok: true }),
+    ),
+    // En la app, abrir y borrar un hilo navegan (`redirect`) en lugar de volver.
+    openThread: vi.fn<CommunityActions["openThread"]>(
+      async (): Promise<OpenThreadState> => ({ status: "idle" }),
+    ),
+    editThread: vi.fn<CommunityActions["editThread"]>(
+      async (): Promise<EditCommentState> => ({
+        status: "saved",
+        savedAt: Date.now(),
+      }),
+    ),
+    removeThread: vi.fn<CommunityActions["removeThread"]>(
+      async (): Promise<CommunityActionResult> => ({ ok: true }),
+    ),
+    reportThread: vi.fn<CommunityActions["reportThread"]>(
       async (): Promise<CommunityActionResult> => ({ ok: true }),
     ),
   };

@@ -161,6 +161,13 @@ function TargetFields({ target }: { target: CommentTarget }) {
           value={target.chapterNumber}
         />
       )}
+      {target.kind === "thread" && (
+        <input
+          type="hidden"
+          name={TARGET_FIELDS.threadId}
+          value={target.threadId}
+        />
+      )}
     </>
   );
 }

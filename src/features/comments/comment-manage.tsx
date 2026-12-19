@@ -23,7 +23,6 @@ import {
   commentCounterLabel,
   commentPermissions,
   deleteQuestion,
-  hasAnyPermission,
 } from "@/features/comments/comment-model";
 import type { CommentTone } from "@/features/comments/comment-item";
 import {
@@ -31,7 +30,7 @@ import {
   useCommunityViewer,
 } from "@/features/comments/community-context";
 
-const toneStyles = {
+export const manageToneStyles = {
   dark: {
     panel: "border-zinc-700 bg-night-raised text-snow",
     item: "hover:bg-night-panel",
@@ -172,28 +171,39 @@ export function CommentMenuPlaceholder() {
   return <span aria-hidden="true" className="inline-block size-9" />;
 }
 
-/** Menú ⋯ del comentario: solo las opciones que quien mira puede usar. */
-export function CommentMenu({
-  comment,
-  isRoot,
+/** Una opción del menú ⋯. */
+export interface ManageOption {
+  label: string;
+  onSelect: () => void;
+}
+
+interface ManageMenuProps {
+  /** Nombre accesible del botón ⋯ ("Más acciones · …"). */
+  label: string;
+  options: readonly ManageOption[];
+  /** Hay un cambio en camino: las opciones esperan. */
+  pending: boolean;
+  tone: CommentTone;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+}
+
+/**
+ * Menú ⋯ (patrón de divulgación). Sin opciones no se dibuja. El botón no se
+ * deshabilita: el foco vuelve a él al terminar, y un botón deshabilitado no lo recibe;
+ * mientras un cambio está en camino se deshabilitan las opciones.
+ */
+export function ManageMenu({
+  label,
+  options,
+  pending,
   tone,
-  manage,
   buttonRef,
-}: CommentMenuProps) {
-  const { viewer } = useCommunityViewer();
+}: ManageMenuProps) {
   const { open, close, containerProps, buttonProps, panelProps } =
     useDisclosure(buttonRef);
-  const styles = toneStyles[tone];
-  const permissions = commentPermissions(viewer, comment.author.id, isRoot);
-  if (!hasAnyPermission(permissions)) return null;
+  const styles = manageToneStyles[tone];
+  if (options.length === 0) return null;
 
-  function choose(action: () => void) {
-    close();
-    action();
-  }
-
-  // Las opciones esperan a que termine el cambio anterior. El botón ⋯ no se
-  // deshabilita: el foco vuelve a él al terminar, y un botón deshabilitado no lo recibe.
   const itemClassName = cn(
     "flex min-h-11 w-full cursor-pointer items-center rounded-lg border-0 bg-transparent px-3 text-left text-sm text-inherit disabled:cursor-wait disabled:opacity-60",
     styles.item,
@@ -204,7 +214,7 @@ export function CommentMenu({
       <button
         {...buttonProps}
         type="button"
-        aria-label={`Más acciones · comentario de ${comment.author.displayName}`}
+        aria-label={label}
         className="flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-lg text-inherit"
       >
         <span aria-hidden="true">⋯</span>
@@ -218,58 +228,65 @@ export function CommentMenu({
       >
         {open && (
           <ul className="flex list-none flex-col p-0">
-            {permissions.edit && (
-              <li>
+            {options.map((option) => (
+              <li key={option.label}>
                 <button
                   type="button"
-                  disabled={manage.pending}
-                  onClick={() => choose(manage.startEditing)}
+                  disabled={pending}
+                  onClick={() => {
+                    close();
+                    option.onSelect();
+                  }}
                   className={itemClassName}
                 >
-                  Editar
+                  {option.label}
                 </button>
               </li>
-            )}
-            {permissions.pin && (
-              <li>
-                <button
-                  type="button"
-                  disabled={manage.pending}
-                  onClick={() => choose(manage.togglePin)}
-                  className={itemClassName}
-                >
-                  {comment.pinned ? "Desfijar" : "Fijar"}
-                </button>
-              </li>
-            )}
-            {permissions.report && (
-              <li>
-                <button
-                  type="button"
-                  disabled={manage.pending}
-                  onClick={() => choose(() => manage.confirm("report"))}
-                  className={itemClassName}
-                >
-                  Reportar
-                </button>
-              </li>
-            )}
-            {permissions.remove && (
-              <li>
-                <button
-                  type="button"
-                  disabled={manage.pending}
-                  onClick={() => choose(() => manage.confirm("delete"))}
-                  className={itemClassName}
-                >
-                  Borrar
-                </button>
-              </li>
-            )}
+            ))}
           </ul>
         )}
       </div>
     </div>
+  );
+}
+
+/** Menú ⋯ del comentario: solo las opciones que quien mira puede usar. */
+export function CommentMenu({
+  comment,
+  isRoot,
+  tone,
+  manage,
+  buttonRef,
+}: CommentMenuProps) {
+  const { viewer } = useCommunityViewer();
+  const permissions = commentPermissions(viewer, comment.author.id, isRoot);
+  const options: ManageOption[] = [];
+  if (permissions.edit) {
+    options.push({ label: "Editar", onSelect: manage.startEditing });
+  }
+  if (permissions.pin) {
+    options.push({
+      label: comment.pinned ? "Desfijar" : "Fijar",
+      onSelect: manage.togglePin,
+    });
+  }
+  if (permissions.report) {
+    options.push({
+      label: "Reportar",
+      onSelect: () => manage.confirm("report"),
+    });
+  }
+  if (permissions.remove) {
+    options.push({ label: "Borrar", onSelect: () => manage.confirm("delete") });
+  }
+  return (
+    <ManageMenu
+      label={`Más acciones · comentario de ${comment.author.displayName}`}
+      options={options}
+      pending={manage.pending}
+      tone={tone}
+      buttonRef={buttonRef}
+    />
   );
 }
 
@@ -280,7 +297,7 @@ export function CommentManageStatus({
   tone,
   manage,
 }: CommentManageProps) {
-  const styles = toneStyles[tone];
+  const styles = manageToneStyles[tone];
   const { mode, notice } = manage;
 
   if (mode.kind === "confirm") {
@@ -334,7 +351,7 @@ export function CommentEditForm({
   const inputId = useId();
   const errorId = useId();
   const counterId = useId();
-  const styles = toneStyles[tone];
+  const styles = manageToneStyles[tone];
 
   const savedAt = state.status === "saved" ? state.savedAt : null;
   useLayoutEffect(() => {

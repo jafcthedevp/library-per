@@ -19,6 +19,8 @@ interface CommentListProps {
   tone: CommentTone;
   /** El primer comentario con respuestas se muestra con el hilo abierto. */
   openFirstThread?: boolean;
+  /** Texto sin comentarios (en un hilo: "Todavía no hay respuestas."). */
+  emptyMessage?: string;
 }
 
 /** Comentarios de un destino, con su estado vacío y el aviso de lista cortada. */
@@ -26,10 +28,11 @@ export function CommentList({
   comments,
   tone,
   openFirstThread = false,
+  emptyMessage = EMPTY_COMMENTS_MESSAGE,
 }: CommentListProps) {
   const styles = toneStyles[tone];
   if (comments.items.length === 0) {
-    return <p className={styles.note}>{EMPTY_COMMENTS_MESSAGE}</p>;
+    return <p className={styles.note}>{emptyMessage}</p>;
   }
   const firstThreadId = openFirstThread
     ? (comments.items.find((c) => c.replies.length > 0)?.id ?? null)

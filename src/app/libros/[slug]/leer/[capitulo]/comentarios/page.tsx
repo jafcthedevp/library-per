@@ -43,6 +43,7 @@ export default async function ChapterCommentsPage({
         contextText={`Capítulo ${chapterNumber} · ${context.chapter.title}`}
         backgroundColor={deepCoverColor(book.coverColor)}
         closeHref={routes.chapter(book.slug, chapterNumber)}
+        bookSlug={book.slug}
         comments={comments}
         threads={threads}
         community={communityFor(target)}

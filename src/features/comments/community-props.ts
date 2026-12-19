@@ -15,6 +15,12 @@ import {
   reportComment,
   toggleCommentLike,
 } from "@/features/comments/community-actions";
+import {
+  editThread,
+  openThread,
+  removeThread,
+  reportThread,
+} from "@/features/comments/thread-actions";
 import type { CommunityContextValue } from "@/features/comments/community-context";
 
 export function communityFor(target: CommentTarget): CommunityContextValue {
@@ -28,6 +34,10 @@ export function communityFor(target: CommentTarget): CommunityContextValue {
       removeComment,
       reportComment,
       pinComment,
+      openThread,
+      editThread,
+      removeThread,
+      reportThread,
     },
   };
 }

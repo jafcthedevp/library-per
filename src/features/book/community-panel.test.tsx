@@ -27,6 +27,7 @@ async function renderPanel(
 ) {
   await renderSettled(
     <CommunityPanel
+      bookSlug="mi-libro"
       comments={limitedList([
         comment("c-1", {
           body: "Qué final",
