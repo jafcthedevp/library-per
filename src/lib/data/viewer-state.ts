@@ -17,6 +17,7 @@ import {
 } from "@/lib/domain/identifiers";
 import type {
   CommentTarget,
+  CommunityViewerState,
   ReactionKind,
   ReactionTarget,
 } from "@/lib/domain/types";
@@ -57,4 +58,15 @@ export async function getOwnQuoteLikes(): Promise<readonly string[]> {
   const userId = await viewerId();
   if (userId === null) return [];
   return queryOwnQuoteLikes(await createSessionClient(), userId);
+}
+
+/** Quién mira y sus Me gusta en los comentarios del destino, en paralelo. */
+export async function getCommunityViewerState(
+  target: CommentTarget,
+): Promise<CommunityViewerState> {
+  const [viewer, likedCommentIds] = await Promise.all([
+    getViewer(),
+    getOwnCommentLikes(target),
+  ]);
+  return { viewer, likedCommentIds };
 }

@@ -4,6 +4,7 @@ import {
   isBookSlug,
   isChapterNumber,
   isQuoteId,
+  isUuid,
   isValidCommentTarget,
   isValidReactionTarget,
 } from "@/lib/domain/identifiers";
@@ -114,5 +115,13 @@ describe("isValidReactionTarget", () => {
       }),
     ).toBe(false);
     expect(isValidReactionTarget({ kind: "book", bookSlug: "" })).toBe(false);
+  });
+});
+
+describe("isUuid", () => {
+  it("acepta un UUID en minúsculas y rechaza lo demás", () => {
+    expect(isUuid(QUOTE_ID)).toBe(true);
+    expect(isUuid(QUOTE_ID.toUpperCase())).toBe(false);
+    expect(isUuid("")).toBe(false);
   });
 });

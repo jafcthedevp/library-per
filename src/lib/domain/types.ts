@@ -191,3 +191,12 @@ export type Viewer =
       /** false hasta que elige su nombre público. */
       hasChosenName: boolean;
     };
+
+/**
+ * Lo que la comunidad necesita saber de quien mira (spec 0003, paso 2): si puede
+ * escribir y a qué comentarios del destino dio Me gusta. Llega fuera de la caché.
+ */
+export interface CommunityViewerState {
+  viewer: Viewer;
+  likedCommentIds: readonly string[];
+}

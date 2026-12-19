@@ -17,8 +17,13 @@ export function isBookSlug(value: string): boolean {
 }
 
 /** Acepta el UUID en minúsculas, como lo devuelve Postgres y como se arman las rutas. */
-export function isQuoteId(value: string): boolean {
+export function isUuid(value: string): boolean {
   return UUID.test(value);
+}
+
+/** Los Quotes, comentarios e hilos usan `uuid` como clave primaria. */
+export function isQuoteId(value: string): boolean {
+  return isUuid(value);
 }
 
 /** Número de capítulo: entero de 1 a 9999 (el mismo rango que acepta la URL). */

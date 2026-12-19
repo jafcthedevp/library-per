@@ -4,11 +4,7 @@
  * códigos de Postgres y PostgREST; aquí se convierten en lo que ve el lector.
  */
 
-/** Lo que importa de un error de PostgREST (`PostgrestError`). */
-export interface DatabaseErrorInfo {
-  code: string;
-  message: string;
-}
+import type { DatabaseErrorInfo } from "@/lib/data/community-writes";
 
 /** Qué se intentaba: un duplicado (`23505`) solo tiene sentido explicado al reportar. */
 export type CommunityOperation = "write" | "report";
