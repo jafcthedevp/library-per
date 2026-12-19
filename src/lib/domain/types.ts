@@ -170,3 +170,19 @@ export type CommentTarget =
   | { kind: "book"; bookSlug: string }
   | { kind: "quote"; quoteId: string }
   | { kind: "chapter"; bookSlug: string; chapterNumber: number };
+
+/**
+ * Quién está mirando la página (spec 0003). Nunca lleva el correo: al cliente solo le
+ * llegan el nombre público y las iniciales.
+ */
+export type Viewer =
+  | { kind: "anonymous" }
+  | {
+      kind: "member";
+      id: string;
+      displayName: string;
+      initials: string;
+      isAuthor: boolean;
+      /** false hasta que elige su nombre público. */
+      hasChosenName: boolean;
+    };
