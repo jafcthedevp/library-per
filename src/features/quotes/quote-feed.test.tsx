@@ -29,6 +29,7 @@ function item(n: number, bookSlug: string): FeedItem {
     chapterNumber: n,
     chapterTitle: `Capítulo ${n}`,
     coverColor: "#8C2F39",
+    fragmentMissing: false,
   };
 }
 
@@ -53,6 +54,19 @@ describe("Feed de Quotes", () => {
       screen.getByRole("link", { name: "Leer este capítulo" }),
     ).toHaveAttribute("href", "/libros/a/leer/1#quote-q-1");
     expect(screen.getByText(/Fragmento 1 de 3/u)).toBeInTheDocument();
+  });
+
+  it("si el párrafo del Quote cambió, lo avisa y enlaza al inicio del capítulo", async () => {
+    await renderFeed([{ ...item(1, "a"), fragmentMissing: true }]);
+
+    expect(
+      screen.getByText(
+        "No encontramos este fragmento: el párrafo original se editó o se eliminó.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Leer este capítulo" }),
+    ).toHaveAttribute("href", "/libros/a/leer/1");
   });
 
   it("avanza al siguiente fragmento y vuelve al inicio al final", async () => {

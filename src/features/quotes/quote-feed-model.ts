@@ -1,6 +1,11 @@
 import type { QuoteContext } from "@/lib/data/catalog";
 import { formatOrdinal } from "@/lib/domain/books";
 import type { BookCategory, HexColor } from "@/lib/domain/types";
+import { routes } from "@/lib/routes";
+
+/** Aviso de un Quote cuyo párrafo ya no está en el capítulo publicado. */
+export const FRAGMENT_MISSING_NOTICE =
+  "No encontramos este fragmento: el párrafo original se editó o se eliminó.";
 
 /** Datos mínimos de un Quote para el feed (no se envía el libro completo al cliente). */
 export interface FeedItem {
@@ -13,9 +18,16 @@ export interface FeedItem {
   chapterNumber: number;
   chapterTitle: string;
   coverColor: HexColor;
+  /** El párrafo del Quote se editó o se eliminó: se avisa y se enlaza sin ancla. */
+  fragmentMissing: boolean;
 }
 
-export function toFeedItem({ quote, book, chapter }: QuoteContext): FeedItem {
+export function toFeedItem({
+  quote,
+  book,
+  chapter,
+  fragmentMissing,
+}: QuoteContext): FeedItem {
   return {
     quoteId: quote.id,
     text: quote.text,
@@ -26,7 +38,18 @@ export function toFeedItem({ quote, book, chapter }: QuoteContext): FeedItem {
     chapterNumber: chapter.number,
     chapterTitle: chapter.title,
     coverColor: book.coverColor,
+    fragmentMissing,
   };
+}
+
+/**
+ * "Leer este capítulo": va al párrafo del Quote, o al inicio del capítulo si el
+ * fragmento ya no está.
+ */
+export function quoteReadHref(item: FeedItem): string {
+  return item.fragmentMissing
+    ? routes.chapter(item.bookSlug, item.chapterNumber)
+    : routes.chapterAtQuote(item.bookSlug, item.chapterNumber, item.quoteId);
 }
 
 export type FeedScope = "for-you" | "this-book";

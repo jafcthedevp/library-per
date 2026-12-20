@@ -15,6 +15,7 @@ import { routes } from "@/lib/routes";
 import type { CommentTarget } from "@/lib/domain/types";
 import { CommentsSheet } from "@/features/comments/comments-sheet";
 import { communityFor } from "@/features/comments/community-props";
+import { FRAGMENT_MISSING_NOTICE } from "@/features/quotes/quote-feed-model";
 
 export const metadata: Metadata = { title: "Comentarios" };
 
@@ -43,6 +44,7 @@ export default async function QuoteCommentsPage({
     <div className="bg-night">
       <CommentsSheet
         contextText={context.quote.text}
+        contextNotice={context.fragmentMissing ? FRAGMENT_MISSING_NOTICE : null}
         backgroundColor={deepCoverColor(context.book.coverColor)}
         closeHref={routes.quotes()}
         bookSlug={context.book.slug}

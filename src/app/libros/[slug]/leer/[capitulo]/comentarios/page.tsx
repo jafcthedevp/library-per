@@ -41,6 +41,7 @@ export default async function ChapterCommentsPage({
     <div className="bg-night">
       <CommentsSheet
         contextText={`Capítulo ${chapterNumber} · ${context.chapter.title}`}
+        contextNotice={null}
         backgroundColor={deepCoverColor(book.coverColor)}
         closeHref={routes.chapter(book.slug, chapterNumber)}
         bookSlug={book.slug}

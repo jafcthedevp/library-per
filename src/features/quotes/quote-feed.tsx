@@ -13,7 +13,9 @@ import { cn } from "@/lib/cn";
 import { deepCoverColor } from "@/lib/color";
 import { routes } from "@/lib/routes";
 import {
+  FRAGMENT_MISSING_NOTICE,
   nextIndex,
+  quoteReadHref,
   visibleItems,
   type FeedItem,
   type FeedScope,
@@ -91,10 +93,7 @@ export function QuoteFeed({ items, likes }: QuoteFeedProps) {
   }
 
   async function share(item: FeedItem) {
-    const url = new URL(
-      routes.chapterAtQuote(item.bookSlug, item.chapterNumber, item.quoteId),
-      window.location.origin,
-    ).toString();
+    const url = new URL(quoteReadHref(item), window.location.origin).toString();
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({ title: item.bookTitle, text: item.text, url });
@@ -159,6 +158,11 @@ export function QuoteFeed({ items, likes }: QuoteFeedProps) {
           <blockquote className="font-serif text-[28px] leading-[1.3]">
             “{current.text}”
           </blockquote>
+          {current.fragmentMissing && (
+            <p className="mt-4 text-sm text-zinc-200">
+              {FRAGMENT_MISSING_NOTICE}
+            </p>
+          )}
         </div>
 
         <div className="absolute top-[300px] right-2.5 flex flex-col items-center gap-3.5">
@@ -203,11 +207,7 @@ export function QuoteFeed({ items, likes }: QuoteFeedProps) {
             </p>
           </div>
           <Link
-            href={routes.chapterAtQuote(
-              current.bookSlug,
-              current.chapterNumber,
-              current.quoteId,
-            )}
+            href={quoteReadHref(current)}
             className="flex h-[52px] items-center justify-center rounded-full bg-snow-soft text-[15px] font-semibold text-zinc-900 no-underline"
           >
             Leer este capítulo

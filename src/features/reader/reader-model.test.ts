@@ -7,6 +7,7 @@ import {
   nextFontSize,
   normalizeSelection,
   parseChapterParam,
+  quoteAnchors,
 } from "@/features/reader/reader-model";
 
 const chapters: ChapterSummary[] = [1, 2, 3].map((number) => ({
@@ -81,5 +82,49 @@ describe("nextFontSize", () => {
     expect(nextFontSize("normal")).toBe("grande");
     expect(nextFontSize("grande")).toBe("muy-grande");
     expect(nextFontSize("muy-grande")).toBe("normal");
+  });
+});
+
+describe("quoteAnchors", () => {
+  const blocks = [
+    { kind: "heading", text: "Era muy tarde" },
+    { kind: "paragraph", text: "Era **muy** tarde y nadie llamó." },
+    { kind: "scene-break" },
+    { kind: "verse", lines: ["Primer verso,", "segundo verso."] },
+    { kind: "paragraph", text: "Y otra vez era muy tarde." },
+  ] as const;
+
+  it("ancla cada Quote en el primer párrafo que lo contiene, sin contar títulos", () => {
+    const anchors = quoteAnchors(
+      blocks,
+      [
+        { id: "q1", text: "Era muy tarde" },
+        { id: "q2", text: "nadie llamó" },
+        { id: "q3", text: "verso,\nsegundo" },
+      ],
+      true,
+    );
+    expect([...anchors]).toEqual([
+      [1, ["q1", "q2"]],
+      [3, ["q3"]],
+    ]);
+  });
+
+  it("en un clásico compara con los asteriscos tal cual", () => {
+    const anchors = quoteAnchors(
+      [{ kind: "paragraph", text: "La señora de*** llegó." }],
+      [
+        { id: "q1", text: "La señora de*** llegó." },
+        { id: "q2", text: "La señora de llegó." },
+      ],
+      false,
+    );
+    expect([...anchors]).toEqual([[0, ["q1"]]]);
+  });
+
+  it("un Quote que no está en el texto no se ancla", () => {
+    expect(
+      quoteAnchors(blocks, [{ id: "q1", text: "No está" }], true).size,
+    ).toBe(0);
   });
 });

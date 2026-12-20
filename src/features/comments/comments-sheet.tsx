@@ -23,6 +23,8 @@ const TABS: readonly PillTab<SheetTab>[] = [
 interface CommentsSheetProps {
   /** Texto sobre el que se comenta (el Quote o el título del capítulo). */
   contextText: string;
+  /** Aviso sobre ese texto (un Quote cuyo párrafo ya no está), o `null`. */
+  contextNotice: string | null;
   /** Fondo detrás de la hoja (color profundo de la portada). */
   backgroundColor: string;
   closeHref: string;
@@ -37,6 +39,7 @@ interface CommentsSheetProps {
 /** Hoja inferior de comentarios e hilos (pantalla móvil). */
 export function CommentsSheet({
   contextText,
+  contextNotice,
   backgroundColor,
   closeHref,
   bookSlug,
@@ -58,6 +61,11 @@ export function CommentsSheet({
         >
           “{contextText}”
         </p>
+        {contextNotice !== null && (
+          <p className="mx-6 -mt-3 mb-6 text-sm text-zinc-200">
+            {contextNotice}
+          </p>
+        )}
 
         <section
           aria-labelledby="comentarios-titulo"

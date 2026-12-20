@@ -7,6 +7,7 @@ describe("ChapterContent", () => {
   it("muestra cada verso de una estrofa en su propia línea", () => {
     const { container } = render(
       <ChapterContent
+        quotes={[]}
         formatted={false}
         blocks={[
           {
@@ -31,6 +32,7 @@ describe("ChapterContent", () => {
   it("muestra el separador de escena como una pausa entre párrafos", () => {
     render(
       <ChapterContent
+        quotes={[]}
         formatted={false}
         blocks={[
           { kind: "paragraph", text: "Antes." },
@@ -48,6 +50,7 @@ describe("ChapterContent", () => {
   it("muestra las secciones del capítulo como subtítulos", () => {
     render(
       <ChapterContent
+        quotes={[]}
         formatted={false}
         blocks={[
           { kind: "heading", text: "II" },
@@ -63,6 +66,7 @@ describe("ChapterContent", () => {
   it("en un libro propio muestra la negrita y la cursiva sin sus marcas", () => {
     const { container } = render(
       <ChapterContent
+        quotes={[]}
         formatted
         blocks={[
           { kind: "paragraph", text: "Era **muy** tarde y *nadie* llamó." },
@@ -80,6 +84,7 @@ describe("ChapterContent", () => {
   it("en un clásico muestra los asteriscos tal cual", () => {
     const { container } = render(
       <ChapterContent
+        quotes={[]}
         formatted={false}
         blocks={[
           { kind: "paragraph", text: "La señora de*** y el señor de***." },
@@ -93,15 +98,43 @@ describe("ChapterContent", () => {
     );
   });
 
-  it("marca el Quote con su ancla para llegar desde el feed", () => {
+  it("un bloque Quote lleva su ancla para llegar desde el feed", () => {
     const { container } = render(
       <ChapterContent
+        quotes={[]}
         formatted={false}
         blocks={[{ kind: "quote", quoteId: "q-1", text: "Una frase." }]}
       />,
     );
-    expect(container.querySelector("#quote-q-1")).toHaveTextContent(
-      "Una frase.",
+    expect(
+      container.querySelector("#quote-q-1")?.parentElement,
+    ).toHaveTextContent("Una frase.");
+  });
+
+  it("ancla cada Quote en el párrafo que lo contiene, con el aviso de llegada", () => {
+    const { container } = render(
+      <ChapterContent
+        formatted
+        quotes={[
+          { id: "q-1", text: "muy tarde" },
+          { id: "q-2", text: "nadie llamó" },
+        ]}
+        blocks={[
+          { kind: "paragraph", text: "Primero." },
+          { kind: "paragraph", text: "Era **muy** tarde y nadie llamó." },
+        ]}
+      />,
     );
+
+    const first = container.querySelector("#quote-q-1");
+    const second = container.querySelector("#quote-q-2");
+    expect(first?.parentElement).toBe(second?.parentElement);
+    expect(first?.parentElement).toHaveTextContent(
+      "Llegaste aquí desde este Quote",
+    );
+    expect(first?.parentElement).toHaveTextContent(
+      "Era muy tarde y nadie llamó.",
+    );
+    expect(first?.parentElement).not.toHaveTextContent("Primero.");
   });
 });

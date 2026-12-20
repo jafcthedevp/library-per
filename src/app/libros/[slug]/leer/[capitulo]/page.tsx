@@ -44,7 +44,7 @@ export default async function ReaderPage({ params }: ReaderPageProps) {
   const context = await loadChapter(params);
   if (!context) notFound();
 
-  const { book, chapter, chapters, position } = context;
+  const { book, chapter, chapters, position, quotes } = context;
   const { previous, next } = adjacentChapters(chapters, chapter.number);
 
   return (
@@ -109,6 +109,7 @@ export default async function ReaderPage({ params }: ReaderPageProps) {
           >
             <ChapterContent
               blocks={chapter.blocks}
+              quotes={quotes}
               formatted={book.shelf === "mine"}
             />
           </SelectableChapterText>

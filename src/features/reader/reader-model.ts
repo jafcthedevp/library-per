@@ -1,4 +1,9 @@
-import type { ChapterSummary } from "@/lib/domain/types";
+import { blockText } from "@/lib/domain/books";
+import type {
+  ChapterBlock,
+  ChapterQuote,
+  ChapterSummary,
+} from "@/lib/domain/types";
 
 export type ReaderTheme = "light" | "dark";
 
@@ -69,4 +74,31 @@ export function nextFontSize(current: FontSizeId): FontSizeId {
   const index = FONT_SIZES.findIndex((size) => size.id === current);
   const next = FONT_SIZES[(index + 1) % FONT_SIZES.length];
   return next ? next.id : current;
+}
+
+/**
+ * En qué bloque del capítulo está cada Quote: el primero cuyo texto lo contiene (párrafos,
+ * estrofas y bloques `quote`; los títulos no cuentan), con la regla de la base: en un
+ * libro propio (`formatted`) se compara sin asteriscos. Devuelve, por índice de bloque,
+ * los ids de sus Quotes en el orden recibido. Un Quote que no se encuentra no se ancla.
+ */
+export function quoteAnchors(
+  blocks: readonly ChapterBlock[],
+  quotes: readonly ChapterQuote[],
+  formatted: boolean,
+): ReadonlyMap<number, readonly string[]> {
+  const texts = blocks.map((block) => {
+    if (block.kind === "heading" || block.kind === "scene-break") return null;
+    const text = blockText(block);
+    return formatted ? text.replaceAll("*", "") : text;
+  });
+  const anchors = new Map<number, string[]>();
+  for (const quote of quotes) {
+    const index = texts.findIndex(
+      (text) => text !== null && text.includes(quote.text),
+    );
+    if (index === -1) continue;
+    anchors.set(index, [...(anchors.get(index) ?? []), quote.id]);
+  }
+  return anchors;
 }

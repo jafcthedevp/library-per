@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   nextIndex,
+  quoteReadHref,
   visibleItems,
   withQuoteLike,
   type FeedItem,
@@ -17,10 +18,23 @@ function item(quoteId: string, bookSlug: string): FeedItem {
     chapterNumber: 1,
     chapterTitle: "Cap",
     coverColor: "#000000",
+    fragmentMissing: false,
   };
 }
 
 const feed = [item("q1", "a"), item("q2", "b"), item("q3", "a")];
+
+describe("quoteReadHref", () => {
+  it("lleva al párrafo del Quote", () => {
+    expect(quoteReadHref(item("q1", "a"))).toBe("/libros/a/leer/1#quote-q1");
+  });
+
+  it("si el fragmento ya no está, lleva al inicio del capítulo", () => {
+    expect(quoteReadHref({ ...item("q1", "a"), fragmentMissing: true })).toBe(
+      "/libros/a/leer/1",
+    );
+  });
+});
 
 describe("visibleItems", () => {
   it("Para ti muestra todo el feed", () => {
