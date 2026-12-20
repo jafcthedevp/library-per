@@ -1,6 +1,7 @@
 # 0008 · Cuenta con contraseña
 
-- **Estado:** Aprobada (2026-12-20)
+- **Estado:** Implementada (2026-12-20). Falta la prueba manual del autor: los cinco
+  primeros criterios de aceptación (ver "Pendiente" en el bloque 3).
 - **Fecha:** 2026-12-20
 - **Depende de:** 0003 (sesión, nombre público, menú de usuario). Adelanta el `@usuario`
   de 0006.
@@ -184,10 +185,14 @@ cambiar, con la sesión actual) y "Teléfono" (`/cuenta/telefono`: ver, cambiar 
       incorrecta dan el mismo mensaje.
 - [ ] "Entrar con un código" funciona para una cuenta existente y no crea cuentas.
 - [ ] Recuperar la contraseña con el código permite entrar con la contraseña nueva.
-- [ ] Dos cuentas no pueden tener el mismo `@usuario`, aunque se escriba con mayúsculas.
-- [ ] Nadie lee el teléfono de otra persona, ni como anónimo ni con sesión.
-- [ ] Ni `anon` ni `authenticated` pueden ejecutar `login_email`.
-- [ ] Una cuenta anterior sin `@usuario` va a "Completa tu cuenta" al entrar.
+- [x] Dos cuentas no pueden tener el mismo `@usuario`, aunque se escriba con mayúsculas
+      (`0008_cuenta.sql`).
+- [x] Nadie lee el teléfono de otra persona, ni como anónimo ni con sesión
+      (`0008_cuenta.sql` y `pnpm test:db`).
+- [x] Ni `anon` ni `authenticated` pueden ejecutar `login_email` (`0008_cuenta.sql` y
+      `pnpm test:db`).
+- [x] Una cuenta anterior sin `@usuario` va a "Completa tu cuenta" al entrar (probado por
+      el autor con su cuenta en el bloque 2).
 
 ## Pruebas
 
@@ -291,6 +296,39 @@ cambiar, con la sesión actual) y "Teléfono" (`/cuenta/telefono`: ver, cambiar 
   Resend solo se puede registrar el correo del autor, que ya tiene cuenta: para probar el
   registro completo hay que usar otra dirección que Resend acepte o verificar el dominio.
 
+### Resultado del bloque 3
+
+- **Entrar (`/entrar`, `PasswordSignInForm`):** "@usuario o correo" y "Contraseña" (con
+  "Mostrar"), y los enlaces "¿Olvidaste tu contraseña?", "Entrar con un código" y "Crear
+  cuenta". `signInWithPassword` reconoce el identificador (`parseLoginIdentifier`); con un
+  `@usuario` busca el correo con la clave secreta (`findLoginEmail`). Un `@usuario` que no
+  existe y una contraseña incorrecta dan el mismo mensaje. Sin `SUPABASE_SECRET_KEY`,
+  entrar con `@usuario` responde el error genérico y lo registra (con correo sigue
+  funcionando). Una cuenta sin confirmar (Supabase solo lo dice tras una contraseña
+  correcta) reenvía el código y pasa a "Confirmar y entrar" sin salir de la página.
+- **Entrar con código** pasa a `/entrar/codigo`, con el formulario de 0003, ahora
+  `EmailCodeForm` (el mismo de la recuperación, con otro texto en el botón).
+- **Recuperar (`/recuperar`):** correo → código (`verifyOtp`, `type: "recovery"`) →
+  `/cuenta/contrasena` con la sesión de recuperación. Con sesión, `/recuperar` lleva
+  directo a cambiar la contraseña.
+- **Contraseña (`/cuenta/contrasena`):** crear o cambiar con `updateUser`. Al guardar dice
+  "Contraseña actualizada." con el foco y "Continuar" hacia `siguiente`.
+- **Teléfono (`/cuenta/telefono`):** muestra el guardado (`getOwnPhone`, una petición por
+  la clave primaria); guardar lo normaliza y vacío lo quita (`deleteOwnPhone`).
+- **Menú:** nombre y `@usuario`, "Cambiar nombre", "Contraseña", "Teléfono", "Estudio"
+  (autor) y "Salir"; "Completa tu cuenta" mientras falte el `@usuario`.
+- **Código compartido:** `SignupCodeStep` (confirmar la cuenta tras el registro o al
+  entrar sin confirmar) y `PhoneFailedNotice` salen del registro; `PasswordField` y
+  `TextField` sirven a todos los formularios.
+- **Pruebas:** componentes de entrar con contraseña (6), contraseña nueva (2), teléfono
+  (3) y el menú (`@usuario`, enlaces y el recorrido con Tab, que ahora tiene dos
+  elementos más); el mensaje de `reauthentication_needed`. `pnpm test:db` 63 (el
+  anónimo no lee ni borra teléfonos); `pnpm check` 841; `pnpm build` sin errores.
+- **Pendiente:** la prueba manual. Entrar con `@usuario` necesita `SUPABASE_SECRET_KEY` en
+  `.env.local` (aún no está); recuperar la contraseña necesita la plantilla "Reset
+  Password" con `{{ .Token }}`. La revisión a 1440 px y 390 px sigue pendiente (el MCP de
+  Playwright no conecta).
+
 ## Decisiones y desviaciones
 
 - 2026-12-20: acceso con contraseña y registro con `@usuario`; teléfono opcional y sin
@@ -299,3 +337,6 @@ cambiar, con la sesión actual) y "Teléfono" (`/cuenta/telefono`: ver, cambiar 
   público en `profiles`, así que comprobar si está libre es una lectura normal; y elegirlo
   es un `update` que el trigger valida y bloquea después de la primera vez. Dos funciones
   menos expuestas en la API, con las mismas garantías.
+- 2026-12-20 (bloque 3): entrar con código vive en `/entrar/codigo` para que `/entrar` sea
+  el acceso con contraseña. "Contraseña actualizada" se muestra en la misma página con
+  "Continuar", en vez de llevar el aviso a `siguiente` (no hay avisos entre páginas).
