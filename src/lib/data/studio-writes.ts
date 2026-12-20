@@ -1,5 +1,5 @@
 /**
- * Escrituras del Estudio (spec 0004, parte 1). Reciben el cliente CON la sesión del
+ * Escrituras del Estudio (spec 0004). Reciben el cliente CON la sesión del
  * autor: las funciones de la base (`create_own_book`, `create_own_chapter`,
  * `save_chapter`) ponen el dueño, la posición, el slug y el número, eligen dónde se
  * guarda el texto y comprueban la versión; RLS comprueba que el libro es suyo. No lanzan
@@ -14,6 +14,7 @@ import type { CatalogClient } from "@/lib/data/supabase";
 import {
   isBookSlug,
   isChapterNumber,
+  isQuoteId,
   isTimestamp,
 } from "@/lib/domain/identifiers";
 import type { ChapterBlock, HexColor, OwnCategory } from "@/lib/domain/types";
@@ -173,6 +174,45 @@ export async function deleteLastChapter(
     .eq("id", chapterId)
     .eq("status", "borrador")
     .gt("number", 1)
+    .select("id");
+  if (error) return { ok: false, error };
+  return { ok: true, value: data.length > 0 };
+}
+
+/**
+ * Crea Quotes de un capítulo publicado (función `create_quotes`, en una transacción): o
+ * se crean todos o ninguno. La base comprueba el dueño, que el capítulo esté publicado y
+ * que cada texto (de 1 a 280 caracteres) esté en lo publicado y no sea ya un Quote.
+ * Devuelve los ids, en el orden de `texts`.
+ */
+export async function createQuotes(
+  client: CatalogClient,
+  chapterId: string,
+  texts: readonly string[],
+): Promise<WriteResult<string[]>> {
+  const { data, error } = await client.rpc("create_quotes", {
+    p_chapter_id: chapterId,
+    p_texts: [...texts],
+  });
+  if (error) return { ok: false, error };
+  if (data.length !== texts.length || !data.every(isQuoteId)) {
+    return { ok: false, error: unexpectedResult("create_quotes") };
+  }
+  return { ok: true, value: data };
+}
+
+/**
+ * Quita un Quote (RLS: solo el dueño del libro); la base borra en cascada sus Me gusta y
+ * comentarios. `false` si no se borró nada (ya no existe o no es del autor).
+ */
+export async function deleteQuote(
+  client: CatalogClient,
+  quoteId: string,
+): Promise<WriteResult<boolean>> {
+  const { data, error } = await client
+    .from("quotes")
+    .delete()
+    .eq("id", quoteId)
     .select("id");
   if (error) return { ok: false, error };
   return { ok: true, value: data.length > 0 };

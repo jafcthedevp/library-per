@@ -18,9 +18,16 @@ import type {
   Book,
   Chapter,
   ChapterBlock,
+  ChapterQuote,
   OwnBook,
   PendingChapterChanges,
 } from "@/lib/domain/types";
+
+/** Un Quote del capítulo, como lo lista el Estudio. */
+export interface StudioQuote extends ChapterQuote {
+  /** El texto publicado ya no contiene el fragmento (`missing_since`). */
+  fragmentMissing: boolean;
+}
 
 export interface StudioChapter {
   /** El libro, con todos sus capítulos visibles (sin texto) en orden. */
@@ -33,6 +40,8 @@ export interface StudioChapter {
   updatedAt: string;
   /** Cambios sin publicar (solo un capítulo publicado puede tenerlos). */
   pending: PendingChapterChanges | null;
+  /** Quotes del capítulo, en el orden del feed. */
+  quotes: readonly StudioQuote[];
 }
 
 interface PendingChangesRow {
@@ -98,6 +107,7 @@ export async function queryStudioChapter(
     .eq("owner_id", ownerId)
     .eq("current.number", chapterNumber)
     .order("number", { referencedTable: "chapters" })
+    .order("feed_position", { referencedTable: "current.quotes" })
     .maybeSingle();
   if (error) throw new CatalogQueryError("queryStudioChapter", error);
   if (!data) return null;
@@ -117,6 +127,11 @@ export async function queryStudioChapter(
     pending: current.pending
       ? toPendingChanges(current.pending, "book.current.pending")
       : null,
+    quotes: current.quotes.map((quote) => ({
+      id: quote.id,
+      text: quote.text,
+      fragmentMissing: quote.missing_since !== null,
+    })),
   };
 }
 

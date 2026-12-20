@@ -1,16 +1,18 @@
 /**
  * Escrituras del Estudio contra la base REAL, como anónimo (`pnpm test:db`). El anónimo
- * no puede ejecutar las funciones de crear, guardar ni publicar, ni borrar capítulos o
- * cambios sin publicar (42501, sin permiso): eso comprueba que existen con esos nombres y
- * argumentos (si no, PostgREST respondería PGRST202) y que no escriben nada. Lo que hace
- * el autor lo cubren las pruebas SQL `0004_*.sql`.
+ * no puede ejecutar las funciones de crear, guardar ni publicar, ni borrar capítulos,
+ * cambios sin publicar o Quotes (42501, sin permiso): eso comprueba que existen con esos
+ * nombres y argumentos (si no, PostgREST respondería PGRST202) y que no escriben nada. Lo
+ * que hace el autor lo cubren las pruebas SQL `0004_*.sql`.
  */
 import { describe, expect, it } from "vitest";
 
 import {
   createOwnBook,
   createOwnChapter,
+  createQuotes,
   deleteLastChapter,
+  deleteQuote,
   discardChapterChanges,
   publishChapter,
   saveChapter,
@@ -63,6 +65,16 @@ describe("escrituras del Estudio (anónimo)", () => {
 
   it("el anónimo no puede borrar capítulos", async () => {
     const result = await deleteLastChapter(client, NO_CHAPTER);
+    expect(result).toMatchObject({ ok: false, error: { code: "42501" } });
+  });
+
+  it("el anónimo no puede crear Quotes", async () => {
+    const result = await createQuotes(client, NO_CHAPTER, ["Un fragmento."]);
+    expect(result).toMatchObject({ ok: false, error: { code: "42501" } });
+  });
+
+  it("el anónimo no puede quitar Quotes", async () => {
+    const result = await deleteQuote(client, NO_CHAPTER);
     expect(result).toMatchObject({ ok: false, error: { code: "42501" } });
   });
 });

@@ -33,10 +33,11 @@ const BOOK_WITH_READER_CHAPTER =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks, quotes(id, text))` as const;
 /**
  * Lo mismo para el editor del Estudio: el capítulo pedido trae además su id, su versión
- * (`updated_at`) y sus cambios sin publicar (`chapter_drafts`, uno a uno).
+ * (`updated_at`), sus cambios sin publicar (`chapter_drafts`, uno a uno) y todos sus
+ * Quotes, también los que ya no se encuentran.
  */
 export const BOOK_WITH_STUDIO_CHAPTER =
-  `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks, id, updated_at, pending:chapter_drafts(title, blocks, updated_at))` as const;
+  `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks, id, updated_at, pending:chapter_drafts(title, blocks, updated_at), quotes(id, text, missing_since))` as const;
 const QUOTE_WITH_CONTEXT =
   `id, text, missing_since, chapter:chapters!inner(${CHAPTER_SUMMARY}, book:books!inner(${BOOK_INFO}))` as const;
 
