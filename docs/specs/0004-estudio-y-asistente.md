@@ -1,7 +1,7 @@
 # 0004 · Estudio de escritura
 
-- **Estado:** En curso. Parte 1 (escribir y publicar) aprobada el 2026-12-19; bloques 1 y 2
-  implementados y probados
+- **Estado:** En curso. Parte 1 (escribir y publicar) aprobada el 2026-12-19; bloques 1, 2
+  y 3 implementados y probados
 - **Fecha:** 2026-12-15 (detallada el 2026-12-19)
 - **Depende de:** 0002, 0003
 
@@ -137,9 +137,9 @@ suyo o es un clásico)`; crear, editar y borrar con la misma condición de dueñ
 - `queryStudioChapter` embebe además `pending:chapter_drafts(title, blocks, updated_at)`
   del capítulo pedido y su `updated_at`. Sigue siendo una petición.
 - Escrituras en `src/lib/data/studio-writes.ts` (reciben el cliente, probadas contra la
-  base): `createOwnBook`, `createOwnChapter`, `saveChapter` (fila de `chapters` o
-  `chapter_drafts` según el estado, filtrando por `updated_at`; devuelve el nuevo),
-  `publishChapter`, `discardChapterChanges`, `deleteLastChapter`.
+  base): `createOwnBook`, `createOwnChapter`, `saveChapter` (función `save_chapter`:
+  fila de `chapters` o `chapter_drafts` según el estado, comprobando el `updated_at`;
+  devuelve el nuevo), `publishChapter`, `discardChapterChanges`, `deleteLastChapter`.
 - Server Actions en `src/features/studio/studio-actions.ts`. Cada una: vuelve a leer la
   sesión y exige rol de autor, valida la entrada (`identifiers.ts`, `studio-model.ts`),
   escribe con `createActionClient()`, traduce el error y refresca lo necesario
@@ -280,6 +280,51 @@ Cada bloque termina con `pnpm check`, `pnpm build`, la revisión de consultas y 
 - **Prueba manual:** hecha por el autor el 2026-12-19 (crear un libro, ver que no aparece
   en la galería, crear un segundo capítulo). La página del capítulo sigue mostrando el
   texto sin editor hasta el bloque 3.
+
+### Resultado del bloque 3
+
+- **Migración `guardar_capitulo`** (`20261220022834`): función `save_chapter(chapter_id,
+title, blocks, expected_updated_at)` → nuevo `updated_at`, `security invoker`. Bloquea
+  la fila del capítulo (`for update`); si es borrador, actualiza su fila; si está
+  publicado, actualiza sus cambios sin publicar o los crea. En cada caso compara la
+  versión que vio el editor (la del borrador, la de los cambios o, si aún no los hay, la
+  del publicado) y, si no coincide, rechaza con `jf_stale_chapter` sin escribir. Se
+  aplicó como la del bloque 1 (`pnpm db:run` en una transacción que la registra).
+- **Desviación:** la spec preveía dos escrituras directas filtradas por `updated_at`. Se
+  cambió por una función porque el destino depende del estado del capítulo en la base (no
+  del que diga el navegador) y "crear los cambios sin publicar solo si el publicado no
+  cambió" no cabe en una petición de PostgREST.
+- **Datos:** `queryStudioChapter` embebe `id`, `updated_at` y
+  `pending:chapter_drafts(title, blocks, updated_at)` en la misma petición;
+  `PendingChapterChanges` en `types.ts`; `isTimestamp` valida la versión; `saveChapter` y
+  `chapterBlocksToJson` en `studio-writes.ts`. Como anónimo, la consulta del editor
+  responde 42501 (no puede ni pedir `chapter_drafts`); en la app solo la llama un autor.
+- **Editor** (`chapter-editor.tsx`, cliente; la lógica en `chapter-editor-model.ts` y
+  `chapter-text-model.ts`): campos "Título del capítulo" y "Texto del capítulo" con
+  etiqueta visible; "Diálogo" y "Separador de escena" insertan en el cursor y devuelven
+  el foco; recuento de palabras en vivo; aviso de marcas de formato (descrito en el
+  campo); errores de título vacío o texto largo junto al campo, sin enviar.
+- **Guardado:** 1 s tras la última tecla, un guardado a la vez (lo escrito mientras tanto
+  va en el siguiente, con la versión nueva). Indicador en `role="status"`: "Guardado",
+  "Sin guardar" (estado añadido para el segundo de espera y para campos con error),
+  "Guardando…", "No se pudo guardar." con "Reintentar", o el mensaje de conflicto. Con
+  conflicto, los campos pasan a solo lectura (el texto se puede copiar) y no se guarda
+  más. `beforeunload` con cambios sin guardar; al ir a otro capítulo, lo que esperaba se
+  guarda antes de salir.
+- **Server Action `autosaveChapter`:** valida la entrada entera (`readSaveChapterInput`),
+  exige rol de autor, guarda y hace `refresh()` para que la cabecera ("Publicado ·
+  cambios sin publicar"), la barra lateral y la página que guarda el navegador para
+  volver atrás no queden viejas. No toca la caché del catálogo (nada público cambia).
+- **Capítulo no editable:** aviso "Este capítulo tiene bloques que el editor aún no
+  admite." y el texto como antes, sin editor.
+- **Pruebas:** `pnpm check` 672; `pnpm db:test` todos los archivos (nuevo
+  `0004_guardar_capitulo.sql`, 15 casos: borrador, publicado sin y con cambios, versión
+  vieja en cada caso, tras publicar, bloques inválidos, título vacío, otro autor, lector
+  y anónimo); `pnpm test:db` 46; `pnpm build` sin errores. Asesores: solo los avisos de
+  antes.
+- **Prueba manual:** hecha por el autor el 2026-12-19 (escribir, recargar, editar un
+  capítulo publicado sin que cambie el lector, dos pestañas). Sigue pendiente la revisión
+  a 1440 px y 390 px (el MCP de Playwright no conecta).
 
 ## Parte 2 (resumen, se detalla después)
 
