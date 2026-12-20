@@ -567,7 +567,10 @@ export type Database = {
         Returns: string
       }
       create_own_chapter: { Args: { p_book_slug: string }; Returns: number }
-      publish_chapter: { Args: { p_chapter_id: string }; Returns: undefined }
+      publish_chapter: {
+        Args: { p_chapter_id: string; p_expected_updated_at?: string }
+        Returns: string
+      }
       reaction_counts: {
         Args: { book_slug: string }
         Returns: {

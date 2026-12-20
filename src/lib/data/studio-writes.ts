@@ -117,3 +117,63 @@ export async function saveChapter(
   }
   return { ok: true, value: data };
 }
+
+/**
+ * Publica un borrador o los cambios sin publicar de un capítulo publicado (función
+ * `publish_chapter`, en una transacción) si su versión sigue siendo `expectedVersion`, y
+ * devuelve la versión nueva de la fila. Rechaza un capítulo vacío (`jf_empty_chapter`) y
+ * una versión que no coincide (`jf_stale_chapter`).
+ */
+export async function publishChapter(
+  client: CatalogClient,
+  chapterId: string,
+  expectedVersion: string,
+): Promise<WriteResult<string>> {
+  const { data, error } = await client.rpc("publish_chapter", {
+    p_chapter_id: chapterId,
+    p_expected_updated_at: expectedVersion,
+  });
+  if (error) return { ok: false, error };
+  if (!isTimestamp(data)) {
+    return { ok: false, error: unexpectedResult("publish_chapter") };
+  }
+  return { ok: true, value: data };
+}
+
+/**
+ * Descarta los cambios sin publicar (RLS: solo el dueño). `false` si no había nada que
+ * descartar (otra pestaña publicó o descartó antes).
+ */
+export async function discardChapterChanges(
+  client: CatalogClient,
+  chapterId: string,
+): Promise<WriteResult<boolean>> {
+  const { data, error } = await client
+    .from("chapter_drafts")
+    .delete()
+    .eq("chapter_id", chapterId)
+    .select("chapter_id");
+  if (error) return { ok: false, error };
+  return { ok: true, value: data.length > 0 };
+}
+
+/**
+ * Borra un capítulo en borrador que no es el primero. El trigger
+ * `chapters_before_delete` exige además que sea el último (`jf_not_last_chapter`) y no
+ * esté publicado (`jf_chapter_published`). `false` si no se borró nada (no existe, no es
+ * del autor, está publicado o es el capítulo 1).
+ */
+export async function deleteLastChapter(
+  client: CatalogClient,
+  chapterId: string,
+): Promise<WriteResult<boolean>> {
+  const { data, error } = await client
+    .from("chapters")
+    .delete()
+    .eq("id", chapterId)
+    .eq("status", "borrador")
+    .gt("number", 1)
+    .select("id");
+  if (error) return { ok: false, error };
+  return { ok: true, value: data.length > 0 };
+}

@@ -17,6 +17,7 @@ import { parseChapterBlocks } from "@/lib/domain/chapter-blocks";
 import type {
   Book,
   Chapter,
+  ChapterBlock,
   OwnBook,
   PendingChapterChanges,
 } from "@/lib/domain/types";
@@ -131,4 +132,58 @@ export async function queryIsAuthor(
     .maybeSingle();
   if (error) throw new CatalogQueryError("queryIsAuthor", error);
   return data?.role === "author";
+}
+
+/** Estado y versión actuales de un capítulo, para comprobarlos antes de escribir. */
+export interface ChapterVersion {
+  number: number;
+  status: Chapter["status"];
+  /** La de los cambios sin publicar si existen; si no, la de la fila del capítulo. */
+  version: string;
+  hasPendingChanges: boolean;
+}
+
+/** `null` si el capítulo no existe o quien pide no puede verlo. */
+export async function queryChapterVersion(
+  client: CatalogClient,
+  chapterId: string,
+): Promise<ChapterVersion | null> {
+  const { data, error } = await client
+    .from("chapters")
+    .select("number, status, updated_at, pending:chapter_drafts(updated_at)")
+    .eq("id", chapterId)
+    .maybeSingle();
+  if (error) throw new CatalogQueryError("queryChapterVersion", error);
+  if (!data) return null;
+  return {
+    number: data.number,
+    status: data.status,
+    version: data.pending?.updated_at ?? data.updated_at,
+    hasPendingChanges: data.pending !== null,
+  };
+}
+
+/** Título, texto y versión de la fila de un capítulo (sin sus cambios sin publicar). */
+export interface ChapterText {
+  title: string;
+  blocks: readonly ChapterBlock[];
+  version: string;
+}
+
+export async function queryChapterText(
+  client: CatalogClient,
+  chapterId: string,
+): Promise<ChapterText | null> {
+  const { data, error } = await client
+    .from("chapters")
+    .select("title, blocks, updated_at")
+    .eq("id", chapterId)
+    .maybeSingle();
+  if (error) throw new CatalogQueryError("queryChapterText", error);
+  if (!data) return null;
+  return {
+    title: data.title,
+    blocks: parseChapterBlocks(data.blocks, "chapter.blocks"),
+    version: data.updated_at,
+  };
 }

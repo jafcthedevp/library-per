@@ -8,6 +8,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+  queryChapterText,
+  queryChapterVersion,
   queryIsAuthor,
   queryStudioBooks,
   queryStudioChapter,
@@ -88,5 +90,39 @@ describe("queryIsAuthor (anónimo)", () => {
   it("un usuario que no existe no es autor, en una petición", async () => {
     await expect(queryIsAuthor(client, NOBODY)).resolves.toBe(false);
     expect(requests).toBe(1);
+  });
+});
+
+describe("queryChapterVersion (anónimo)", () => {
+  it("el anónimo no puede pedir la versión: embebe los cambios sin publicar (42501)", async () => {
+    await expect(queryChapterVersion(client, NOBODY)).rejects.toMatchObject({
+      name: "CatalogQueryError",
+      message: expect.stringMatching(/chapter_drafts \(42501\)$/u),
+    });
+    expect(requests).toBe(1);
+  });
+});
+
+describe("queryChapterText (anónimo)", () => {
+  it("un capítulo que no existe devuelve null en una petición", async () => {
+    await expect(queryChapterText(client, NOBODY)).resolves.toBeNull();
+    expect(requests).toBe(1);
+  });
+
+  it("lee el título, el texto y la versión de un capítulo publicado", async () => {
+    const { data, error } = await client
+      .from("chapters")
+      .select("id")
+      .eq("status", "publicado")
+      .limit(1)
+      .single();
+    if (error) throw new Error(`${error.message} (${error.code})`);
+    requests = 0;
+    const chapter = await queryChapterText(client, data.id);
+    expect(requests).toBe(1);
+    expect(chapter).not.toBeNull();
+    expect(chapter?.title.length).toBeGreaterThan(0);
+    expect(chapter?.blocks.length).toBeGreaterThan(0);
+    expect(chapter?.version).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
   });
 });
