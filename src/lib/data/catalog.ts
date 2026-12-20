@@ -42,7 +42,7 @@ import {
   queryQuoteById,
   queryQuoteFeed,
   queryShelfBooks,
-  type ChapterContext,
+  type PublishedChapterContext,
 } from "@/lib/data/catalog-queries";
 import {
   queryComments,
@@ -52,7 +52,7 @@ import {
 } from "@/lib/data/community-queries";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
 
-export type { ChapterContext, QuoteContext };
+export type { PublishedChapterContext, QuoteContext };
 
 function anonClient() {
   return createAnonClient(readSupabasePublicEnv(process.env));
@@ -89,7 +89,7 @@ export async function getBookBySlug(slug: string): Promise<Book | null> {
 async function cachedPublishedChapter(
   slug: string,
   chapterNumber: number,
-): Promise<ChapterContext | null> {
+): Promise<PublishedChapterContext | null> {
   "use cache";
   cacheCatalog();
   return queryPublishedChapter(anonClient(), slug, chapterNumber);
@@ -99,7 +99,7 @@ async function cachedPublishedChapter(
 export async function getPublishedChapter(
   slug: string,
   chapterNumber: number,
-): Promise<ChapterContext | null> {
+): Promise<PublishedChapterContext | null> {
   if (!isBookSlug(slug)) return null;
   return cachedPublishedChapter(slug, chapterNumber);
 }

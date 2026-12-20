@@ -167,6 +167,7 @@ describe("toQuoteContext", () => {
     const context = toQuoteContext({
       id: "q1",
       text: "Una frase",
+      missing_since: null,
       chapter: { ...chapterRow, number: 3, book: classicRow },
     });
     expect(context.quote).toEqual({
@@ -177,5 +178,16 @@ describe("toQuoteContext", () => {
     });
     expect(context.book).not.toHaveProperty("chapters");
     expect(context.chapter.number).toBe(3);
+    expect(context.fragmentMissing).toBe(false);
+  });
+
+  it("marca el fragmento como perdido si la base le puso fecha de pérdida", () => {
+    const context = toQuoteContext({
+      id: "q1",
+      text: "Una frase",
+      missing_since: "2026-12-20T15:00:00+00:00",
+      chapter: { ...chapterRow, book: classicRow },
+    });
+    expect(context.fragmentMissing).toBe(true);
   });
 });

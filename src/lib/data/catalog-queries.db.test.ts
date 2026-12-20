@@ -118,6 +118,28 @@ describe("catálogo en Supabase (anónimo)", () => {
     ).resolves.toBeNull();
   });
 
+  it("un capítulo trae sus Quotes encontrados, en el orden del feed y en la misma petición", async () => {
+    const feed = await queryQuoteFeed(client);
+    const found = feed.find((item) => !item.fragmentMissing);
+    const slug = found?.book.slug ?? REFERENCE_SLUG;
+    const chapterNumber =
+      found?.chapter.number ?? reference.chapters[0]?.number ?? 1;
+
+    requests = [];
+    const context = await queryPublishedChapter(client, slug, chapterNumber);
+    expect(requests).toHaveLength(1);
+    expect(context?.quotes).toEqual(
+      feed
+        .filter(
+          (item) =>
+            item.book.slug === slug &&
+            item.chapter.number === chapterNumber &&
+            !item.fragmentMissing,
+        )
+        .map(({ quote }) => ({ id: quote.id, text: quote.text })),
+    );
+  });
+
   it("el feed solo trae Quotes de capítulos publicados, en una petición", async () => {
     const feed = await queryQuoteFeed(client);
     expect(requests).toHaveLength(1);

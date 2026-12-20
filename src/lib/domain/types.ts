@@ -187,6 +187,9 @@ export interface Quote {
   text: string;
 }
 
+/** Un Quote del capítulo que se está leyendo, cuyo fragmento sigue en el texto publicado. */
+export type ChapterQuote = Pick<Quote, "id" | "text">;
+
 /**
  * Sobre qué se está comentando: el libro, un Quote del feed, un capítulo o un hilo (sus
  * respuestas). El hilo lleva el slug de su libro: la lista de hilos del libro muestra el

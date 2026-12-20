@@ -51,9 +51,10 @@ export interface BookWithChaptersRow extends BookRow {
   chapters: readonly ChapterSummaryRow[];
 }
 
-export interface QuoteRow {
-  id: string;
-  text: string;
+export interface QuoteRow extends Pick<
+  Tables<"quotes">,
+  "id" | "text" | "missing_since"
+> {
   chapter: ChapterSummaryRow & { book: BookRow };
 }
 
@@ -62,6 +63,11 @@ export interface QuoteContext {
   quote: Quote;
   book: BookInfo;
   chapter: ChapterSummary;
+  /**
+   * El fragmento ya no está en el capítulo publicado (el autor editó o eliminó el
+   * párrafo): el feed lo avisa y enlaza al capítulo sin ancla.
+   */
+  fragmentMissing: boolean;
 }
 
 export class CatalogRowError extends Error {
@@ -217,5 +223,6 @@ export function toQuoteContext(row: QuoteRow, path = "quote"): QuoteContext {
     },
     book,
     chapter,
+    fragmentMissing: row.missing_since !== null,
   };
 }

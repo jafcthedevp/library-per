@@ -374,6 +374,7 @@ export type Database = {
           created_at: string
           feed_position: number
           id: string
+          missing_since: string | null
           text: string
         }
         ComputedFields: never
@@ -382,6 +383,7 @@ export type Database = {
           created_at?: string
           feed_position: number
           id?: string
+          missing_since?: string | null
           text: string
         }
         Update: {
@@ -389,6 +391,7 @@ export type Database = {
           created_at?: string
           feed_position?: number
           id?: string
+          missing_since?: string | null
           text?: string
         }
         Relationships: [
@@ -567,6 +570,10 @@ export type Database = {
         Returns: string
       }
       create_own_chapter: { Args: { p_book_slug: string }; Returns: number }
+      create_quotes: {
+        Args: { p_chapter_id: string; p_texts: string[] }
+        Returns: string[]
+      }
       publish_chapter: {
         Args: { p_chapter_id: string; p_expected_updated_at?: string }
         Returns: string

@@ -16,7 +16,7 @@ import {
   type QuoteContext,
 } from "@/lib/data/catalog-mappers";
 import type { CatalogClient } from "@/lib/data/supabase";
-import type { Chapter, ChapterSummary } from "@/lib/domain/types";
+import type { Chapter, ChapterQuote, ChapterSummary } from "@/lib/domain/types";
 
 const BOOK_INFO =
   "id, slug, shelf, position, title, hook, synopsis, category, cover_color, status, updated_at, classic_author_name, classic_author_born, classic_author_died, source_url, source_revision";
@@ -25,9 +25,12 @@ const CHAPTER_SUMMARY = "number, title, status, word_count";
 /** Libro con la lista de sus capítulos (sin texto). También lo usa el Estudio. */
 export const BOOK_WITH_CHAPTERS =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY})` as const;
-/** Lo mismo más el capítulo pedido con su texto, bajo el alias `current`. */
-export const BOOK_WITH_CURRENT_CHAPTER =
-  `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks)` as const;
+/**
+ * Lo mismo más el capítulo pedido con su texto, bajo el alias `current`, y sus Quotes
+ * (el lector ancla cada uno en su párrafo).
+ */
+const BOOK_WITH_READER_CHAPTER =
+  `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks, quotes(id, text))` as const;
 /**
  * Lo mismo para el editor del Estudio: el capítulo pedido trae además su id, su versión
  * (`updated_at`) y sus cambios sin publicar (`chapter_drafts`, uno a uno).
@@ -35,7 +38,7 @@ export const BOOK_WITH_CURRENT_CHAPTER =
 export const BOOK_WITH_STUDIO_CHAPTER =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks, id, updated_at, pending:chapter_drafts(title, blocks, updated_at))` as const;
 const QUOTE_WITH_CONTEXT =
-  `id, text, chapter:chapters!inner(${CHAPTER_SUMMARY}, book:books!inner(${BOOK_INFO}))` as const;
+  `id, text, missing_since, chapter:chapters!inner(${CHAPTER_SUMMARY}, book:books!inner(${BOOK_INFO}))` as const;
 
 /** Lo que el lector ve como "publicado"; RLS ya oculta los borradores al anónimo. */
 const PUBLISHED = "publicado";
@@ -58,6 +61,12 @@ export interface ChapterContext {
   chapters: readonly ChapterSummary[];
   /** Posición (desde 1) del capítulo entre los publicados. */
   position: number;
+}
+
+/** El capítulo del lector: además, sus Quotes cuyo fragmento sigue en el texto. */
+export interface PublishedChapterContext extends ChapterContext {
+  /** En el orden del feed. */
+  quotes: readonly ChapterQuote[];
 }
 
 /** Libros de un estante con sus capítulos publicados (sin texto), por posición. */
@@ -106,29 +115,42 @@ export async function queryBookBySlug(
 
 /**
  * Un libro con la lista de sus capítulos publicados y el texto SOLO del capítulo
- * pedido (embebido con alias y filtro). `null` si no existe o no está publicado.
+ * pedido (embebido con alias y filtro), con sus Quotes encontrados. `null` si no existe
+ * o no está publicado.
  */
 export async function queryPublishedChapter(
   client: CatalogClient,
   slug: string,
   chapterNumber: number,
-): Promise<ChapterContext | null> {
+): Promise<PublishedChapterContext | null> {
   const { data, error } = await client
     .from("books")
-    .select(BOOK_WITH_CURRENT_CHAPTER)
+    .select(BOOK_WITH_READER_CHAPTER)
     .eq("slug", slug)
     .eq("chapters.status", PUBLISHED)
     .eq("current.status", PUBLISHED)
     .eq("current.number", chapterNumber)
+    .is("current.quotes.missing_since", null)
     .order("number", { referencedTable: "chapters" })
+    .order("feed_position", { referencedTable: "current.quotes" })
     .maybeSingle();
   if (error) throw new CatalogQueryError("queryPublishedChapter", error);
-  return data
-    ? toChapterContext("queryPublishedChapter", data, slug, chapterNumber)
-    : null;
+  if (!data) return null;
+  const context = toChapterContext(
+    "queryPublishedChapter",
+    data,
+    slug,
+    chapterNumber,
+  );
+  const [current] = data.current;
+  if (!context || !current) return null;
+  return {
+    ...context,
+    quotes: current.quotes.map(({ id, text }) => ({ id, text })),
+  };
 }
 
-/** Fila de `BOOK_WITH_CURRENT_CHAPTER`. */
+/** Fila de un libro con el capítulo pedido bajo el alias `current`. */
 export interface BookWithCurrentChapterRow extends BookWithChaptersRow {
   current: readonly ChapterRow[];
 }
