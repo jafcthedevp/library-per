@@ -8,6 +8,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+  queryIsAuthor,
   queryStudioBooks,
   queryStudioChapter,
 } from "@/lib/data/studio-queries";
@@ -76,5 +77,12 @@ describe("queryStudioChapter (anónimo)", () => {
     await expect(
       queryStudioChapter(client, NOBODY, "no-existe", 1),
     ).resolves.toBeNull();
+  });
+});
+
+describe("queryIsAuthor (anónimo)", () => {
+  it("un usuario que no existe no es autor, en una petición", async () => {
+    await expect(queryIsAuthor(client, NOBODY)).resolves.toBe(false);
+    expect(requests).toBe(1);
   });
 });

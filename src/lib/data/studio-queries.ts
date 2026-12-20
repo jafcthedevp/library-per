@@ -81,3 +81,17 @@ export async function queryStudioChapter(
     chapter: context.chapter,
   };
 }
+
+/** ¿El perfil tiene el rol de autor? Lo usan las Server Actions del Estudio. */
+export async function queryIsAuthor(
+  client: CatalogClient,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await client
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw new CatalogQueryError("queryIsAuthor", error);
+  return data?.role === "author";
+}
