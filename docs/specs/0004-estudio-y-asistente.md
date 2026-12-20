@@ -66,8 +66,8 @@ moderación (spec aparte) ni el **asistente Claude** (ver "Asistente Claude: má
 - Arriba: el título del capítulo como campo de texto con estilo de título (etiqueta
   "Título del capítulo"), guardado igual que el texto.
 - Barra "Formato": "Diálogo" y "Separador de escena" activos; "Negrita" y "Cursiva"
-  deshabilitados ("Disponible pronto"). Los botones insertan en la posición del cursor y
-  devuelven el foco al texto.
+  deshabilitados ("Disponible pronto") hasta la parte 2. Los botones insertan en la
+  posición del cursor y devuelven el foco al texto.
 - El recuento de palabras y minutos se actualiza mientras se escribe (`countWords` sobre
   los bloques, la misma regla que la base).
 - Estado del guardado en una región `aria-live="polite"`. "Reintentar" vuelve a enviar lo
@@ -379,7 +379,7 @@ Detallada el 2026-12-19 (decisiones del autor en la tabla) y aprobada el 2026-12
 | ¿Se pueden quitar?                      | Sí: "Quitar" en la lista de Quotes del capítulo, con confirmación ("Se borran sus Me gusta y comentarios.", la base los borra en cascada). No se editan: se quita y se crea otro.                                                                                                                                                                                               |
 | ¿Cómo se guardan negrita y cursiva?     | **Marcas dentro del texto, solo en libros propios** (decidido el 2026-12-19): `**negrita**` y `*cursiva*` (`***ambas***`). Los clásicos se muestran tal cual: usan `***` para ocultar nombres ("la señora de***").                                                                                                                                                              |
 | ¿Qué cuenta como marca?                 | Una marca abre si la sigue un carácter que no es espacio y cierra si la precede uno, dentro del mismo párrafo. Una marca sin pareja se muestra tal cual. Función pura `parseInlineMarks` (con pruebas) que usan el lector, el editor y los Quotes.                                                                                                                              |
-| ¿Y los Quotes, las citas y el recuento? | Los Quotes y la lista de fragmentos usan el texto **sin marcas** (`stripInlineMarks`). Citar ya copia el texto que ve el lector. El recuento de palabras no cambia de regla (tramos sin espacios): `**hola**` sigue siendo una palabra.                                                                                                                                         |
+| ¿Y los Quotes, las citas y el recuento? | Los Quotes y la lista de fragmentos usan el texto **sin asteriscos** (como compara la base, ver "Resultado del bloque 5"). Citar ya copia el texto que ve el lector. El recuento de palabras no cambia de regla (tramos sin espacios): `**hola**` sigue siendo una palabra.                                                                                                     |
 
 ### Comportamiento (parte 2)
 
@@ -459,7 +459,7 @@ Detallada el 2026-12-19 (decisiones del autor en la tabla) y aprobada el 2026-12
 
 ### Pruebas (parte 2)
 
-- **Unitarias:** `parseInlineMarks`/`stripInlineMarks` (parejas, anidadas, sin pareja,
+- **Unitarias:** `parseInlineMarks` (parejas, anidadas, sin pareja,
   espacios, `***` de los clásicos), la inserción de marcas, el aviso de formato, los
   candidatos a Quote y la ubicación de cada Quote en los bloques.
 - **Componentes:** botones de formato, panel de fragmentos (lista, selección, crear,
@@ -474,6 +474,62 @@ Detallada el 2026-12-19 (decisiones del autor en la tabla) y aprobada el 2026-12
    lector.
 6. **Negrita y cursiva:** `parseInlineMarks`, lector, botones del editor y aviso.
 7. **Quotes desde el Estudio:** panel, acciones, ancla en el lector y aviso en el feed.
+
+### Resultado del bloque 5
+
+- **Migración `quotes_desde_el_estudio`** (`20261220145704`): `missing_since`,
+  `unique (chapter_id, text)`, `private.fragment_in_blocks`, `create_quotes`, el trigger
+  `chapters_after_blocks_update` y las políticas por dueño, como en "Datos". Se aplicó con
+  `pnpm db:run` en una transacción que la registra (el trigger hace `update`, que el MCP
+  rechaza).
+- **Migración extra `crear_quotes_fuera_de_la_api`** (`20261220145742`): el asesor de
+  seguridad avisó `authenticated_security_definer_function_executable` por
+  `public.create_quotes`. La función `security definer` pasó a `private` y en `public`
+  queda un envoltorio `security invoker` que la llama (solo `authenticated` puede
+  ejecutarlo). Después, solo queda el aviso de antes (protección de contraseñas filtradas).
+- **Regla de los asteriscos:** en un libro propio la base compara sin **ningún** asterisco
+  (`replace(texto, '*', '')`) y no limpia el fragmento que recibe; por eso el texto de un
+  Quote de un libro propio no lleva asteriscos, tengan pareja o no. El bloque 7 arma los
+  candidatos y la selección con esa misma regla (quitar solo las marcas con pareja no
+  basta: quedarían los asteriscos sueltos). Solo el dueño crea Quotes y un libro con dueño siempre es
+  propio, así que `create_quotes` compara siempre sin asteriscos; el trigger decide por el
+  estante.
+- **Datos:** tipos regenerados (`quotes.missing_since`, `create_quotes`). `QuoteContext`
+  gana `fragmentMissing`. `queryPublishedChapter` devuelve `PublishedChapterContext`: el
+  capítulo con sus Quotes encontrados (`ChapterQuote`: `id`, `text`), en el orden del feed
+  y en la misma petición (filtro y orden embebidos en `current.quotes`; PostgREST rechaza
+  con `PGRST108` una ruta que no está en el `select`, así que no se ignora en silencio).
+  El índice de `unique (chapter_id, text)` cubre la búsqueda por capítulo.
+- **Pruebas:** `0004_quotes.sql` (22 casos) y las demás pruebas SQL, todas en verde también
+  en el ensayo previo a aplicar; `pnpm check` 714; `pnpm test:db` 53 (los Quotes del
+  lector coinciden con los del feed de ese capítulo). Hoy no hay Quotes en la base: la
+  comprobación con datos reales del embebido llega con los primeros Quotes del bloque 7.
+  `pnpm build` sin errores. Asesores: solo el aviso de antes.
+
+### Resultado del bloque 6
+
+- **`parseInlineMarks`** (`src/lib/domain/inline-marks.ts`): segmentos de texto, negrita
+  y cursiva. Una tanda de 1 a 3 asteriscos abre si la sigue algo que no es espacio y
+  cierra si la precede; cierra la marca abierta más cercana (`**a *b***` es negrita con
+  cursiva dentro). Lo que queda sin pareja, y las tandas de 4 o más, se muestra tal cual.
+  No sigue todas las reglas de CommonMark (por ejemplo, `*a **b*` deja `*a *` literal y
+  pone en cursiva la `b`): son casos raros y el resultado nunca pierde texto.
+- **Lector:** `ChapterContent` recibe `formatted` (`shelf === "mine"`) y pinta `<strong>`
+  y `<em>` con `InlineText`; un clásico se ve exactamente como antes (sus `***` de
+  nombres ocultos formarían parejas si se interpretaran). Citar no cambia: copia el texto
+  seleccionado, que ya no tiene las marcas.
+- **Editor:** "Negrita" y "Cursiva" usan `toggleInlineMark`: trabajan línea por línea
+  (una marca no cruza párrafos), sin los espacios de los extremos, reconocen las marcas
+  dentro o fuera de la selección y combinan las dos (`***`). Si todas las líneas tienen ya
+  la marca, la quitan; si no, la añaden donde falta. Lo seleccionado sigue seleccionado y
+  el foco vuelve al texto. En conflicto o con una acción en curso se deshabilitan como
+  "Diálogo".
+- **Aviso de formato:** solo por `__`, `_cursiva_` y `#` al inicio de línea; `**` y `*` ya
+  no avisan (tampoco los sueltos: se ven tal cual, como cualquier carácter).
+- **Sin cambio:** la vista de solo lectura de un capítulo que el editor no admite sigue
+  mostrando el texto fuente, como el editor.
+- **Pruebas:** unitarias de `parseInlineMarks` (9) y `toggleInlineMark` (11), el aviso de
+  formato, el lector (propio y clásico) y los botones del editor; `pnpm check` 739.
 
 ## Asistente Claude: más adelante
 
