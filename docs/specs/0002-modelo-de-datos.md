@@ -464,15 +464,15 @@ Marcados los que ya están probados: las reglas con `pnpm db:test` (`supabase/te
 Entre paréntesis, lo que aún falta probar.
 
 - [x] Un usuario anónimo no puede leer un capítulo en borrador ni sus Quotes. (Por la API con la clave publicable aún no se puede probar: la base no tiene borradores y el anónimo no puede crearlos; se añadirá a `pnpm test:db` con el primer borrador real o con la sesión de 0003.)
-- [ ] Un lector no puede crear un comentario ni un hilo a nombre de otro, ni modificar un libro. (Probado: comentario y libro; falta: hilo.)
+- [x] Un lector no puede crear un comentario ni un hilo a nombre de otro, ni modificar un libro (el hilo, en `0003_escritura.sql`).
 - [x] Un comentario vacío o de más de 1000 caracteres es rechazado por la base, no solo por la UI.
 - [x] Un comentario que apunta a dos destinos, o una respuesta a una respuesta, es rechazado por la base.
-- [ ] El sexto comentario de un usuario en un minuto, o el 31.º en una hora, es rechazado con un mensaje claro. (Probado: el sexto en un minuto; falta: el 31.º en una hora y el mensaje en la UI.)
+- [x] El sexto comentario de un usuario en un minuto, o el 31.º en una hora, es rechazado con un mensaje claro (el 31.º, en `0003_escritura.sql`; el mensaje "Vas muy rápido. Espera un momento.", en `community-errors.test.ts` y `comment-composer.test.tsx`).
 - [x] El mismo texto del mismo usuario dentro de 24 horas es rechazado; un texto con 3 enlaces también.
 - [x] Una cuenta con menos de 24 horas no puede publicar enlaces.
 - [x] Con 3 reportes de usuarios distintos el comentario se oculta a los lectores; el mismo usuario no puede reportar dos veces.
 - [x] El dueño puede editar su comentario y queda marcado "editado"; nadie más puede cambiar su texto.
-- [ ] Un lector no puede cambiar `pinned`, `hidden_at`, `edited_at`, el destino ni el dueño de un comentario. (Probado: `pinned` y `edited_at`; falta: `hidden_at`, destino y dueño.)
+- [x] Un lector no puede cambiar `pinned`, `hidden_at`, `edited_at`, el destino ni el dueño de un comentario (`hidden_at`, destino y dueño, en `0003_escritura.sql`).
 - [x] Un hilo siempre pertenece a un libro y su lista muestra el número correcto de respuestas (sin contar las ocultas; verificado con datos reales y `thread-list.test.tsx`).
 - [x] Los comentarios de un libro, un capítulo o un Quote llegan con autor, cita, Me gusta y respuestas en una sola petición, en el orden de la spec y sin los ocultos (`pnpm test:db` y la verificación con datos reales).
 - [x] Un Me gusta por persona y comentario, solo a su nombre y nunca sobre un comentario oculto; solo el dueño lo quita (`pnpm db:test`).

@@ -600,11 +600,10 @@ la sesión del autor, sin caché.
   - Probar a mano con la cuenta del autor: hoy la base no tiene libros propios, así que
     `/estudio` mostrará el estado vacío hasta que exista uno (se crean en la spec 0004 o
     con `pnpm db:run`).
-  - **Varios autores:** la política de lectura de `chapters` deja ver los borradores a
-    cualquier autor (`status = 'publicado' or is_author()`), y las de escritura de
-    capítulos tampoco miran el dueño del libro. Con un solo autor no expone nada; antes de
-    abrir el sitio a más autores (hoja de ruta) hay que limitarlas al dueño del libro, como
-    ya hacen las de `books`.
+  - ~~**Varios autores:** las políticas de `chapters` no miraban el dueño del libro.~~
+    Resuelto en la spec 0004 (migración `estudio_escritura`): leer borradores y escribir
+    capítulos queda limitado al dueño del libro (`private.can_manage_chapter`), como en
+    `books`.
 
 ### Fuera de este paso
 
