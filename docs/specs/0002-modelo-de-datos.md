@@ -490,10 +490,10 @@ Entre paréntesis, lo que aún falta probar.
 
 ## Preguntas abiertas
 
-- **Bloque `quote` y tabla `quotes`:** el texto de un Quote vive en los dos sitios y nada
-  garantiza que `quoteId` exista ni que los textos coincidan. Hay que decidir una sola
-  fuente de verdad antes del Estudio (0004), que crea Quotes, y de los Quotes de lectores
-  (0006), que no pueden escribir en los bloques del capítulo.
+- ~~**Bloque `quote` y tabla `quotes`:** el texto de un Quote vive en los dos sitios.~~
+  Resuelta en la spec 0004, parte 2 (2026-12-19): la fuente de verdad es `quotes`; el
+  bloque `quote` deja de producirse y el lector ubica el Quote en el párrafo que lo
+  contiene.
 
 La tarjeta de "Publicar en {SITE_NAME}" (pantalla Citar) va al perfil de quien la publica y
 al feed de sus seguidores: se define en 0006 (fase 2). En el MVP el botón sigue

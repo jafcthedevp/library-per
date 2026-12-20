@@ -1,7 +1,7 @@
 # 0004 · Estudio de escritura
 
 - **Estado:** En curso. Parte 1 (escribir y publicar) aprobada el 2026-12-19 y terminada
-  (bloques 1 a 4 probados por el autor); parte 2 por detallar
+  (bloques 1 a 4 probados por el autor); parte 2 aprobada el 2026-12-20, en curso
 - **Fecha:** 2026-12-15 (detallada el 2026-12-19)
 - **Depende de:** 0002, 0003
 
@@ -176,10 +176,6 @@ suyo o es un clásico)`; crear, editar y borrar con la misma condición de dueñ
       (revalidación por etiqueta de caché).
 - [x] Un guardado desde una pestaña vieja no pisa el texto más reciente.
 - [x] Un autor no puede leer ni escribir capítulos de libros de otro autor.
-
-## Criterios de aceptación (parte 2, por detallar)
-
-- [ ] "Crear Quotes seleccionados" crea exactamente los fragmentos marcados.
 
 ## Pruebas
 
@@ -367,12 +363,117 @@ expected_updated_at default null)` ahora devuelve la versión nueva de la fila y
   galería, publicar y descartar cambios, borrar el último borrador). Sigue pendiente la
   revisión a 1440 px y 390 px (el MCP de Playwright no conecta).
 
-## Parte 2 (resumen, se detalla después)
+## Parte 2 · Quotes y formato
 
-- **Fragmentos para Quotes:** el autor marca en el Estudio los pasajes del capítulo que se
-  vuelven Quotes (máximo 280 caracteres cada uno) y "Crear Quotes seleccionados" los crea.
-- **Negrita y cursiva:** formato con marcas dentro del texto que entiendan el lector, el
-  recuento de palabras y los Quotes.
+Detallada el 2026-12-19 (decisiones del autor en la tabla) y aprobada el 2026-12-20.
+
+### Decisiones (parte 2)
+
+| Pregunta                                | Decisión                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ¿Dónde vive el texto de un Quote?       | **En la tabla `quotes`** (decidido el 2026-12-19). Cierra la pregunta abierta de la spec 0002: el bloque `quote` deja de producirse (hoy no hay ninguno en la base) y el capítulo sigue siendo editable. El Quote guarda su texto y su capítulo; el lector resalta el párrafo que lo contiene.                                                                                  |
+| ¿Y si el autor edita ese párrafo?       | El Quote **dice que ya no se encuentra** (decidido el 2026-12-19): "No encontramos este fragmento: el párrafo original se editó o se eliminó." en el feed, en sus comentarios y en el Estudio, y "Leer este capítulo" lleva al inicio del capítulo. Lo marca la base (`quotes.missing_since`) al cambiar el texto publicado. Si el párrafo vuelve a contenerlo, deja de avisar. |
+| ¿Qué puede ser un Quote?                | **Lista y selección** (decidido el 2026-12-19): los párrafos de hasta 280 caracteres del capítulo publicado (la lista de la maqueta) y "Usar la selección", que añade el fragmento seleccionado en el editor (hasta 280 caracteres, dentro de un solo párrafo).                                                                                                                 |
+| ¿Cuándo se eligen?                      | **Solo en capítulos publicados** (decidido el 2026-12-19) y sobre el texto que ven los lectores: con cambios sin publicar, la lista sale de la versión publicada y una selección que solo está en los cambios se rechaza ("Ese fragmento aún no está publicado."). En un borrador el panel lo explica y no ofrece nada.                                                         |
+| ¿Dónde aparecen en el feed?             | Al final (`feed_position` siguiente al mayor), en el orden del capítulo. Los asigna la base.                                                                                                                                                                                                                                                                                    |
+| ¿Se pueden quitar?                      | Sí: "Quitar" en la lista de Quotes del capítulo, con confirmación ("Se borran sus Me gusta y comentarios.", la base los borra en cascada). No se editan: se quita y se crea otro.                                                                                                                                                                                               |
+| ¿Cómo se guardan negrita y cursiva?     | **Marcas dentro del texto, solo en libros propios** (decidido el 2026-12-19): `**negrita**` y `*cursiva*` (`***ambas***`). Los clásicos se muestran tal cual: usan `***` para ocultar nombres ("la señora de***").                                                                                                                                                              |
+| ¿Qué cuenta como marca?                 | Una marca abre si la sigue un carácter que no es espacio y cierra si la precede uno, dentro del mismo párrafo. Una marca sin pareja se muestra tal cual. Función pura `parseInlineMarks` (con pruebas) que usan el lector, el editor y los Quotes.                                                                                                                              |
+| ¿Y los Quotes, las citas y el recuento? | Los Quotes y la lista de fragmentos usan el texto **sin marcas** (`stripInlineMarks`). Citar ya copia el texto que ve el lector. El recuento de palabras no cambia de regla (tramos sin espacios): `**hola**` sigue siendo una palabra.                                                                                                                                         |
+
+### Comportamiento (parte 2)
+
+**Formato en el editor**
+
+- "Negrita" y "Cursiva" dejan de estar deshabilitados: rodean la selección con `**` o `*`
+  (sin tomar los espacios de los extremos); si ya está rodeada por esa marca, la quitan;
+  sin selección, insertan la pareja y dejan el cursor en medio. Devuelven el foco al
+  texto.
+- El aviso de marcas de formato sigue para lo que el lector no interpreta (`__`,
+  `_cursiva_`, `#` al inicio de línea); `**` y `*` con pareja ya no avisan.
+- El lector de un libro propio muestra `<strong>` y `<em>`; el de un clásico, el texto tal
+  cual.
+
+**Panel "Fragmentos para Quotes" (Estudio)**
+
+- **Borrador:** "Los Quotes se eligen cuando el capítulo está publicado."
+- **Publicado:** la lista de párrafos de hasta 280 caracteres de la versión publicada (sin
+  los que ya son Quotes), con casillas. "Usar la selección" añade a la lista, marcado, el
+  fragmento seleccionado en el editor (deshabilitado sin selección válida, con el motivo a
+  la vista). "Crear Quotes seleccionados" (con el número) crea exactamente los marcados,
+  en una transacción; después, `updateTag` del catálogo (el feed los muestra al momento).
+- **Quotes de este capítulo:** su texto, el aviso si el fragmento ya no se encuentra y
+  "Quitar" con confirmación en línea (foco en "Cancelar"; al quitar, el foco va al aviso).
+
+**Lector y feed**
+
+- El lector pone un ancla `quote-<id>` en el párrafo que contiene cada Quote encontrado y
+  lo resalta al llegar desde el feed ("Llegaste aquí desde este Quote"), como hoy.
+- Un Quote no encontrado muestra el aviso en el feed y en sus comentarios; su enlace va al
+  capítulo sin ancla.
+
+### Mensajes de error (parte 2)
+
+| Error                   | Mensaje                                                   |
+| ----------------------- | --------------------------------------------------------- |
+| `jf_not_published`      | "Los Quotes se eligen cuando el capítulo está publicado." |
+| `jf_fragment_not_found` | "Ese fragmento aún no está publicado."                    |
+| `jf_duplicate_quote`    | "Ese fragmento ya es un Quote."                           |
+| `jf_invalid_quote`      | "Un Quote admite de 1 a 280 caracteres."                  |
+| `jf_not_owner`, `42501` | "No puedes hacer esto."                                   |
+
+### Datos (parte 2)
+
+- Migración `quotes_desde_el_estudio`:
+  - `quotes.missing_since timestamptz` (null: el fragmento está en el capítulo publicado)
+    y `unique (chapter_id, text)` (un fragmento no se repite en el mismo capítulo).
+  - `private.fragment_in_blocks(blocks, fragment, strip_marks)`: ¿algún párrafo, estrofa o
+    bloque `quote` contiene el fragmento? Con `strip_marks` (libros propios) compara sin
+    asteriscos.
+  - `create_quotes(chapter_id, texts text[])` → ids, `security definer` con las
+    comprobaciones explícitas: dueño (`jf_not_owner`), capítulo publicado
+    (`jf_not_published`), cada texto recortado de 1 a 280 (`jf_invalid_quote`), presente
+    en lo publicado (`jf_fragment_not_found`), sin repetir (`jf_duplicate_quote`);
+    `feed_position` consecutivas tras la mayor.
+  - Trigger `after update of blocks` en `chapters` (publicar cambios o carga por
+    terminal): recalcula `missing_since` de sus Quotes (`security definer`).
+  - Políticas de `quotes` por dueño, como las de `chapters`: lectura si el capítulo está
+    publicado o es tuyo; borrar si es tuyo. Se retira el permiso de insertar y editar
+    directamente: se crea solo con la función.
+- `QuoteContext` gana `fragmentMissing`; `queryPublishedChapter` embebe los Quotes
+  encontrados del capítulo (`id`, `text`) en la misma petición; el Estudio lee los del
+  capítulo con `missing_since`.
+- Escrituras: `createQuotes`, `deleteQuote` (RLS) en `studio-writes.ts`; Server Actions
+  con rol de autor, validación y `updateTag(CATALOG_TAG)`.
+
+### Criterios de aceptación (parte 2)
+
+- [ ] "Crear Quotes seleccionados" crea exactamente los fragmentos marcados y aparecen en
+      el feed sin redeploy.
+- [ ] Desde el feed, "Leer este capítulo" llega al párrafo resaltado.
+- [ ] Editar y publicar el párrafo de un Quote hace que el feed avise que ya no se
+      encuentra; no se puede crear un Quote de un borrador ni de cambios sin publicar.
+- [ ] Negrita y cursiva se ven en el lector de un libro propio; un clásico con `***` se ve
+      igual que antes.
+- [ ] Otro autor no puede crear ni quitar Quotes de un libro ajeno.
+
+### Pruebas (parte 2)
+
+- **Unitarias:** `parseInlineMarks`/`stripInlineMarks` (parejas, anidadas, sin pareja,
+  espacios, `***` de los clásicos), la inserción de marcas, el aviso de formato, los
+  candidatos a Quote y la ubicación de cada Quote en los bloques.
+- **Componentes:** botones de formato, panel de fragmentos (lista, selección, crear,
+  quitar con confirmación y foco), aviso en el feed, ancla en el lector.
+- **SQL** (`0004_quotes.sql`): `create_quotes` (cada error, posiciones, dueño, lector,
+  anónimo), `missing_since` al editar y al restaurar el párrafo, políticas por dueño.
+- **`pnpm test:db`:** el feed y el lector como anónimo con el campo nuevo.
+
+### Orden de implementación (parte 2)
+
+5. **Base:** migración con sus pruebas SQL, tipos, `fragmentMissing` y el embebido del
+   lector.
+6. **Negrita y cursiva:** `parseInlineMarks`, lector, botones del editor y aviso.
+7. **Quotes desde el Estudio:** panel, acciones, ancla en el lector y aviso en el feed.
 
 ## Asistente Claude: más adelante
 
