@@ -39,6 +39,7 @@ export const routes = {
   accountPhone: () => "/cuenta/telefono",
   studio: () => "/estudio",
   studioNewBook: () => "/estudio/nuevo",
+  studioModeration: () => "/estudio/moderacion",
   studioChapter: (slug: string, chapter: number) =>
     `/estudio/${slug}/${chapter}`,
 } as const;

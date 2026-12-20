@@ -15,6 +15,7 @@ import {
 } from "@/lib/domain/books";
 import type { ChapterBlock } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
+import { StudioModerationLink } from "@/features/moderation/moderation-link";
 import { parseChapterParam } from "@/features/reader/reader-model";
 import { ChapterActions } from "@/features/studio/chapter-actions";
 import { ChapterDraftProvider } from "@/features/studio/chapter-draft";
@@ -110,6 +111,7 @@ export default async function StudioPage({
             {book.title} / Capítulo {chapter.number}
           </span>
         }
+        nav={<StudioModerationLink />}
       >
         <span className="text-[13px] text-moss">
           {chapterHeaderStatus(chapter.status, pending !== null)}

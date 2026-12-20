@@ -1,13 +1,17 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { routes } from "@/lib/routes";
 import { StudioHeader } from "@/features/studio/studio-header";
 
-/** `/estudio` para el autor cuando aún no tiene libros propios con capítulos. */
-export function StudioEmptyState() {
+/**
+ * `/estudio` para el autor cuando aún no tiene libros propios con capítulos. `nav` son
+ * los enlaces de la cabecera (la cola de moderación, que se lee aparte).
+ */
+export function StudioEmptyState({ nav }: { nav?: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-paper-studio font-sans text-ink">
-      <StudioHeader>
+      <StudioHeader nav={nav}>
         <Link
           href={routes.gallery()}
           className="flex min-h-11 items-center rounded-[10px] border border-sand-border px-4 text-sm text-ink no-underline"

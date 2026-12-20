@@ -5,10 +5,13 @@ import { SITE_NAME } from "@/lib/site";
 /** Cabecera de las pantallas del Estudio: marca, contexto opcional y acciones. */
 export function StudioHeader({
   context,
+  nav,
   children,
 }: {
   /** Dónde está el autor (p. ej. libro y capítulo). */
   context?: ReactNode;
+  /** Enlaces a otras pantallas del Estudio (p. ej. la cola de moderación). */
+  nav?: ReactNode;
   /** Acciones a la derecha. */
   children: ReactNode;
 }) {
@@ -22,6 +25,7 @@ export function StudioHeader({
           </span>
         </span>
         {context}
+        {nav}
       </div>
       <div className="flex flex-wrap items-center gap-2.5">{children}</div>
     </header>

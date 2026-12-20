@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { getStudioBooks } from "@/lib/data/studio";
 import { routes } from "@/lib/routes";
+import { StudioModerationLink } from "@/features/moderation/moderation-link";
 import { StudioEmptyState } from "@/features/studio/studio-empty-state";
 import { studioEntry } from "@/features/studio/studio-model";
 
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
  */
 export default async function StudioIndexPage() {
   const entry = studioEntry(await getStudioBooks());
-  if (entry.kind === "empty") return <StudioEmptyState />;
+  if (entry.kind === "empty") {
+    return <StudioEmptyState nav={<StudioModerationLink />} />;
+  }
   redirect(routes.studioChapter(entry.slug, entry.chapterNumber));
 }
