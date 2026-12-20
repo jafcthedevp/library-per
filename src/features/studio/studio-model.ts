@@ -1,4 +1,10 @@
-import type { Book, ChapterStatus, ChapterSummary } from "@/lib/domain/types";
+import { formatOrdinal, publishedChapters } from "@/lib/domain/books";
+import type {
+  Book,
+  ChapterStatus,
+  ChapterSummary,
+  OwnBook,
+} from "@/lib/domain/types";
 
 /** Capítulo con el que abre el Estudio: el primer borrador, o el último si no hay. */
 export function defaultStudioChapter(book: Book): ChapterSummary | null {
@@ -28,4 +34,23 @@ export function studioEntry(ownBooks: readonly Book[]): StudioEntry {
     }
   }
   return { kind: "empty" };
+}
+
+/** Campo del formulario de "Nuevo capítulo". */
+export const NEW_CHAPTER_FIELDS = { bookSlug: "bookSlug" } as const;
+
+export type NewChapterState =
+  { status: "idle" } | { status: "error"; message: string };
+
+export const IDLE_NEW_CHAPTER: NewChapterState = { status: "idle" };
+
+/**
+ * Segunda línea de un libro en "Mis libros": número, categoría y, mientras no tenga nada
+ * publicado, "Sin publicar" (no se ve en la galería).
+ */
+export function ownBookDetails(book: OwnBook): string {
+  const details = `Libro ${formatOrdinal(book.number)} · ${book.category}`;
+  return publishedChapters(book).length > 0
+    ? details
+    : `${details} · Sin publicar`;
 }

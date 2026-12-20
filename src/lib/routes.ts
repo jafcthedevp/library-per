@@ -32,6 +32,7 @@ export const routes = {
   signIn: (next?: string) => withNextPath("/entrar", next),
   accountName: (next?: string) => withNextPath("/cuenta/nombre", next),
   studio: () => "/estudio",
+  studioNewBook: () => "/estudio/nuevo",
   studioChapter: (slug: string, chapter: number) =>
     `/estudio/${slug}/${chapter}`,
 } as const;

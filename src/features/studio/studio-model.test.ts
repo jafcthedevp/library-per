@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   chapterStatusLabel,
   defaultStudioChapter,
+  ownBookDetails,
   studioEntry,
 } from "@/features/studio/studio-model";
 import { chapterSummary, ownBook } from "@/test/builders";
@@ -93,5 +94,26 @@ describe("studioEntry", () => {
     expect(studioEntry([ownBook(1, { chapters: [] })])).toEqual({
       kind: "empty",
     });
+  });
+});
+
+describe("ownBookDetails", () => {
+  it("muestra el número y la categoría de un libro con algo publicado", () => {
+    const book = ownBook(2, {
+      category: "Historias",
+      chapters: [chapterSummary(1), chapterSummary(2, { status: "borrador" })],
+    });
+    expect(ownBookDetails(book)).toBe("Libro 02 · Historias");
+  });
+
+  it("marca 'Sin publicar' mientras no se vea en la galería", () => {
+    const book = ownBook(1, {
+      category: "Romance",
+      chapters: [chapterSummary(1, { status: "borrador" })],
+    });
+    expect(ownBookDetails(book)).toBe("Libro 01 · Romance · Sin publicar");
+    expect(
+      ownBookDetails(ownBook(1, { category: "Romance", chapters: [] })),
+    ).toBe("Libro 01 · Romance · Sin publicar");
   });
 });

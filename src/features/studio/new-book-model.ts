@@ -45,6 +45,40 @@ export type NewBookValidation =
 /** Lo que llega del formulario, sin validar. */
 export type NewBookInput = Record<NewBookField, string>;
 
+/**
+ * Estado del formulario. Conserva lo escrito: React vacía el formulario al terminar la
+ * acción y los campos vuelven a llenarse desde aquí.
+ */
+export type NewBookState =
+  | { status: "idle"; values: NewBookInput }
+  | {
+      status: "error";
+      values: NewBookInput;
+      errors: NewBookErrors;
+      /** Error que no es de un campo (sesión, base); `null` si solo fallan campos. */
+      message: string | null;
+    };
+
+export const IDLE_NEW_BOOK: NewBookState = {
+  status: "idle",
+  values: { title: "", hook: "", synopsis: "", category: "", cover: "vino" },
+};
+
+/** Orden de los campos en el formulario: el foco va al primero con error. */
+export const NEW_BOOK_FIELD_ORDER = [
+  "title",
+  "hook",
+  "synopsis",
+  "category",
+  "cover",
+] as const satisfies readonly NewBookField[];
+
+export function firstInvalidField(errors: NewBookErrors): NewBookField | null {
+  return (
+    NEW_BOOK_FIELD_ORDER.find((field) => errors[field] !== undefined) ?? null
+  );
+}
+
 export function readNewBookInput(formData: FormData): NewBookInput {
   return {
     title: formText(formData, NEW_BOOK_FIELDS.title),

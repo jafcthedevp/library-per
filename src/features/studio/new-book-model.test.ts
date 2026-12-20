@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   BOOK_SLUG_BASE_MAX_LENGTH,
   NEW_BOOK_FIELDS,
+  firstInvalidField,
   readNewBookInput,
   slugify,
   validateNewBook,
@@ -141,5 +142,16 @@ describe("slugify", () => {
     for (const title of ["Hola", "Ñ", "--a--", "1 2 3", "x".repeat(200)]) {
       expect(isBookSlug(slugify(title))).toBe(true);
     }
+  });
+});
+
+describe("firstInvalidField", () => {
+  it("sigue el orden del formulario", () => {
+    expect(firstInvalidField({ cover: "x", hook: "y" })).toBe("hook");
+    expect(firstInvalidField({ category: "x" })).toBe("category");
+  });
+
+  it("sin errores devuelve null", () => {
+    expect(firstInvalidField({})).toBeNull();
   });
 });

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { StudioEmptyState } from "@/features/studio/studio-empty-state";
 
 describe("Estudio sin libros propios", () => {
-  it("explica que aún no hay libros y cómo cargarlos", () => {
+  it("explica que aún no hay libros", () => {
     render(<StudioEmptyState />);
     expect(
       screen.getByRole("heading", {
@@ -12,15 +12,13 @@ describe("Estudio sin libros propios", () => {
         name: "Todavía no tienes libros propios",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("pnpm db:run")).toBeInTheDocument();
-    expect(screen.getByText("pnpm cache:refresh")).toBeInTheDocument();
   });
 
-  it("crear un libro aún no existe: el botón está deshabilitado", () => {
+  it("lleva a crear el primer libro", () => {
     render(<StudioEmptyState />);
-    const button = screen.getByRole("button", { name: "Nuevo libro" });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", "Disponible pronto");
+    expect(
+      screen.getByRole("link", { name: "Crear un libro" }),
+    ).toHaveAttribute("href", "/estudio/nuevo");
   });
 
   it("permite volver a la galería", () => {

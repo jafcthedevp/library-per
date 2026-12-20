@@ -12,15 +12,17 @@ import {
   blockText,
   isQuotable,
   estimateReadingMinutes,
-  formatOrdinal,
   pluralize,
 } from "@/lib/domain/books";
 import { routes } from "@/lib/routes";
-import { SITE_NAME } from "@/lib/site";
 import { parseChapterParam } from "@/features/reader/reader-model";
+import { NewChapterButton } from "@/features/studio/new-chapter-button";
+import { createChapter } from "@/features/studio/studio-actions";
+import { StudioHeader } from "@/features/studio/studio-header";
 import {
   chapterStatusLabel,
   defaultStudioChapter,
+  ownBookDetails,
 } from "@/features/studio/studio-model";
 
 export const metadata: Metadata = {
@@ -73,40 +75,33 @@ export default async function StudioPage({
 
   return (
     <div className="min-h-screen bg-paper-studio font-sans text-ink">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-sand-line bg-white px-6 py-3">
-        <div className="flex flex-wrap items-center gap-3.5">
-          <span className="font-serif text-[22px] font-semibold">
-            {SITE_NAME}{" "}
-            <span className="font-sans text-[13px] font-medium text-ink-muted">
-              Estudio
-            </span>
-          </span>
+      <StudioHeader
+        context={
           <span className="text-sm text-ink-muted">
             {book.title} / Capítulo {chapter.number}
           </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[13px] text-moss">
-            {chapterStatusLabel[chapter.status]}
-          </span>
-          {chapter.status === "publicado" && (
-            <Link
-              href={routes.chapter(book.slug, chapter.number)}
-              className="flex min-h-11 items-center rounded-[10px] border border-sand-border px-4 text-sm text-ink no-underline"
-            >
-              Vista previa
-            </Link>
-          )}
-          <button
-            type="button"
-            disabled
-            title={PENDING_TITLE}
-            className="min-h-11 cursor-not-allowed rounded-[10px] border-0 bg-ink px-[18px] text-sm font-semibold text-white"
+        }
+      >
+        <span className="text-[13px] text-moss">
+          {chapterStatusLabel[chapter.status]}
+        </span>
+        {chapter.status === "publicado" && (
+          <Link
+            href={routes.chapter(book.slug, chapter.number)}
+            className="flex min-h-11 items-center rounded-[10px] border border-sand-border px-4 text-sm text-ink no-underline"
           >
-            Publicar capítulo
-          </button>
-        </div>
-      </header>
+            Vista previa
+          </Link>
+        )}
+        <button
+          type="button"
+          disabled
+          title={PENDING_TITLE}
+          className="min-h-11 cursor-not-allowed rounded-[10px] border-0 bg-ink px-[18px] text-sm font-semibold text-white"
+        >
+          Publicar capítulo
+        </button>
+      </StudioHeader>
 
       <div className="flex flex-wrap gap-5 px-6 pt-5 pb-12">
         <aside
@@ -124,7 +119,7 @@ export default async function StudioPage({
               {ownBooks.map((ownBook) => {
                 const isCurrent = ownBook.slug === book.slug;
                 const opening = defaultStudioChapter(ownBook);
-                const label = `Libro ${formatOrdinal(ownBook.number)} · ${ownBook.category}`;
+                const details = ownBookDetails(ownBook);
                 return (
                   <li key={ownBook.slug}>
                     {opening ? (
@@ -135,24 +130,34 @@ export default async function StudioPage({
                         )}
                         aria-current={isCurrent ? "page" : undefined}
                         className={cn(
-                          "block rounded-[10px] px-3 py-2.5 text-sm text-ink no-underline",
+                          "flex flex-col gap-0.5 rounded-[10px] px-3 py-2.5 text-sm text-ink no-underline",
                           isCurrent &&
                             "border border-sand-line bg-white font-semibold",
                         )}
                       >
-                        {label}
+                        {ownBook.title}
+                        <span className="text-xs font-normal text-ink-muted">
+                          {details}
+                        </span>
                       </Link>
                     ) : (
-                      <p className="px-3 py-2.5 text-sm text-ink">
-                        {label}{" "}
-                        <span className="text-ink-muted">· Sin capítulos</span>
+                      <p className="flex flex-col gap-0.5 px-3 py-2.5 text-sm text-ink">
+                        {ownBook.title}
+                        <span className="text-xs text-ink-muted">
+                          {details} · Sin capítulos
+                        </span>
                       </p>
                     )}
                   </li>
                 );
               })}
             </ul>
-            <PendingDashedButton>+ Nuevo libro</PendingDashedButton>
+            <Link
+              href={routes.studioNewBook()}
+              className="mt-1.5 flex min-h-11 w-full items-center justify-center rounded-[10px] border border-dashed border-stone-400 text-sm font-medium text-ink no-underline"
+            >
+              + Nuevo libro
+            </Link>
           </nav>
           <nav aria-labelledby="estudio-capitulos">
             <h2
@@ -191,7 +196,7 @@ export default async function StudioPage({
                 );
               })}
             </ul>
-            <PendingDashedButton>+ Nuevo capítulo</PendingDashedButton>
+            <NewChapterButton bookSlug={book.slug} action={createChapter} />
           </nav>
         </aside>
 
@@ -348,19 +353,6 @@ export default async function StudioPage({
         </aside>
       </div>
     </div>
-  );
-}
-
-function PendingDashedButton({ children }: { children: string }) {
-  return (
-    <button
-      type="button"
-      disabled
-      title={PENDING_TITLE}
-      className="mt-1.5 min-h-11 w-full cursor-not-allowed rounded-[10px] border border-dashed border-stone-400 bg-transparent text-sm font-medium text-ink"
-    >
-      {children}
-    </button>
   );
 }
 
