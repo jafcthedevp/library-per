@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   useActionState,
   useLayoutEffect,
@@ -11,28 +10,20 @@ import {
 
 import type { RegistrationField } from "@/lib/auth/auth-model";
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
-import { CodeStep } from "@/features/auth/code-step";
 import { PasswordField, TextField } from "@/features/auth/form-fields";
 import { primaryButtonClassName } from "@/features/auth/form-styles";
+import { IDLE, type RegisterState } from "@/features/auth/sign-in-model";
 import {
-  IDLE,
-  type ConfirmSignupState,
-  type RegisterState,
-  type ResendCodeState,
-} from "@/features/auth/sign-in-model";
+  PhoneFailedNotice,
+  SignupCodeStep,
+  type ConfirmSignupAction,
+  type ResendSignupCodeAction,
+} from "@/features/auth/signup-code-step";
 
 type RegisterAction = (
   previous: RegisterState,
   formData: FormData,
 ) => Promise<RegisterState>;
-type ConfirmSignupAction = (
-  previous: ConfirmSignupState,
-  formData: FormData,
-) => Promise<ConfirmSignupState>;
-type ResendSignupCodeAction = (
-  previous: ResendCodeState,
-  formData: FormData,
-) => Promise<ResendCodeState>;
 
 type SentState = Extract<RegisterState, { status: "sent" }> & {
   /** Hora local en que llegó la respuesta: de ahí sale la cuenta atrás. */
@@ -40,9 +31,6 @@ type SentState = Extract<RegisterState, { status: "sent" }> & {
 };
 type ClientRegisterState =
   Exclude<RegisterState, { status: "sent" }> | SentState;
-
-/** El último reenvío y cuándo respondió, para compararlo con el registro. */
-type ClientResendState = ResendCodeState & { at: number };
 
 const EMPTY_VALUES: Record<RegistrationField, string> = {
   username: "",
@@ -60,9 +48,6 @@ const FIELD_ORDER = [
   "password",
   "phone",
 ] as const satisfies readonly RegistrationField[];
-
-export const PHONE_FAILED_MESSAGE =
-  "Tu cuenta está lista, pero no pudimos guardar el teléfono. Podrás añadirlo desde tu cuenta.";
 
 interface RegisterFormProps {
   /** Ruta ya validada con `parseNextPath`; las Server Actions la vuelven a validar. */
@@ -104,12 +89,16 @@ export function RegisterForm({
   }
   if (registration.status === "sent" && registration !== dismissed) {
     return (
-      <RegisterCodeStep
+      <SignupCodeStep
         key={registration.sentAt}
-        sent={registration}
+        email={registration.email}
+        sentAt={registration.sentAt}
+        phone={registration.phone}
         next={next}
         confirmSignup={confirmSignup}
         resendSignupCode={resendSignupCode}
+        submitLabel="Confirmar cuenta"
+        backLabel="Corregir mis datos"
         onBack={() => setDismissed(registration)}
       />
     );
@@ -250,87 +239,5 @@ function DetailsStep({
         {registering ? "Creando la cuenta…" : "Crear cuenta"}
       </button>
     </form>
-  );
-}
-
-interface RegisterCodeStepProps {
-  sent: SentState;
-  next: string;
-  confirmSignup: ConfirmSignupAction;
-  resendSignupCode: ResendSignupCodeAction;
-  onBack: () => void;
-}
-
-function RegisterCodeStep({
-  sent,
-  next,
-  confirmSignup,
-  resendSignupCode,
-  onBack,
-}: RegisterCodeStepProps) {
-  const [confirm, confirmAction, confirming] = useActionState(
-    confirmSignup,
-    IDLE,
-  );
-  const [resend, resendAction, resending] = useActionState(
-    async (
-      _previous: ClientResendState,
-      formData: FormData,
-    ): Promise<ClientResendState> => ({
-      ...(await resendSignupCode(IDLE, formData)),
-      at: Date.now(),
-    }),
-    { status: "idle", at: 0 },
-  );
-
-  if (confirm.status === "phoneFailed") {
-    return <PhoneFailedNotice next={confirm.next} />;
-  }
-  const sentAt = resend.status === "sent" ? resend.at : sent.sentAt;
-  const error =
-    confirm.status === "error"
-      ? confirm.message
-      : resend.status === "error"
-        ? resend.message
-        : null;
-
-  return (
-    <CodeStep
-      email={sent.email}
-      sentAt={sentAt}
-      hiddenFields={{ [NEXT_PATH_PARAM]: next, phone: sent.phone ?? "" }}
-      verifyAction={confirmAction}
-      verifying={confirming}
-      verifyResult={confirm}
-      error={error}
-      submitLabel="Confirmar cuenta"
-      pendingLabel="Confirmando…"
-      resendAction={resendAction}
-      resendHiddenFields={{}}
-      resending={resending}
-      backLabel="Corregir mis datos"
-      onBack={onBack}
-    />
-  );
-}
-
-/** La cuenta quedó abierta sin el teléfono: se dice y se deja seguir. */
-function PhoneFailedNotice({ next }: { next: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  useLayoutEffect(() => {
-    ref.current?.focus();
-  }, []);
-  return (
-    <div className="flex flex-col gap-4">
-      <p ref={ref} role="status" tabIndex={-1} className="text-sm text-snow">
-        {PHONE_FAILED_MESSAGE}
-      </p>
-      <Link
-        href={next}
-        className={`${primaryButtonClassName} flex items-center justify-center no-underline`}
-      >
-        Continuar
-      </Link>
-    </div>
   );
 }

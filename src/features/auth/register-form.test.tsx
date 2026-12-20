@@ -3,10 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_MESSAGES } from "@/lib/auth/auth-model";
-import {
-  PHONE_FAILED_MESSAGE,
-  RegisterForm,
-} from "@/features/auth/register-form";
+import { RegisterForm } from "@/features/auth/register-form";
+import { PHONE_FAILED_MESSAGE } from "@/features/auth/signup-code-step";
 import type {
   ConfirmSignupState,
   RegisterState,
