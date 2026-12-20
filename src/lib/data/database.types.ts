@@ -585,7 +585,32 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      moderation_queue: {
+        Row: {
+          body: string | null
+          book_slug: string | null
+          book_title: string | null
+          chapter_number: number | null
+          citation_text: string | null
+          created_at: string | null
+          hidden_at: string | null
+          id: string | null
+          is_hidden: boolean | null
+          is_reply: boolean | null
+          kind: string | null
+          last_reported_at: string | null
+          place: string | null
+          quote_id: string | null
+          report_count: number | null
+          thread_id: string | null
+          thread_topic: string | null
+          topic: string | null
+          writer_name: string | null
+          writer_username: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       create_own_book: {
