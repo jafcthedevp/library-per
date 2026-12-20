@@ -91,6 +91,24 @@ export async function deleteThread(
 }
 
 /**
+ * Vuelve a mostrar un hilo oculto (solo el autor: lo exige el trigger). La cola de
+ * moderación (spec 0009) borra antes sus reportes.
+ */
+export async function unhideThread(
+  client: CatalogClient,
+  threadId: string,
+): Promise<WriteResult<ThreadChange>> {
+  const { data, error } = await client
+    .from("threads")
+    .update({ hidden_at: null })
+    .eq("id", threadId)
+    .not("hidden_at", "is", null)
+    .select(THREAD_BOOK);
+  if (error) return { ok: false, error };
+  return { ok: true, value: toThreadChange(data) };
+}
+
+/**
  * Reporta un hilo a nombre del usuario. Los lectores no pueden leer reportes, así que
  * el libro (para refrescar la lista si el reporte lo oculta) se lee antes.
  */

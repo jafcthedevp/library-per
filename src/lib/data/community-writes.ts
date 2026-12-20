@@ -328,6 +328,24 @@ export async function updateCommentPinned(
 }
 
 /**
+ * Vuelve a mostrar un comentario oculto (solo el autor: lo exige el trigger). La cola de
+ * moderación (spec 0009) borra antes sus reportes.
+ */
+export async function unhideComment(
+  client: CatalogClient,
+  commentId: string,
+): Promise<WriteResult<CommentChange>> {
+  const { data, error } = await client
+    .from("comments")
+    .update({ hidden_at: null })
+    .eq("id", commentId)
+    .not("hidden_at", "is", null)
+    .select(COMMENT_TARGET);
+  if (error) return { ok: false, error };
+  return { ok: true, value: toCommentChange(data) };
+}
+
+/**
  * Reporta un comentario a nombre del usuario. Los lectores no pueden leer reportes,
  * así que el destino (para invalidar la caché si el reporte lo oculta) se lee antes.
  */

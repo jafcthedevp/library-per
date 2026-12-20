@@ -244,3 +244,57 @@ export interface QuoteLikesViewerState {
   viewer: Viewer;
   likedQuoteIds: readonly string[];
 }
+
+/** Dónde vive un comentario de la cola de moderación (spec 0009), dentro de su libro. */
+export type ModerationPlace =
+  | { kind: "book" }
+  | { kind: "chapter"; chapterNumber: number }
+  | { kind: "quote"; quoteId: string }
+  | { kind: "thread"; threadId: string; threadTopic: string };
+
+/** Quien escribió un elemento de la cola. */
+export interface ModerationWriter {
+  displayName: string;
+  /** `@usuario` sin la `@`; null en las cuentas que aún no lo eligieron. */
+  username: string | null;
+}
+
+interface ModerationItemBase {
+  id: string;
+  writer: ModerationWriter;
+  book: { slug: string; title: string };
+  body: string;
+  createdAt: IsoDate;
+  /** Cuándo se ocultó; `null` si sigue visible (solo reportado). */
+  hiddenAt: IsoDate | null;
+  /** Reportes vigentes; 0 si está oculto y sus reportes ya se descartaron. */
+  reportCount: number;
+  /** Fecha del último reporte; `null` si no tiene reportes. */
+  lastReportedAt: IsoDate | null;
+}
+
+/** Un comentario o hilo pendiente de revisar: oculto, reportado o las dos cosas. */
+export type ModerationItem =
+  | (ModerationItemBase & {
+      kind: "comment";
+      citationText: string | null;
+      isReply: boolean;
+      place: ModerationPlace;
+    })
+  | (ModerationItemBase & { kind: "thread"; topic: string });
+
+/** Qué se modera: un comentario o un hilo, por su id. */
+export interface ModerationTarget {
+  kind: ModerationItem["kind"];
+  id: string;
+}
+
+/**
+ * La cola de moderación: lo oculto primero y lo reportado después. `hasMore` indica que
+ * la base tiene más elementos de los que se muestran.
+ */
+export interface ModerationQueue {
+  hidden: readonly ModerationItem[];
+  reported: readonly ModerationItem[];
+  hasMore: boolean;
+}
