@@ -108,6 +108,12 @@ begin
     get diagnostics n = row_count;
     casos := array_append(casos, 'teléfono: la dueña lo guarda'); oks := oks || (n = 1); detalles := array_append(detalles, n::text || ' filas');
 
+    -- Como lo envía PostgREST con `upsert` (on conflict actualiza todas las columnas).
+    insert into public.profile_contacts (user_id, phone) values (ana, '+51912345678')
+      on conflict (user_id) do update set user_id = excluded.user_id, phone = excluded.phone;
+    select phone into txt from public.profile_contacts where user_id = ana;
+    casos := array_append(casos, 'teléfono: la dueña lo reemplaza con upsert'); oks := oks || (txt = '+51912345678'); detalles := array_append(detalles, coalesce(txt, 'null'));
+
     begin
       update public.profile_contacts set phone = '987654321' where user_id = ana;
       casos := array_append(casos, 'teléfono: sin formato internacional rechazado'); oks := oks || false; detalles := array_append(detalles, 'se guardó');
