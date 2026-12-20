@@ -18,11 +18,11 @@ Estados: `Borrador` → `Aprobada` → `En curso` → `Implementada` (o `Descart
 El sitio empieza con un solo autor y se abrirá a más autores después. El nombre del sitio es
 provisional y vive en `SITE_NAME` (`src/lib/site.ts`).
 
-| Fase                       | Qué incluye                                                                                                      | Specs          |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------- |
-| **1 · MVP**                | Tus libros y los clásicos peruanos: leer, comentar, hilos, reacciones, Me gusta, Quotes elegidos por ti, Estudio | 0001–0005      |
-| **2 · Comunidad**          | Perfiles públicos, seguir, Quotes publicados por lectores, feed Siguiendo y Para ti                              | 0006, 0007     |
-| **3 · Plataforma abierta** | Cualquier persona publica sus libros, con su propio Estudio y la moderación de sus comentarios e hilos           | (por escribir) |
+| Fase                       | Qué incluye                                                                                                      | Specs           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------- |
+| **1 · MVP**                | Tus libros y los clásicos peruanos: leer, comentar, hilos, reacciones, Me gusta, Quotes elegidos por ti, Estudio | 0001–0005, 0008 |
+| **2 · Comunidad**          | Perfiles públicos, seguir, Quotes publicados por lectores, feed Siguiendo y Para ti                              | 0006, 0007      |
+| **3 · Plataforma abierta** | Cualquier persona publica sus libros, con su propio Estudio y la moderación de sus comentarios e hilos           | (por escribir)  |
 
 Reglas para no cerrar puertas a la fase 3:
 
@@ -44,3 +44,4 @@ Reglas para no cerrar puertas a la fase 3:
 | 0005 | [Sistema de diseño](0005-sistema-de-diseno.md)           | 1    | Implementada |
 | 0006 | [Perfiles y seguidores](0006-perfiles-y-seguidores.md)   | 2    | Borrador     |
 | 0007 | [Feed Para ti](0007-feed-para-ti.md)                     | 2    | Borrador     |
+| 0008 | [Cuenta con contraseña](0008-cuenta-con-contrasena.md)   | 1    | Aprobada     |

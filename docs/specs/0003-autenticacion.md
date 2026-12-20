@@ -16,7 +16,7 @@ Estudio y los borradores deben quedar reservados al autor. Hoy todo eso está de
 usuario, roles `reader` y `author`, protección del Estudio, y después la escritura de la
 comunidad y la lectura de borradores en el Estudio (ver "Orden de implementación").
 
-**No incluye:** contraseñas, proveedores sociales (fase posterior), pagos, suscripciones,
+**No incluye:** contraseñas (las trae la spec 0008), proveedores sociales (fase posterior), pagos, suscripciones,
 perfiles públicos (0006) ni publicar citas como tarjeta (0006).
 
 ## Decisiones
