@@ -11,13 +11,12 @@ import { getViewer } from "@/lib/auth/viewer";
 import {
   queryStudioBooks,
   queryStudioChapter,
+  type StudioChapter,
 } from "@/lib/data/studio-queries";
 import { isBookSlug } from "@/lib/domain/identifiers";
-import type { Chapter, OwnBook } from "@/lib/domain/types";
+import type { OwnBook } from "@/lib/domain/types";
 
-export interface StudioContext {
-  book: OwnBook;
-  chapter: Chapter;
+export interface StudioContext extends StudioChapter {
   ownBooks: readonly OwnBook[];
 }
 
@@ -34,7 +33,10 @@ export async function getStudioBooks(): Promise<readonly OwnBook[]> {
   return queryStudioBooks(await createSessionClient(), ownerId);
 }
 
-/** Un capítulo del autor (publicado o en borrador) y la lista de sus libros. */
+/**
+ * Un capítulo del autor (publicado o en borrador), con su versión y sus cambios sin
+ * publicar, y la lista de sus libros.
+ */
 export async function getStudioChapter(
   slug: string,
   chapterNumber: number,

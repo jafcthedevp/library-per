@@ -6,19 +6,49 @@
  */
 import {
   BOOK_WITH_CHAPTERS,
-  BOOK_WITH_CURRENT_CHAPTER,
+  BOOK_WITH_STUDIO_CHAPTER,
   CatalogQueryError,
   toChapterContext,
 } from "@/lib/data/catalog-queries";
 import { toBook } from "@/lib/data/catalog-mappers";
+import type { Json } from "@/lib/data/database.types";
 import type { CatalogClient } from "@/lib/data/supabase";
-import type { Book, Chapter, OwnBook } from "@/lib/domain/types";
+import { parseChapterBlocks } from "@/lib/domain/chapter-blocks";
+import type {
+  Book,
+  Chapter,
+  OwnBook,
+  PendingChapterChanges,
+} from "@/lib/domain/types";
 
 export interface StudioChapter {
   /** El libro, con todos sus capítulos visibles (sin texto) en orden. */
   book: OwnBook;
   /** El capítulo pedido, con su texto, esté publicado o no. */
   chapter: Chapter;
+  /** Id de la fila del capítulo: el editor lo envía al guardar. */
+  chapterId: string;
+  /** Versión (`updated_at`) de la fila del capítulo. */
+  updatedAt: string;
+  /** Cambios sin publicar (solo un capítulo publicado puede tenerlos). */
+  pending: PendingChapterChanges | null;
+}
+
+interface PendingChangesRow {
+  title: string;
+  blocks: Json;
+  updated_at: string;
+}
+
+function toPendingChanges(
+  row: PendingChangesRow,
+  path: string,
+): PendingChapterChanges {
+  return {
+    title: row.title,
+    blocks: parseChapterBlocks(row.blocks, `${path}.blocks`),
+    updatedAt: row.updated_at,
+  };
 }
 
 /** Un libro con dueño siempre es propio (`books_owner_by_shelf`); si no, la base cambió. */
@@ -50,8 +80,9 @@ export async function queryStudioBooks(
 }
 
 /**
- * Un libro de `ownerId` con todos sus capítulos y el texto SOLO del pedido. `null` si
- * no existe, es de otra persona o RLS oculta el capítulo.
+ * Un libro de `ownerId` con todos sus capítulos y el texto SOLO del pedido, con su
+ * versión y sus cambios sin publicar. `null` si no existe, es de otra persona o RLS
+ * oculta el capítulo.
  */
 export async function queryStudioChapter(
   client: CatalogClient,
@@ -61,7 +92,7 @@ export async function queryStudioChapter(
 ): Promise<StudioChapter | null> {
   const { data, error } = await client
     .from("books")
-    .select(BOOK_WITH_CURRENT_CHAPTER)
+    .select(BOOK_WITH_STUDIO_CHAPTER)
     .eq("slug", slug)
     .eq("owner_id", ownerId)
     .eq("current.number", chapterNumber)
@@ -75,10 +106,16 @@ export async function queryStudioChapter(
     slug,
     chapterNumber,
   );
-  if (!context) return null;
+  const [current] = data.current;
+  if (!context || !current) return null;
   return {
     book: toOwnBook(context.book, "queryStudioChapter"),
     chapter: context.chapter,
+    chapterId: current.id,
+    updatedAt: current.updated_at,
+    pending: current.pending
+      ? toPendingChanges(current.pending, "book.current.pending")
+      : null,
   };
 }
 

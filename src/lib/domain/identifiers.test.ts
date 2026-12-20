@@ -5,6 +5,7 @@ import {
   isChapterNumber,
   isQuoteId,
   isReactionKind,
+  isTimestamp,
   isUuid,
   isValidCommentTarget,
   isValidReactionTarget,
@@ -201,5 +202,28 @@ describe("parseReactionTarget", () => {
     ).toBeNull();
     expect(parseReactionTarget({ kind: "chapter", bookSlug: "a" })).toBeNull();
     expect(parseReactionTarget({ kind: "book" })).toBeNull();
+  });
+});
+
+describe("isTimestamp", () => {
+  it.each([
+    "2026-12-19T23:55:56.123456+00:00",
+    "2026-12-19T23:55:56+00:00",
+    "2026-12-19T23:55:56.1Z",
+    "2026-12-19T18:55:56.5-05:00",
+  ])("acepta %j", (value) => {
+    expect(isTimestamp(value)).toBe(true);
+  });
+
+  it.each([
+    "",
+    "2026-12-19",
+    "2026-12-19 23:55:56+00",
+    "2026-12-19T23:55:56",
+    "2026-12-19T23:55:56.1234567+00:00",
+    "2026-13-40T23:55:56+00:00",
+    "ayer",
+  ])("rechaza %j", (value) => {
+    expect(isTimestamp(value)).toBe(false);
   });
 });

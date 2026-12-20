@@ -50,6 +50,17 @@ export interface Chapter extends ChapterSummary {
   blocks: readonly ChapterBlock[];
 }
 
+/**
+ * Cambios sin publicar de un capítulo publicado (spec 0004): solo los lee su autor y los
+ * lectores siguen viendo la versión publicada hasta "Publicar cambios".
+ */
+export interface PendingChapterChanges {
+  title: string;
+  blocks: readonly ChapterBlock[];
+  /** Versión de los cambios (`updated_at`): el editor la envía al guardar. */
+  updatedAt: string;
+}
+
 export interface ClassicAuthor {
   name: string;
   bornYear: number;

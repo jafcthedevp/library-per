@@ -1,9 +1,9 @@
 /**
  * Consultas del Estudio contra la base REAL, como anónimo (`pnpm test:db`). El anónimo
  * nunca debe recibir borradores aunque la consulta no filtre por estado: eso lo decide
- * RLS. También comprueban que PostgREST acepta los embebidos y filtros, que cada una
- * hace UNA petición y que el filtro por dueño deja fuera los libros de otros (los
- * clásicos no tienen dueño).
+ * RLS (y los cambios sin publicar, además, el permiso de la tabla). También comprueban
+ * que PostgREST acepta los embebidos y filtros, que cada una hace UNA petición y que el
+ * filtro por dueño deja fuera los libros de otros (los clásicos no tienen dueño).
  */
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -66,18 +66,22 @@ describe("queryStudioBooks (anónimo)", () => {
 });
 
 describe("queryStudioChapter (anónimo)", () => {
-  it("un capítulo de un clásico no es de nadie: devuelve null en una petición", async () => {
-    await expect(
-      queryStudioChapter(client, NOBODY, CLASSIC_SLUG, 1),
-    ).resolves.toBeNull();
-    expect(requests).toBe(1);
-  });
-
-  it("un libro que no existe devuelve null", async () => {
-    await expect(
-      queryStudioChapter(client, NOBODY, "no-existe", 1),
-    ).resolves.toBeNull();
-  });
+  // La consulta embebe los cambios sin publicar (`chapter_drafts`), que el anónimo no
+  // puede leer ni pedir: PostgREST responde 42501 aunque el libro no exista. Llegar a ese
+  // error también confirma que acepta el embebido (una relación desconocida sería
+  // PGRST200). En la app solo la llama un autor (`studio.ts`).
+  it.each([CLASSIC_SLUG, "no-existe"])(
+    "el anónimo no puede pedir el capítulo del Estudio de %s (42501), en una petición",
+    async (slug) => {
+      await expect(
+        queryStudioChapter(client, NOBODY, slug, 1),
+      ).rejects.toMatchObject({
+        name: "CatalogQueryError",
+        message: expect.stringMatching(/chapter_drafts \(42501\)$/u),
+      });
+      expect(requests).toBe(1);
+    },
+  );
 });
 
 describe("queryIsAuthor (anónimo)", () => {

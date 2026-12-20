@@ -575,6 +575,15 @@ export type Database = {
           total: number
         }[]
       }
+      save_chapter: {
+        Args: {
+          p_blocks: Json
+          p_chapter_id: string
+          p_expected_updated_at: string
+          p_title: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       book_status: "en-curso" | "completo"

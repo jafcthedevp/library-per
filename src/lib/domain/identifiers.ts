@@ -31,6 +31,17 @@ export function isQuoteId(value: string): boolean {
   return isUuid(value);
 }
 
+/**
+ * Marca de tiempo como la devuelve PostgREST (`2026-12-19T23:55:56.123456+00:00`). El
+ * Estudio la usa como versión de un capítulo: se envía de vuelta tal cual al guardar.
+ */
+const TIMESTAMP =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/u;
+
+export function isTimestamp(value: string): boolean {
+  return TIMESTAMP.test(value) && !Number.isNaN(Date.parse(value));
+}
+
 /** Número de capítulo: entero de 1 a 9999 (el mismo rango que acepta la URL). */
 export function isChapterNumber(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= 9999;

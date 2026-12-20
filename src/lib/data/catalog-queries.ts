@@ -28,6 +28,12 @@ export const BOOK_WITH_CHAPTERS =
 /** Lo mismo más el capítulo pedido con su texto, bajo el alias `current`. */
 export const BOOK_WITH_CURRENT_CHAPTER =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks)` as const;
+/**
+ * Lo mismo para el editor del Estudio: el capítulo pedido trae además su id, su versión
+ * (`updated_at`) y sus cambios sin publicar (`chapter_drafts`, uno a uno).
+ */
+export const BOOK_WITH_STUDIO_CHAPTER =
+  `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks, id, updated_at, pending:chapter_drafts(title, blocks, updated_at))` as const;
 const QUOTE_WITH_CONTEXT =
   `id, text, chapter:chapters!inner(${CHAPTER_SUMMARY}, book:books!inner(${BOOK_INFO}))` as const;
 
