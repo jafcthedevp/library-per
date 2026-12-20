@@ -1,6 +1,6 @@
 # 0009 · Cola de moderación
 
-- **Estado:** Aprobada (2026-12-20)
+- **Estado:** En curso (aprobada el 2026-12-20)
 - **Fecha:** 2026-12-20
 - **Depende de:** 0002 (reportes, `hidden_at` y ocultado automático), 0003 (sesión, rol de
   autor, borrar comentarios e hilos), 0004 (Estudio).
@@ -53,8 +53,8 @@ reportes pasa desapercibido hasta que llega el tercero.
 ### La pantalla
 
 - Título "Moderación". Debajo, dos secciones con su número:
-  - **Ocultos (N)**: ordenados por el último reporte, el más reciente primero. Texto de
-    ayuda: "Se ocultaron con 3 reportes. Nadie más los ve hasta que decidas."
+  - **Ocultos (N)**: ordenados por número de reportes y luego por el último reporte, el
+    más reciente primero (los que ya no tienen reportes, al final). Texto de ayuda: "Se ocultaron con 3 reportes. Nadie más los ve hasta que decidas."
   - **Reportados (N)**: con 1 o 2 reportes, aún visibles; ordenados por número de reportes
     y luego por el último reporte.
 - Si una sección está vacía no se muestra. Si las dos lo están: "No hay nada que revisar."
@@ -138,18 +138,22 @@ Una fila por elemento pendiente: lo que tiene reportes **o** está oculto.
 ### Consultas (`src/lib/data/moderation-queries.ts`, con la sesión, sin caché)
 
 - `queryModerationQueue(client)`: `select` de las columnas de la tabla (sin `*`), orden
-  `hidden_at is not null` primero, luego `report_count desc`, `last_reported_at desc`
-  (desempate por `id`), `limit 51` para saber si hay más.
-- `queryModerationCount(client)`: `select("id", { count: "exact", head: true })`.
+  `is_hidden desc` (la vista lo expone para ordenar: PostgREST no ordena por expresiones),
+  luego `report_count desc`, `last_reported_at desc nulls last` (desempate por `id`),
+  `limit 51` para saber si hay más.
+- `queryModerationCount(client)`: `select("id", { count: "exact" }).limit(0)`.
 - Expuestas en `src/lib/data/moderation.ts` (`getModerationQueue`, `getModerationCount`),
   como `studio.ts`.
 
-### Escrituras (`src/lib/data/moderation-writes.ts`)
+### Escrituras
 
-- `dismissReports(client, target)`: `delete` en `reports` por `comment_id` o `thread_id`
-  (política "reportes: el autor los borra al resolver"). Devuelve cuántos borró.
-- `unhideTarget(client, target)`: `update({ hidden_at: null })` con `.select("id")` para
-  saber si existía; lo valida el trigger (`jf_author_only` para quien no es autor).
+- `dismissReports(client, target)` (`moderation-writes.ts`): `delete` en `reports` por
+  `comment_id` o `thread_id` (política "reportes: el autor los borra al resolver").
+  Devuelve cuántos borró.
+- `unhideComment` (`community-writes.ts`) y `unhideThread` (`thread-writes.ts`):
+  `update({ hidden_at: null })` solo si estaba oculto, y devuelven el destino o el libro
+  para invalidar la caché (como fijar o borrar); `missing` si no existe o ya estaba
+  visible. Lo valida el trigger (`jf_author_only` para quien no es autor).
 - Borrar reutiliza las escrituras de 0003: `deleteComment` (`community-writes.ts`) y
   `deleteThread` (`thread-writes.ts`).
 - Sin funciones nuevas en la API: las tres acciones ya están permitidas al autor por RLS y
@@ -158,16 +162,19 @@ Una fila por elemento pendiente: lo que tiene reportes **o** está oculto.
 ### Dominio (`src/lib/domain/types.ts`)
 
 - `ModerationItem`, `ModerationPlace` (`book` | `chapter` | `quote` | `thread`) y
-  `ModerationQueue` (`hidden`, `reported`, `hasMore`). La separación en secciones y los
-  textos ("Comentario en…", "hace 2 horas") van en `moderation-model.ts`, con pruebas.
+  `ModerationQueue` (`hidden`, `reported`, `hasMore`) y `ModerationTarget`. La separación
+  en secciones (`splitModerationQueue`), el límite y la lectura del destino de una acción
+  (`parseModerationTarget`) van en `src/lib/domain/moderation.ts`; los textos
+  ("Comentario en…", "hace 2 horas"), en `src/features/moderation/moderation-model.ts`.
+  Los dos con pruebas.
 
 ## Seguridad
 
 - Tres barreras como el resto del Estudio: `proxy.ts` (404 a quien no es autor), el layout
   y la base (la vista filtra `is_author()`, RLS de cada tabla).
 - Las Server Actions (`src/features/moderation/moderation-actions.ts`) validan el destino
-  del formulario (`kind` ∈ {`comment`, `thread`} y un UUID) con `isUuid` (`src/lib/domain/identifiers.ts`), comprueban la
-  sesión y el rol con `getViewer()` antes de escribir, y nunca confían en la sección de la
+  del formulario (`kind` ∈ {`comment`, `thread`} y un UUID) con `parseModerationTarget`,
+  comprueban la sesión y el rol con `getViewer()` antes de escribir, y nunca confían en la sección de la
   que viene la acción: "Volver a mostrar" en algo visible solo borra sus reportes.
 - `anon` no tiene `select` sobre la vista; `authenticated` sin rol de autor recibe 0 filas
   (prueba SQL y `pnpm test:db`).
@@ -230,6 +237,24 @@ con las políticas de `comments`, `threads` y `reports`.
 2. **Pantalla y acciones:** `/estudio/moderacion`, tarjetas, acciones, foco y el enlace
    con el número en la cabecera del Estudio.
 
+### Resultado del bloque 1
+
+- **Migración `cola_de_moderacion`** (`20261220211402`): la vista `moderation_queue`
+  (`security_invoker`, filtra `is_author()`; `select` solo para `authenticated`) y los
+  índices parciales `comments_hidden_idx` y `threads_hidden_idx`. Se ensayó con su prueba
+  en una transacción revertida antes de aplicarla con el MCP. `explain analyze` como
+  autor: menos de 1 ms; con tablas tan pequeñas Postgres las lee enteras.
+- **Tipos:** `moderation_queue` en `Views` de `database.types.ts` (todas sus columnas
+  pueden ser `null` según los tipos generados; `toModerationItem` exige lo que la vista
+  garantiza y rechaza filas incoherentes).
+- **Código:** tipos del dominio, `src/lib/domain/moderation.ts`, `moderation-mappers.ts`,
+  `moderation-queries.ts`, `moderation-writes.ts`, `moderation.ts` (sesión, sin caché) y
+  `unhideComment` / `unhideThread`. Aún no los usa ninguna pantalla: los usa el bloque 2.
+- **Pruebas:** `0009_moderacion.sql` (17 casos) y las demás pruebas SQL en verde;
+  `pnpm check` 856; `pnpm test:db` 67 (el anónimo no lee ni cuenta la cola, ni descarta
+  reportes, ni vuelve a mostrar). Asesores: los avisos de antes y los dos índices nuevos
+  "sin usar" (no hay nada oculto todavía).
+
 ## Decisiones y desviaciones
 
 - 2026-12-20: cola con ocultos y reportados, en ese orden; acciones volver a mostrar,
@@ -238,3 +263,12 @@ con las políticas de `comments`, `threads` y `reports`.
   consulta es una sola y los tipos se generan solos. Volver a mostrar son dos escrituras
   (borrar reportes y luego `hidden_at`) en ese orden para que un fallo a medias deje el
   elemento oculto y en la cola, nunca visible con reportes viejos.
+- 2026-12-20 (bloque 1): los ocultos se ordenan como los reportados (número de reportes y
+  luego el último), no solo por el último reporte: es un único orden en la consulta y casi
+  todos los ocultos tienen 3 reportes, así que en la práctica manda el último.
+- 2026-12-20 (bloque 1): el conteo usa un GET con `limit(0)` y no `head: true`: la
+  respuesta HEAD no tiene cuerpo y un error llegaba sin código (lo detectó
+  `pnpm test:db`).
+- 2026-12-20 (bloque 1): volver a mostrar vive junto a fijar y borrar
+  (`community-writes.ts`, `thread-writes.ts`) para reutilizar cómo leen el destino que hay
+  que invalidar.
