@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ChapterDraftProvider } from "@/features/studio/chapter-draft";
 import {
   ChapterEditor,
   FORMATTING_MARKS_WARNING,
@@ -30,13 +31,15 @@ afterEach(() => {
 function renderEditor(text = "Primer párrafo.") {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   const view = render(
-    <ChapterEditor
+    <ChapterDraftProvider
       chapterId={CHAPTER_ID}
       initialTitle="Capítulo 1"
       initialText={text}
       initialVersion={V1}
       save={save}
-    />,
+    >
+      <ChapterEditor />
+    </ChapterDraftProvider>,
   );
   return { user, ...view };
 }

@@ -7,24 +7,44 @@
  * guardar no cambian nada público (un libro nuevo queda oculto y lo guardado no se ve
  * hasta publicar), así que no se invalida la caché del catálogo.
  */
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { CATALOG_TAG } from "@/lib/data/cache-tags";
+import type { DatabaseErrorInfo } from "@/lib/data/community-writes";
+import {
+  queryChapterText,
+  queryChapterVersion,
+  type ChapterText,
+  type ChapterVersion,
+} from "@/lib/data/studio-queries";
 import {
   createOwnBook,
   createOwnChapter,
+  deleteLastChapter,
+  discardChapterChanges,
+  publishChapter,
   saveChapter,
 } from "@/lib/data/studio-writes";
 import { isBookSlug } from "@/lib/domain/identifiers";
 import { formText } from "@/lib/form-data";
 import { routes } from "@/lib/routes";
 import {
+  readChapterRef,
+  type ChapterActionFailure,
+  type DeleteChapterResult,
+  type DiscardChangesResult,
+  type PublishChapterResult,
+} from "@/features/studio/chapter-actions-model";
+import {
   readSaveChapterInput,
   type SaveChapterResult,
 } from "@/features/studio/chapter-editor-model";
+import { blocksToText } from "@/features/studio/chapter-text-model";
 import {
   isStaleChapterError,
   STUDIO_MESSAGES,
+  type StudioOperation,
 } from "@/features/studio/studio-errors";
 import {
   readNewBookInput,
@@ -38,6 +58,7 @@ import {
 } from "@/features/studio/studio-model";
 import {
   readAuthorSession,
+  readStudioQuery,
   studioFailureMessage,
 } from "@/features/studio/studio-session";
 
@@ -136,4 +157,153 @@ export async function autosaveChapter(
   }
   refresh();
   return { status: "saved", version: result.value };
+}
+
+const CHAPTER_CHANGED: ChapterActionFailure = {
+  status: "conflict",
+  message: STUDIO_MESSAGES.chapterChanged,
+};
+
+/** Un error de la base al publicar, descartar o borrar: conflicto de versión u otro. */
+function actionFailure(
+  operation: StudioOperation,
+  error: DatabaseErrorInfo,
+): ChapterActionFailure {
+  if (isStaleChapterError(error)) return CHAPTER_CHANGED;
+  return { status: "failed", message: studioFailureMessage(operation, error) };
+}
+
+/**
+ * Publica lo que muestra el editor: primero lo guarda (con su versión, como el guardado
+ * automático) y después publica esa versión exacta. Invalida la caché del catálogo para
+ * que la galería, la ficha y el lector lo muestren sin redeploy.
+ */
+export async function publishChapterDraft(
+  input: unknown,
+): Promise<PublishChapterResult> {
+  const parsed = readSaveChapterInput(input);
+  if (!parsed.ok) return { status: "failed", message: parsed.message };
+
+  const session = await readAuthorSession("publish-chapter");
+  if (session.status !== "author") {
+    return { status: "failed", message: session.message };
+  }
+
+  const saved = await saveChapter(session.client, {
+    chapterId: parsed.chapterId,
+    title: parsed.title,
+    blocks: parsed.blocks,
+    expectedVersion: parsed.version,
+  });
+  if (!saved.ok) return actionFailure("publish-chapter", saved.error);
+
+  const published = await publishChapter(
+    session.client,
+    parsed.chapterId,
+    saved.value,
+  );
+  if (!published.ok) {
+    refresh();
+    const failure = actionFailure("publish-chapter", published.error);
+    return failure.status === "conflict"
+      ? failure
+      : {
+          status: "not-published",
+          version: saved.value,
+          message: failure.message,
+        };
+  }
+  updateTag(CATALOG_TAG);
+  refresh();
+  return { status: "published", version: published.value };
+}
+
+/**
+ * Descarta los cambios sin publicar que vio el editor y devuelve la versión publicada
+ * para que vuelva a ella. Lo publicado no cambia, así que la caché del catálogo sigue.
+ */
+export async function discardChapterDraft(
+  input: unknown,
+): Promise<DiscardChangesResult> {
+  const parsed = readChapterRef(input);
+  if (!parsed.ok) return { status: "failed", message: parsed.message };
+
+  const session = await readAuthorSession("discard-changes");
+  if (session.status !== "author") {
+    return { status: "failed", message: session.message };
+  }
+
+  const current = await readStudioQuery<ChapterVersion | null>(
+    "discard-changes",
+    () => queryChapterVersion(session.client, parsed.chapterId),
+  );
+  if (!current.ok) return { status: "failed", message: current.message };
+  if (
+    current.value === null ||
+    !current.value.hasPendingChanges ||
+    current.value.version !== parsed.version
+  ) {
+    return CHAPTER_CHANGED;
+  }
+
+  const discarded = await discardChapterChanges(
+    session.client,
+    parsed.chapterId,
+  );
+  if (!discarded.ok) return actionFailure("discard-changes", discarded.error);
+  if (!discarded.value) return CHAPTER_CHANGED;
+  refresh();
+
+  const published = await readStudioQuery<ChapterText | null>(
+    "discard-changes",
+    () => queryChapterText(session.client, parsed.chapterId),
+  );
+  if (!published.ok) return { status: "failed", message: published.message };
+  const text =
+    published.value === null ? null : blocksToText(published.value.blocks);
+  if (published.value === null || text === null) return CHAPTER_CHANGED;
+  return {
+    status: "discarded",
+    title: published.value.title,
+    text,
+    version: published.value.version,
+  };
+}
+
+/**
+ * Borra el capítulo si es el último, está en borrador, no es el primero y nadie lo cambió
+ * desde que el editor lo vio. Devuelve el número del anterior, que el editor abre. Un
+ * borrador no es público, así que la caché del catálogo sigue.
+ */
+export async function deleteChapterDraft(
+  input: unknown,
+): Promise<DeleteChapterResult> {
+  const parsed = readChapterRef(input);
+  if (!parsed.ok) return { status: "failed", message: parsed.message };
+
+  const session = await readAuthorSession("delete-chapter");
+  if (session.status !== "author") {
+    return { status: "failed", message: session.message };
+  }
+
+  const current = await readStudioQuery<ChapterVersion | null>(
+    "delete-chapter",
+    () => queryChapterVersion(session.client, parsed.chapterId),
+  );
+  if (!current.ok) return { status: "failed", message: current.message };
+  const chapter = current.value;
+  if (chapter === null || chapter.version !== parsed.version) {
+    return CHAPTER_CHANGED;
+  }
+  if (chapter.status === "publicado") {
+    return { status: "failed", message: STUDIO_MESSAGES.chapterPublished };
+  }
+  if (chapter.number <= 1) {
+    return { status: "failed", message: STUDIO_MESSAGES.firstChapter };
+  }
+
+  const deleted = await deleteLastChapter(session.client, parsed.chapterId);
+  if (!deleted.ok) return actionFailure("delete-chapter", deleted.error);
+  if (!deleted.value) return CHAPTER_CHANGED;
+  return { status: "deleted", previousChapterNumber: chapter.number - 1 };
 }

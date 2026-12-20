@@ -137,7 +137,9 @@ export type SaveStatus =
   /** El último guardado falló; se puede reintentar. */
   | { kind: "failed"; message: string }
   /** Otra pestaña cambió el capítulo: el editor ya no guarda. */
-  | { kind: "conflict"; message: string };
+  | { kind: "conflict"; message: string }
+  /** Publicando, descartando o borrando: el guardado automático espera. */
+  | { kind: "busy"; label: string };
 
 export interface AutosaveState {
   status: SaveStatus;
@@ -153,10 +155,20 @@ export interface AutosaveState {
   valid: boolean;
 }
 
+/** Cómo terminó publicar, descartar o borrar, visto desde el guardado. */
+export type ChapterActionOutcome =
+  /** La base tiene exactamente lo que muestra el editor, con esta versión. */
+  | { kind: "synced"; version: string }
+  /** No cambió nada: el editor sigue como estaba. */
+  | { kind: "unchanged" }
+  | { kind: "conflict"; message: string };
+
 export type AutosaveEvent =
   | { type: "edited"; valid: boolean }
   | { type: "save-started" }
-  | { type: "save-finished"; result: SaveChapterResult };
+  | { type: "save-finished"; result: SaveChapterResult }
+  | { type: "action-started"; label: string }
+  | { type: "action-finished"; outcome: ChapterActionOutcome };
 
 export function initialAutosave(version: string): AutosaveState {
   return {
@@ -192,7 +204,7 @@ export function autosaveReducer(
         revision,
         valid: event.valid,
         status:
-          state.status.kind === "saving"
+          state.status.kind === "saving" || state.status.kind === "busy"
             ? state.status
             : idleStatus(revision, state.savedRevision, event.valid),
       };
@@ -232,7 +244,47 @@ export function autosaveReducer(
           };
       }
     }
+    case "action-started":
+      if (!canStartAction(state)) return state;
+      return { ...state, status: { kind: "busy", label: event.label } };
+    case "action-finished": {
+      if (state.status.kind !== "busy") return state;
+      const { outcome } = event;
+      switch (outcome.kind) {
+        case "synced":
+          return {
+            ...state,
+            version: outcome.version,
+            savedRevision: state.revision,
+            valid: true,
+            status: { kind: "saved" },
+          };
+        case "unchanged":
+          return {
+            ...state,
+            status: idleStatus(
+              state.revision,
+              state.savedRevision,
+              state.valid,
+            ),
+          };
+        case "conflict":
+          return {
+            ...state,
+            status: { kind: "conflict", message: outcome.message },
+          };
+      }
+    }
   }
+}
+
+/** ¿Se puede publicar, descartar o borrar ahora? (sin guardado en curso ni conflicto). */
+export function canStartAction(state: AutosaveState): boolean {
+  return (
+    state.savingRevision === null &&
+    state.status.kind !== "conflict" &&
+    state.status.kind !== "busy"
+  );
 }
 
 /** ¿Se puede enviar un guardado ahora? (también "Reintentar"). */
@@ -241,7 +293,8 @@ export function canSave(state: AutosaveState): boolean {
     state.valid &&
     state.savingRevision === null &&
     state.revision !== state.savedRevision &&
-    state.status.kind !== "conflict"
+    state.status.kind !== "conflict" &&
+    state.status.kind !== "busy"
   );
 }
 
@@ -264,5 +317,7 @@ export function saveStatusText(status: SaveStatus): string {
     case "failed":
     case "conflict":
       return status.message;
+    case "busy":
+      return status.label;
   }
 }

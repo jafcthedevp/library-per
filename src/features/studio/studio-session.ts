@@ -57,3 +57,23 @@ export function studioFailureMessage(
     console.error(`[estudio] ${operation} falló`, { code: error.code });
   return message;
 }
+
+export type StudioQueryResult<T> =
+  { ok: true; value: T } | { ok: false; message: string };
+
+/**
+ * Una lectura dentro de una acción del Estudio. Si la base falla, devuelve el mensaje de
+ * la operación y registra solo el nombre de la consulta; cualquier otro error sigue.
+ */
+export async function readStudioQuery<T>(
+  operation: StudioOperation,
+  query: () => Promise<T>,
+): Promise<StudioQueryResult<T>> {
+  try {
+    return { ok: true, value: await query() };
+  } catch (error) {
+    if (!(error instanceof CatalogQueryError)) throw error;
+    console.error(`[estudio] ${operation}: falló ${error.query}`);
+    return { ok: false, message: STUDIO_MESSAGES.unknown[operation] };
+  }
+}

@@ -4,6 +4,7 @@ import {
   MALFORMED_SAVE_MESSAGE,
   autosaveReducer,
   canSave,
+  canStartAction,
   draftErrors,
   editorSource,
   hasUnsavedChanges,
@@ -247,6 +248,73 @@ describe("autosaveReducer", () => {
   });
 });
 
+describe("autosaveReducer: publicar, descartar y borrar", () => {
+  const busy: AutosaveEvent = { type: "action-started", label: "Publicando…" };
+  const synced = (version: string): AutosaveEvent => ({
+    type: "action-finished",
+    outcome: { kind: "synced", version },
+  });
+
+  it("se puede empezar sin guardado en curso, aunque haya cambios sin guardar", () => {
+    expect(canStartAction(initialAutosave(V1))).toBe(true);
+    expect(canStartAction(run([edited]))).toBe(true);
+    expect(canStartAction(run([edited, started]))).toBe(false);
+    expect(canStartAction(run([edited, started, conflict]))).toBe(false);
+  });
+
+  it("mientras corre, el guardado automático espera y el indicador lo dice", () => {
+    const state = run([edited, busy]);
+    expect(state.status).toEqual({ kind: "busy", label: "Publicando…" });
+    expect(canSave(state)).toBe(false);
+    expect(canStartAction(state)).toBe(false);
+    expect(run([started], state)).toBe(state);
+    expect(run([busy], state)).toBe(state);
+    expect(saveStatusText(state.status)).toBe("Publicando…");
+  });
+
+  it("no empieza con un guardado en curso", () => {
+    const saving = run([edited, started]);
+    expect(run([busy], saving)).toBe(saving);
+  });
+
+  it("al publicar queda todo guardado con la versión nueva", () => {
+    const state = run([edited, busy, synced(V2)]);
+    expect(state.status).toEqual({ kind: "saved" });
+    expect(state.version).toBe(V2);
+    expect(hasUnsavedChanges(state)).toBe(false);
+  });
+
+  it("si no cambió nada, vuelve a esperar para guardar lo pendiente", () => {
+    const state = run([
+      edited,
+      busy,
+      { type: "action-finished", outcome: { kind: "unchanged" } },
+    ]);
+    expect(state.status).toEqual({ kind: "waiting" });
+    expect(state.version).toBe(V1);
+  });
+
+  it("un conflicto al publicar detiene el guardado", () => {
+    const state = run([
+      edited,
+      busy,
+      {
+        type: "action-finished",
+        outcome: { kind: "conflict", message: "Cambió en otra pestaña." },
+      },
+    ]);
+    expect(state.status).toEqual({
+      kind: "conflict",
+      message: "Cambió en otra pestaña.",
+    });
+  });
+
+  it("ignora el final de una acción que no empezó", () => {
+    const state = run([edited]);
+    expect(run([synced(V2)], state)).toBe(state);
+  });
+});
+
 describe("saveStatusText", () => {
   it.each([
     [{ kind: "saved" } as const, "Guardado"],
@@ -258,6 +326,7 @@ describe("saveStatusText", () => {
       "No se pudo guardar.",
     ],
     [{ kind: "conflict", message: "Cambió." } as const, "Cambió."],
+    [{ kind: "busy", label: "Borrando…" } as const, "Borrando…"],
   ])("%j → %s", (status, text) => {
     expect(saveStatusText(status)).toBe(text);
   });

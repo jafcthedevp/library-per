@@ -1,43 +1,17 @@
 "use client";
 
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useId, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
-import {
-  countWords,
-  estimateReadingMinutes,
-  pluralize,
-} from "@/lib/domain/books";
-import {
-  SAVE_DELAY_MS,
-  autosaveReducer,
-  canSave,
-  draftErrors,
-  hasUnsavedChanges,
-  initialAutosave,
-  isDraftValid,
-  saveStatusText,
-  type SaveChapterInput,
-  type SaveChapterResult,
-} from "@/features/studio/chapter-editor-model";
+import { estimateReadingMinutes, pluralize } from "@/lib/domain/books";
+import { useChapterDraft } from "@/features/studio/chapter-draft";
+import { saveStatusText } from "@/features/studio/chapter-editor-model";
 import {
   hasFormattingMarks,
   insertDialogueDash,
   insertSceneBreak,
-  textToBlocks,
   type TextEdit,
 } from "@/features/studio/chapter-text-model";
-import { STUDIO_MESSAGES } from "@/features/studio/studio-errors";
 
 const PENDING_TITLE = "Disponible pronto";
 
@@ -45,93 +19,30 @@ export const FORMATTING_MARKS_WARNING =
   "El texto tiene marcas de formato que el lector mostrará tal cual.";
 
 /**
- * Editor de un capítulo (spec 0004, "Editor"): título y texto simple, guardado automático
- * 1 s después de la última tecla, "Diálogo" y "Separador de escena". Si otra pestaña
- * cambió el capítulo, deja de guardar y los campos pasan a solo lectura (el texto se
- * puede copiar). `children` va entre el título y el texto (la barra de Claude, aún
- * deshabilitada).
+ * Editor de un capítulo (spec 0004, "Editor"): título y texto simple, con el guardado
+ * automático de `ChapterDraftProvider`, "Diálogo" y "Separador de escena". Mientras se
+ * publica, descarta o borra, o si otra pestaña cambió el capítulo, los campos pasan a
+ * solo lectura (el texto se puede copiar). `children` va entre el título y el texto (la
+ * barra de Claude, aún deshabilitada).
  */
-export function ChapterEditor({
-  chapterId,
-  initialTitle,
-  initialText,
-  initialVersion,
-  save,
-  children,
-}: {
-  chapterId: string;
-  initialTitle: string;
-  initialText: string;
-  initialVersion: string;
-  save: (input: SaveChapterInput) => Promise<SaveChapterResult>;
-  children?: ReactNode;
-}) {
-  const [title, setTitle] = useState(initialTitle);
-  const [text, setText] = useState(initialText);
-  const [autosave, dispatch] = useReducer(
-    autosaveReducer,
-    initialVersion,
-    initialAutosave,
-  );
+export function ChapterEditor({ children }: { children?: ReactNode }) {
+  const {
+    title,
+    text,
+    errors,
+    words,
+    autosave,
+    changeTitle,
+    changeText,
+    retrySave,
+  } = useChapterDraft();
   const textRef = useRef<HTMLTextAreaElement>(null);
   const pendingCursor = useRef<number | null>(null);
-  const inFlight = useRef(false);
   const ids = useId();
 
-  const errors = draftErrors(title, text);
-  const words = useMemo(() => countWords(textToBlocks(text)), [text]);
   const formattingMarks = useMemo(() => hasFormattingMarks(text), [text]);
   const status = autosave.status;
-  const locked = status.kind === "conflict";
-  const unsaved = hasUnsavedChanges(autosave);
-
-  async function sendSave() {
-    if (inFlight.current || !canSave(autosave)) return;
-    inFlight.current = true;
-    dispatch({ type: "save-started" });
-    let result: SaveChapterResult;
-    try {
-      result = await save({
-        chapterId,
-        title,
-        text,
-        version: autosave.version,
-      });
-    } catch {
-      // Sin red o el servidor no respondió: el indicador ofrece reintentar.
-      result = {
-        status: "failed",
-        message: STUDIO_MESSAGES.unknown["save-chapter"],
-      };
-    }
-    inFlight.current = false;
-    dispatch({ type: "save-finished", result });
-  }
-
-  const onSaveDue = useEffectEvent(() => {
-    void sendSave();
-  });
-
-  useEffect(() => {
-    if (status.kind !== "waiting") return;
-    const timer = setTimeout(onSaveDue, SAVE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [status.kind, autosave.revision]);
-
-  // Al ir a otro capítulo, lo que esperaba su segundo se guarda antes de desmontar.
-  const onLeave = useEffectEvent(() => {
-    if (status.kind === "waiting") void sendSave();
-  });
-  useEffect(() => () => onLeave(), []);
-
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsaved]);
+  const locked = status.kind === "conflict" || status.kind === "busy";
 
   // Tras una inserción, el foco vuelve al texto con el cursor detrás de lo insertado.
   useLayoutEffect(() => {
@@ -142,19 +53,6 @@ export function ChapterEditor({
     area.focus();
     area.setSelectionRange(cursor, cursor);
   }, [text]);
-
-  function changeTitle(value: string) {
-    setTitle(value);
-    dispatch({ type: "edited", valid: isDraftValid(draftErrors(value, text)) });
-  }
-
-  function changeText(value: string) {
-    setText(value);
-    dispatch({
-      type: "edited",
-      valid: isDraftValid(draftErrors(title, value)),
-    });
-  }
 
   function insert(edit: (text: string, cursor: number) => TextEdit) {
     const area = textRef.current;
@@ -281,7 +179,7 @@ export function ChapterEditor({
           {status.kind === "failed" && (
             <button
               type="button"
-              onClick={() => void sendSave()}
+              onClick={retrySave}
               className="min-h-11 rounded-[10px] border border-sand-border bg-white px-3 text-[13px] font-medium text-ink"
             >
               Reintentar

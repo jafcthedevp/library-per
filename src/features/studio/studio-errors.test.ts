@@ -14,6 +14,10 @@ describe("studioErrorMessage", () => {
     ["jf_author_only", STUDIO_MESSAGES.notAllowed],
     ["jf_not_owner", STUDIO_MESSAGES.notAllowed],
     ["jf_target_unavailable", STUDIO_MESSAGES.bookUnavailable],
+    ["jf_empty_chapter", "Escribe algo antes de publicar."],
+    ["jf_no_changes", "No hay cambios que publicar."],
+    ["jf_chapter_published", "Un capítulo publicado no se borra."],
+    ["jf_not_last_chapter", "Solo se puede borrar el último capítulo."],
   ])("traduce la regla %s", (code, message) => {
     expect(studioErrorMessage(rule(code), "create-chapter")).toEqual({
       message,
@@ -59,6 +63,25 @@ describe("studioErrorMessage", () => {
       },
     );
   });
+
+  it.each([
+    ["publish-chapter", "No pudimos publicar. Inténtalo de nuevo."],
+    [
+      "discard-changes",
+      "No pudimos descartar los cambios. Inténtalo de nuevo.",
+    ],
+    ["delete-chapter", "No pudimos borrar el capítulo. Inténtalo de nuevo."],
+  ] as const)(
+    "un fallo desconocido al hacer %s da su mensaje",
+    (operation, message) => {
+      expect(
+        studioErrorMessage(
+          { code: "08006", message: "connection failure" },
+          operation,
+        ),
+      ).toEqual({ message, known: false });
+    },
+  );
 
   it("un fallo desconocido al guardar dice que no se pudo guardar", () => {
     expect(

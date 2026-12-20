@@ -6,7 +6,13 @@
 import type { DatabaseErrorInfo } from "@/lib/data/community-writes";
 
 /** Qué se intentaba: decide el mensaje de un error desconocido. */
-export type StudioOperation = "create-book" | "create-chapter" | "save-chapter";
+export type StudioOperation =
+  | "create-book"
+  | "create-chapter"
+  | "save-chapter"
+  | "publish-chapter"
+  | "discard-changes"
+  | "delete-chapter";
 
 export const STUDIO_MESSAGES = {
   sessionEnded: "Tu sesión terminó. Entra de nuevo.",
@@ -14,10 +20,19 @@ export const STUDIO_MESSAGES = {
   bookUnavailable: "Este libro ya no está disponible.",
   chapterChanged:
     "Este capítulo cambió en otra pestaña. Recarga para ver la última versión.",
+  emptyChapter: "Escribe algo antes de publicar.",
+  noChanges: "No hay cambios que publicar.",
+  chapterPublished: "Un capítulo publicado no se borra.",
+  notLastChapter: "Solo se puede borrar el último capítulo.",
+  firstChapter:
+    "El capítulo 1 no se borra: el libro se quedaría sin capítulos.",
   unknown: {
     "create-book": "No pudimos crear el libro. Inténtalo de nuevo.",
     "create-chapter": "No pudimos crear el capítulo. Inténtalo de nuevo.",
     "save-chapter": "No se pudo guardar.",
+    "publish-chapter": "No pudimos publicar. Inténtalo de nuevo.",
+    "discard-changes": "No pudimos descartar los cambios. Inténtalo de nuevo.",
+    "delete-chapter": "No pudimos borrar el capítulo. Inténtalo de nuevo.",
   },
 } as const;
 
@@ -26,6 +41,10 @@ const RULE_MESSAGES: Readonly<Record<string, string>> = {
   jf_author_only: STUDIO_MESSAGES.notAllowed,
   jf_not_owner: STUDIO_MESSAGES.notAllowed,
   jf_target_unavailable: STUDIO_MESSAGES.bookUnavailable,
+  jf_empty_chapter: STUDIO_MESSAGES.emptyChapter,
+  jf_no_changes: STUDIO_MESSAGES.noChanges,
+  jf_chapter_published: STUDIO_MESSAGES.chapterPublished,
+  jf_not_last_chapter: STUDIO_MESSAGES.notLastChapter,
 };
 
 /** PostgREST rechazó el token: inválido (PGRST301) o vencido (PGRST303). */

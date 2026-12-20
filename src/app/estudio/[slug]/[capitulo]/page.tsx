@@ -17,6 +17,8 @@ import {
 import type { ChapterBlock } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import { parseChapterParam } from "@/features/reader/reader-model";
+import { ChapterActions } from "@/features/studio/chapter-actions";
+import { ChapterDraftProvider } from "@/features/studio/chapter-draft";
 import { ChapterEditor } from "@/features/studio/chapter-editor";
 import {
   UNSUPPORTED_CHAPTER_NOTICE,
@@ -26,6 +28,9 @@ import { NewChapterButton } from "@/features/studio/new-chapter-button";
 import {
   autosaveChapter,
   createChapter,
+  deleteChapterDraft,
+  discardChapterDraft,
+  publishChapterDraft,
 } from "@/features/studio/studio-actions";
 import { StudioHeader } from "@/features/studio/studio-header";
 import {
@@ -67,8 +72,10 @@ const selectionActions = [
 
 /**
  * Estudio privado del autor (docs/specs/0004-estudio-y-asistente.md): el editor con
- * guardado automático. Un capítulo con bloques que el editor no admite se muestra sin
- * editar. Publicar llega en el bloque 4; el asistente Claude, más adelante.
+ * guardado automático y, en la cabecera, publicar, descartar cambios y borrar el último
+ * borrador; comparten el estado del capítulo (`ChapterDraftProvider`). Un capítulo con
+ * bloques que el editor no admite se muestra sin editar ni publicar. El asistente
+ * Claude queda para más adelante.
  */
 export default async function StudioPage({
   params,
@@ -82,8 +89,9 @@ export default async function StudioPage({
   const { book, chapter, chapterId, updatedAt, pending, ownBooks } = context;
   const source = editorSource(chapter, updatedAt, pending);
   const quoteCandidates = chapter.blocks.filter(isQuotable);
+  const lastChapterNumber = Math.max(...book.chapters.map((c) => c.number));
 
-  return (
+  const page = (
     <div className="min-h-screen bg-paper-studio font-sans text-ink">
       <StudioHeader
         context={
@@ -103,14 +111,18 @@ export default async function StudioPage({
             Vista previa
           </Link>
         )}
-        <button
-          type="button"
-          disabled
-          title={PENDING_TITLE}
-          className="min-h-11 cursor-not-allowed rounded-[10px] border-0 bg-ink px-[18px] text-sm font-semibold text-white"
-        >
-          Publicar capítulo
-        </button>
+        {source.kind === "editable" && (
+          <ChapterActions
+            bookSlug={book.slug}
+            chapterNumber={chapter.number}
+            status={chapter.status}
+            isLastChapter={chapter.number === lastChapterNumber}
+            hasPendingChanges={pending !== null}
+            publish={publishChapterDraft}
+            discard={discardChapterDraft}
+            remove={deleteChapterDraft}
+          />
+        )}
       </StudioHeader>
 
       <div className="flex flex-wrap gap-5 px-6 pt-5 pb-12">
@@ -212,14 +224,7 @@ export default async function StudioPage({
 
         <main className="flex min-w-0 flex-[999_1_560px] flex-col rounded-2xl border border-sand-line bg-white">
           {source.kind === "editable" ? (
-            <ChapterEditor
-              key={chapterId}
-              chapterId={chapterId}
-              initialTitle={source.title}
-              initialText={source.text}
-              initialVersion={source.version}
-              save={autosaveChapter}
-            >
+            <ChapterEditor>
               <SelectionToolbar />
             </ChapterEditor>
           ) : (
@@ -321,6 +326,21 @@ export default async function StudioPage({
         </aside>
       </div>
     </div>
+  );
+
+  return source.kind === "editable" ? (
+    <ChapterDraftProvider
+      key={chapterId}
+      chapterId={chapterId}
+      initialTitle={source.title}
+      initialText={source.text}
+      initialVersion={source.version}
+      save={autosaveChapter}
+    >
+      {page}
+    </ChapterDraftProvider>
+  ) : (
+    page
   );
 }
 
