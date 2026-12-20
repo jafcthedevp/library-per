@@ -306,6 +306,33 @@ export type Database = {
           },
         ]
       }
+      profile_contacts: {
+        Row: {
+          phone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          phone: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          phone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_contacts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -314,6 +341,7 @@ export type Database = {
           initials: string
           name_chosen: boolean
           role: Database["public"]["Enums"]["user_role"]
+          username: string | null
         }
         ComputedFields: never
         Insert: {
@@ -323,6 +351,7 @@ export type Database = {
           initials: string
           name_chosen?: boolean
           role?: Database["public"]["Enums"]["user_role"]
+          username?: string | null
         }
         Update: {
           created_at?: string
@@ -331,6 +360,7 @@ export type Database = {
           initials?: string
           name_chosen?: boolean
           role?: Database["public"]["Enums"]["user_role"]
+          username?: string | null
         }
         Relationships: []
       }
@@ -574,6 +604,7 @@ export type Database = {
         Args: { p_chapter_id: string; p_texts: string[] }
         Returns: string[]
       }
+      login_email: { Args: { p_username: string }; Returns: string }
       publish_chapter: {
         Args: { p_chapter_id: string; p_expected_updated_at?: string }
         Returns: string
