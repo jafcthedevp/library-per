@@ -252,6 +252,45 @@ cambiar, con la sesión actual) y "Teléfono" (`/cuenta/telefono`: ver, cambiar 
   `login_email`); `pnpm build` sin errores. Asesores: solo los avisos de antes (contraseñas
   filtradas e índices sin usar).
 
+### Resultado del bloque 2
+
+- **Migración extra `telefono_con_upsert`** (`20261220193342`): el `upsert` de PostgREST
+  actualiza en el conflicto todas las columnas que envía (`user_id` y `phone`), y con solo
+  `update (phone)` fallaba siempre, también la primera vez. Se concede `update (user_id)`;
+  la política de `update` sigue exigiendo que sea el propio. La prueba SQL que lo reproduce
+  (`upsert` como lo envía PostgREST) falló antes de la migración y pasa después.
+- **Registro (`/registro`, `RegisterForm`):** campos controlados (lo escrito, también la
+  contraseña, sigue ahí al volver o tras un error; la contraseña nunca vuelve del
+  servidor), cada error junto a su campo y el foco en el primero, "Mostrar" con
+  `aria-pressed` (nombre accesible "Mostrar contraseña"). `register` valida todo
+  (`readRegistration`), comprueba que el `@usuario` esté libre (`queryUsernameTaken`) y
+  llama a `signUp` con el `@usuario` y el nombre en los metadatos. Si Auth responde 500
+  (el trigger rechazó el perfil) vuelve a mirar el `@usuario`: si ya está ocupado, lo dice
+  junto al campo. Si Supabase devolviera la sesión ("Confirm email" desactivado), lo
+  registra como error de configuración y sigue como una cuenta confirmada.
+- **Código de confirmación:** el paso del código es ahora `CodeStep`, compartido con entrar
+  con código. `confirmSignup` usa `verifyOtp` (`type: "signup"`) y guarda el teléfono con
+  la sesión ya abierta. Si el teléfono falla, la cuenta queda abierta y se dice ("Tu
+  cuenta está lista, pero no pudimos guardar el teléfono…") con "Continuar".
+  `resendSignupCode` usa `resend` (`type: "signup"`) con la misma cuenta atrás.
+- **Entrar con código:** `shouldCreateUser: false`. Para un correo sin cuenta Supabase
+  responde `otp_disabled` y la app contesta "Te enviamos un código" igual
+  (`isUnknownOtpAccount`). `/entrar` ya no dice que crea la cuenta y enlaza a "Crear
+  cuenta"; `/registro` enlaza a "Entrar" (siempre visible, no solo en el paso del código).
+- **Completa tu cuenta (`/cuenta/completar`):** pide el `@usuario` (y el nombre si falta).
+  Entrar con código, `/entrar` y `/registro` deciden adónde ir con
+  `afterSignInPath`. El menú de usuario muestra "Completa tu cuenta" mientras falte el
+  `@usuario` (así se ve también sin volver a entrar).
+- **Pruebas:** unitarias de `readRegistration`, `isUnknownOtpAccount` y `afterSignInPath`;
+  componentes del registro (10), completar la cuenta (5) y el menú; las de entrar con
+  código siguen igual tras pasar a `CodeStep`. `0008_cuenta.sql` 24; `pnpm test:db` 61 (el
+  anónimo no guarda teléfonos ni completa cuentas; un `@usuario` de nadie está libre);
+  `pnpm check` 829; `pnpm build` sin errores.
+- **Pendiente:** la prueba manual, que necesita la configuración de Supabase (sobre todo
+  "Confirm email" y la plantilla "Confirm signup" con `{{ .Token }}`). Sin dominio en
+  Resend solo se puede registrar el correo del autor, que ya tiene cuenta: para probar el
+  registro completo hay que usar otra dirección que Resend acepte o verificar el dominio.
+
 ## Decisiones y desviaciones
 
 - 2026-12-20: acceso con contraseña y registro con `@usuario`; teléfono opcional y sin
