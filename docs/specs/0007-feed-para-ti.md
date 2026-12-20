@@ -18,7 +18,9 @@ las personas que sigue, sin encerrarlo en lo mismo de siempre.
 - Pestañas del feed de Quotes: **Para ti**, **Siguiendo** (0006) y **Este libro** (ya existe).
 - Un algoritmo de puntuación explicable, calculado en Postgres.
 - La etiqueta "¿Por qué veo esto?" en cada Quote de Para ti.
-- Arranque en frío: géneros favoritos elegidos al registrarse.
+- Arranque en frío: géneros favoritos (hasta 3) elegidos al registrarse o en "Editar
+  perfil". La columna `profiles.favorite_categories` la trae esta spec (la 0006 se la
+  pasó, porque es la única que la usa).
 
 **No incluye:**
 
@@ -63,7 +65,8 @@ una migración revisada, no un ajuste escondido.
 
 - Función `public.feed_for_you(page_size int, cursor ...)` con `security invoker`: respeta
   RLS y devuelve `quote_id`, `score` y `reason`. Paginación por puntuación + id.
-- Señales que ya existen: `quote_likes`, `reactions`, `follows`, `profiles.favorite_categories`.
+- Señales que ya existen: `quote_likes`, `reactions`, `follows` (0006). Nueva en esta
+  spec: `profiles.favorite_categories` (`text[]`, hasta 3 categorías válidas).
 - Índices necesarios: `quote_likes (quote_id)` (existe), `quote_likes (user_id, created_at)`,
   `reactions (user_id)`, `quotes (created_at desc)`.
 - Si con datos reales tarda más de 150 ms, se precalcula la afinidad por usuario en una

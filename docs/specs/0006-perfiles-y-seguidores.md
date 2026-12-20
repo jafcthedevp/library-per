@@ -1,122 +1,284 @@
 # 0006 · Perfiles y seguidores
 
-- **Estado:** Borrador
+- **Estado:** Aprobada (2026-12-20)
 - **Fecha:** 2026-12-16
-- **Fase:** 2 · Comunidad (después del MVP)
-- **Depende de:** 0002 (esquema), 0003 (sesión)
+- **Fase:** 2 · Comunidad
+- **Depende de:** 0002 (esquema), 0003 (sesión), 0004 (Quotes del Estudio,
+  `fragment_in_blocks`, `missing_since`), 0008 (`@usuario`, registro), 0009 (cola de
+  moderación).
 
 ## Problema
 
 Los lectores quieren guardar y compartir las frases que los marcaron, y seguir a otras
-personas para descubrir lecturas a través de ellas. Hoy solo el autor publica Quotes y no
-existen perfiles públicos.
+personas para descubrir lecturas a través de ellas. Hoy solo el autor crea Quotes (desde el
+Estudio), la pantalla Citar tiene "Publicar" deshabilitado y no hay perfiles públicos: el
+`@usuario` existe desde la spec 0008, pero no lleva a ninguna parte.
 
 ## Alcance
 
 **Incluye:**
 
-- Perfil público de cada usuario con nombre de usuario único.
-- Seguir y dejar de seguir (en una sola dirección, sin aprobación).
-- Publicar un Quote desde la pantalla Citar: aparece en el perfil de quien lo publica y en
-  el feed Siguiendo de sus seguidores.
+- Perfil público en `/@usuario` con nombre, `@usuario`, biografía, seguidores, seguidos y
+  los Quotes de la persona.
+- Editar el perfil: biografía y cambiar el `@usuario` (como mucho una vez cada 30 días).
+- Seguir y dejar de seguir (en una dirección, sin aprobación) y las listas de seguidores y
+  seguidos.
+- Publicar un Quote desde Citar, con su color y una nota opcional; borrar los propios.
+- La pestaña **Siguiendo** del feed de Quotes: los Quotes de las personas que sigues.
+- Moderar los Quotes de lectores como los comentarios: reportar, ocultar con 3 reportes y
+  revisarlos en la cola de moderación (spec 0009).
+- Que el nombre de quien escribe un comentario, un hilo o un Quote enlace a su perfil.
 
 **No incluye:**
 
-- Feed Para ti y su algoritmo (0007).
-- Notificaciones, mensajes privados, bloquear o silenciar usuarios (fase posterior).
+- El feed **Para ti** y los géneros favoritos (spec 0007, que es quien los usa).
+- Notificaciones, mensajes privados, bloquear o silenciar.
 - Perfiles privados: en esta fase todos los perfiles son públicos.
+- Redirigir un `@usuario` viejo al nuevo tras un cambio (decisión del autor: el enlace
+  viejo da 404 y el nombre queda libre).
+- Fotos de perfil: se siguen usando las iniciales.
+- "Compartir en redes como imagen" (sigue deshabilitado).
 - Que los lectores publiquen libros (fase 3).
 
 ## Comportamiento
 
-### Perfil
+### Perfil (`/@usuario`)
 
-- URL pública `/@usuario`. Next usa las carpetas con `@` para rutas paralelas, así que la
-  ruta real es `/perfil/[usuario]` y `next.config.ts` reescribe `/@:usuario` hacia ella.
-- Cabecera: nombre, `@usuario`, biografía (máx. 160), número de seguidores y seguidos, y el
-  botón Seguir / Siguiendo (no aparece en el perfil propio).
-- Contenido: los Quotes de la persona, del más nuevo al más antiguo, paginados.
-- Estado vacío: "Todavía no publicó ningún Quote."
-- Al registrarse, el usuario elige su `@usuario` y hasta 3 géneros favoritos (los usa 0007).
+- Next usa las carpetas con `@` para rutas paralelas, así que la ruta real es
+  `/perfil/[usuario]` y `next.config.ts` reescribe `/@:usuario` (y sus listas) hacia ella.
+  `routes.profile(username)` construye `/@usuario`.
+- Cabecera: iniciales, nombre, `@usuario`, biografía (si tiene), "N seguidores" y "N
+  seguidos" (enlaces a sus listas) y el botón Seguir / Siguiendo. En el perfil propio, en
+  vez del botón, "Editar perfil".
+- Contenido: sus Quotes visibles, del más nuevo al más antiguo, de 20 en 20 con "Ver más".
+  Cada Quote: el fragmento en su color, libro y capítulo (enlace al fragmento), la nota si
+  tiene, la fecha y los Me gusta. El dueño ve "Borrar"; los demás, "Reportar".
+- Estado vacío: "Todavía no publicó ningún Quote." (en el propio: "Todavía no publicaste
+  ningún Quote. Selecciona una frase mientras lees para citarla.").
+- Un `@usuario` que no existe, o una cuenta que aún no eligió el suyo, da 404.
+
+### Seguidores y seguidos
+
+- `/@usuario/seguidores` y `/@usuario/siguiendo`: lista con iniciales, nombre y `@usuario`
+  (enlace a su perfil), de la más reciente a la más antigua, de 30 en 30 con "Ver más".
+- Vacías: "Todavía nadie sigue a {nombre}." / "{nombre} todavía no sigue a nadie."
 
 ### Seguir
 
-- Seguir es inmediato; el botón cambia a "Siguiendo" con `aria-pressed="true"`.
-- Las listas de seguidores y seguidos se ven desde el perfil.
-- Sin sesión, "Seguir" lleva a iniciar sesión y vuelve al perfil.
+- Seguir es inmediato; el botón pasa a "Siguiendo" con `aria-pressed="true"` y el número de
+  seguidores se actualiza. Volver a pulsarlo deja de seguir (sin confirmar).
+- Sin sesión, "Seguir" es un enlace a entrar que vuelve al perfil (`?siguiente=`).
+- Una cuenta sin `@usuario` no puede seguir: va a "Completa tu cuenta" (spec 0008).
+- Límite: 100 seguimientos nuevos por hora ("Vas muy rápido. Espera un momento.").
 
-### Publicar un Quote
+### Editar el perfil (`/cuenta/perfil`)
 
-- En Citar, "Publicar en {SITE_NAME}" se habilita con sesión.
-- Guarda el fragmento, el color elegido, el capítulo y el libro de origen.
-- El Quote lleva siempre al fragmento en el lector ("Llegaste aquí desde este Quote").
-- El dueño puede borrar sus Quotes. No se editan: si cambia el texto, deja de ser una cita.
+- **Biografía:** hasta 160 caracteres, con contador; vacía se guarda como sin biografía.
+  Las reglas de enlaces de los comentarios aplican (máximo 2; cuentas de menos de 24 horas,
+  ninguno).
+- **`@usuario`:** se puede cambiar si pasaron 30 días desde que se eligió o cambió por
+  última vez. Si no, el campo se muestra deshabilitado con "Podrás cambiarlo el {fecha}.".
+  Antes de guardar se avisa: "Los enlaces a @viejo dejarán de funcionar y otra persona
+  podrá usar ese nombre." Las reglas son las de 0008, más una lista de nombres reservados.
+- El menú de usuario suma "Tu perfil" (a `/@usuario`); "Editar perfil" está en la página
+  del perfil propio.
+
+### Publicar un Quote (Citar)
+
+- En Citar, "Publicar en {SITE_NAME}" se habilita con sesión. Sin sesión es un enlace a
+  entrar que vuelve a Citar con el mismo fragmento.
+- Publica el fragmento, el color elegido y "Tu comentario" como **nota** del Quote (opcional,
+  hasta 280 caracteres, con las reglas de enlaces de los comentarios).
+- La base comprueba que el fragmento está en el capítulo publicado (como los Quotes del
+  Estudio) y que la persona no lo publicó ya: "Ya publicaste este Quote.".
+- Límite: 5 por minuto y 30 por hora, como los comentarios.
+- Al publicar: "Quote publicado." con un enlace "Ver en tu perfil".
+- Un Quote no se edita (si cambia el texto, deja de ser una cita); su dueño lo borra con
+  confirmación en línea. El autor también puede borrar cualquiera.
+- Si el autor edita el capítulo y el fragmento desaparece, el Quote se queda con el aviso
+  de 0004 ("ya no se puede encontrar porque el párrafo original fue editado o eliminado").
+
+### Llegar al fragmento
+
+- Los Quotes del autor siguen enlazando a su ancla del lector (`routes.chapterAtQuote`).
+- Los Quotes de lectores enlazan al capítulo con un fragmento de texto del navegador
+  (`#:~:text=…`, `routes.chapterAtText`): el navegador baja hasta la frase y la resalta.
+  No muestra "Llegaste aquí desde este Quote": esas anclas salen del catálogo en caché, y
+  añadir las de cada lector obligaría a invalidar todo el catálogo con cada Quote.
+
+### Feed Siguiendo (`/quotes/siguiendo`)
+
+- Las pestañas del feed pasan a ser **Para ti** (lo de hoy: los Quotes que el autor
+  destaca), **Siguiendo** y **Este libro**. Siguiendo es una ruta propia (necesita la
+  sesión y no se guarda en caché).
+- Muestra los Quotes visibles de las personas que sigues, del más nuevo al más antiguo, de
+  20 en 20, con quién lo publicó (enlace a su perfil) y su nota.
+- Sin sesión: "Entra para ver los Quotes de las personas que sigues." con el enlace a
+  entrar. Sin seguir a nadie: "Todavía no sigues a nadie. Encuentra lectores en los
+  comentarios y en los Quotes."
+- Los Quotes de lectores no entran en Para ti ni en Este libro (los ordenará la spec 0007).
+
+### Moderación
+
+- "Reportar" en los Quotes ajenos, con la misma confirmación y mensajes que los comentarios
+  (spec 0003). Con 3 reportes de personas distintas se ocultan.
+- Un Quote oculto desaparece del perfil, de Siguiendo y de su página (`/quotes/[id]` da
+  404), salvo para su dueño y el autor.
+- La cola de moderación (0009) incluye los Quotes: "Quote de {libro} · Capítulo N" con el
+  fragmento y la nota; volver a mostrar, descartar reportes y borrar funcionan igual.
+
+### Nombres que enlazan al perfil
+
+- En comentarios, respuestas, hilos y Quotes, el nombre de quien escribe es un enlace a su
+  perfil si tiene `@usuario`; si no (cuentas anteriores a 0008 sin completar), texto.
 
 ## Datos
 
-Cambios sobre el esquema de 0002:
+### Migración 1 · Perfiles y seguir
 
-| Tabla      | Cambio                                                                                                                                                                                                                                |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profiles` | `username` (`unique`, `^[a-z0-9_]{3,30}$`, guardado en minúsculas), `bio` (≤ 160), `favorite_categories text[]` (≤ 3, solo categorías válidas)                                                                                        |
-| `follows`  | Nueva: `follower_id`, `followee_id`, `created_at`. Clave primaria `(follower_id, followee_id)`; `check (follower_id <> followee_id)`; índice `(followee_id, created_at desc)`                                                         |
-| `quotes`   | `owner_id` (quién lo publicó; los del autor también lo tienen), `color` (`vino` \| `verde-azulado` \| `indigo`). `feed_position` pasa a ser opcional: solo para los Quotes que el autor destaca. Índice `(owner_id, created_at desc)` |
+| Tabla                        | Cambio                                                                                                                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`                   | `bio text` (`null` o 1–160 caracteres; el trigger recorta y guarda `null` si queda vacía; reglas de enlaces). `username_changed_at timestamptz`: la pone el trigger al elegir o cambiar el `@usuario` (en el registro y al completar la cuenta también).                  |
+| `follows`                    | Nueva: `follower_id`, `followee_id` (→ `profiles`, `on delete cascade`), `created_at`. Clave primaria `(follower_id, followee_id)`; `check (follower_id <> followee_id)`; índices `(followee_id, created_at desc)` y `(follower_id, created_at desc)`.                    |
+| `private.reserved_usernames` | Nueva (sin acceso desde la API): `admin`, `administrador`, `soporte`, `ayuda`, `moderacion`, `moderador`, `sistema`, `root`, `oficial`, `staff`, `equipo`, `autor`, y rutas: `libros`, `quotes`, `estudio`, `entrar`, `registro`, `recuperar`, `cuenta`, `perfil`, `api`. |
 
-Reglas en la base:
+- `profiles_before_update`: cambiar un `@usuario` ya elegido exige `username_changed_at`
+  de hace 30 días o más (`jf_username_recent`); uno reservado da `jf_username_reserved`
+  (también en el registro). Las cuentas que ya tienen un nombre reservado lo conservan.
+- El nombre del sitio no va en la base (la regla de `SITE_NAME`): lo rechaza
+  `validateUsername` en la app, derivado de `SITE_NAME`.
+- Permisos: `select (bio)` para `anon` y `authenticated`; `update (bio)` para
+  `authenticated`; `select (username_changed_at)` para `authenticated` (la página de editar
+  muestra cuándo se podrá cambiar; es un dato de poco riesgo).
+- `follows`: RLS de lectura pública; insertar solo `follower_id = auth.uid()`; borrar solo
+  el `follower_id`. Trigger: quien sigue debe tener `@usuario` (`jf_username_required`) y el
+  seguido también (`jf_target_unavailable`); límite de 100 por hora (`jf_rate_limit`).
 
-- **El fragmento existe de verdad:** un trigger comprueba que el texto del Quote aparece en
-  los bloques del capítulo publicado (comparando texto normalizado). No se puede "citar"
-  algo que el libro no dice.
-- Mismo límite de frecuencia que los comentarios (5/min, 30/h) y sin repetidos en 24 h.
-- Los Quotes ocultos por reportes (3 reportes) siguen la regla de 0002.
+### Migración 2 · Quotes de lectores
 
-Consultas:
+| Tabla     | Cambio                                                                                                                                                                                                                                                                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quotes`  | `owner_id uuid not null` (→ `profiles`, `on delete cascade`; los existentes pasan al dueño del libro o, en los clásicos, al autor), `color text not null default 'vino'` (`vino` \| `verde-azulado` \| `indigo`), `note text` (`null` o 1–280), `hidden_at timestamptz`. `feed_position` pasa a ser opcional: solo la tienen los Quotes que el autor destaca. |
+| `quotes`  | La unicidad `(chapter_id, text)` pasa a `(owner_id, chapter_id, text)`: dos personas pueden citar la misma frase, nadie la misma dos veces. Índices `(owner_id, created_at desc)` y parcial `(hidden_at) where hidden_at is not null`.                                                                                                                        |
+| `reports` | `quote_id` (→ `quotes`, `on delete cascade`); el `check` de destino único pasa a tres columnas; único `(reporter_id, quote_id)`; índice por `quote_id`. Los triggers de reportes cubren los Quotes (no se reporta lo propio; con 3 se ocultan).                                                                                                               |
 
-- Perfil: un perfil por `username` + conteos de seguidores/seguidos (`count` en la base) +
-  primera página de Quotes con keyset `(created_at, id)`. Una petición por bloque.
-- Siguiendo: Quotes cuyo `owner_id` está entre los seguidos, `order by created_at desc`,
-  paginado con keyset. Usa `follows (follower_id, ...)` por la clave primaria y
-  `quotes (owner_id, created_at desc)`.
+- `public.publish_quote(p_chapter_id, p_text, p_color, p_note) returns uuid`
+  (`security definer`, solo `authenticated`): sesión con `@usuario`, capítulo publicado,
+  fragmento en el texto publicado (`private.fragment_in_blocks`, como `create_quotes`),
+  color válido, nota válida (longitud y enlaces), límites 5/min y 30/h, sin repetir
+  (`jf_duplicate_quote`). Sin `feed_position`.
+- `create_quotes` (Estudio) pone `owner_id = auth.uid()` y sigue dando `feed_position`.
+- La migración rellena `owner_id` con un `update`: se aplica con `pnpm db:run` y se
+  registra en `schema_migrations` (el MCP rechaza `update`).
+- RLS de `quotes`: leer si el capítulo es visible y (`hidden_at is null` o es el dueño o el
+  autor); borrar el dueño o el autor (además de `can_manage_chapter`, como hoy);
+  `update (hidden_at)` solo el autor (trigger `jf_author_only`). Insertar, solo por las
+  funciones.
+- `moderation_queue` (0009) suma los Quotes: `kind = 'quote'`, `body` = fragmento, nueva
+  columna `note`, lugar `chapter`.
+
+### Consultas
+
+- **Perfil** (`profile-queries.ts`, caché como anónimo, etiqueta `profile:<id>`): el
+  perfil por `username` con `followers:follows!followee_id(count)` y
+  `following:follows!follower_id(count)` embebidos (una petición) y la primera página de
+  sus Quotes con keyset `(created_at, id)` sobre `quotes (owner_id, created_at desc)`.
+- **Listas:** `follows` por `followee_id` o `follower_id` con el perfil embebido, keyset
+  `(created_at, follower_id/followee_id)` con sus índices.
+- **Siguiendo** (`viewer-state`, sin caché): Quotes con
+  `owner_id in (select followee_id from follows where follower_id = auth.uid())`, `order by
+created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain analyze`.
+- **Quién mira:** si sigue al perfil (una fila por clave primaria) y sus Me gusta, fuera de
+  la caché, como `CommunityViewerState`.
+- **Caché:** seguir o dejar de seguir invalida `profile:<id>` de los dos; publicar, borrar,
+  ocultar o volver a mostrar un Quote invalida `profile:<dueño>` y `quote:<id>`; cambiar la
+  biografía o el `@usuario` invalida `profile:<id>` (que también cubre la entrada del
+  nombre viejo).
+
+### Dominio
+
+- `Reader.username` (`string | null`) para enlazar nombres.
+- `PublicProfile` (nombre, iniciales, `@usuario`, biografía, conteos), `FollowEntry`,
+  `ReaderQuote` (Quote con dueño, color, nota, fecha y si el fragmento falta) y
+  `ModerationItem` con `kind: "quote"`.
 
 ## Seguridad
 
-| Tabla               | Leer                                                 | Crear                                  | Borrar              |
-| ------------------- | ---------------------------------------------------- | -------------------------------------- | ------------------- |
-| `follows`           | Todos                                                | Con sesión, `follower_id = auth.uid()` | Solo el dueño       |
-| `quotes` (lectores) | Todos si el capítulo está publicado y no está oculto | Con sesión, `owner_id = auth.uid()`    | El dueño o el autor |
+| Tabla     | Leer                                              | Crear                                               | Borrar                 |
+| --------- | ------------------------------------------------- | --------------------------------------------------- | ---------------------- |
+| `follows` | Todos                                             | Con sesión y `@usuario`, `follower_id = auth.uid()` | Solo quien sigue       |
+| `quotes`  | Todos, si el capítulo es visible y no está oculto | Solo por `publish_quote` / `create_quotes`          | El dueño o el autor    |
+| `reports` | Solo el autor                                     | Con sesión, a su nombre, sobre lo ajeno             | El autor (al resolver) |
 
-- `username` solo lo cambia su dueño, máximo una vez cada 30 días (evita suplantaciones).
-- Lista de nombres reservados: `admin`, `soporte`, el nombre del sitio, rutas (`libros`, `quotes`, `estudio`…).
+- Toda Server Action valida la entrada (UUIDs, colores, longitudes) y vuelve a leer la
+  sesión; la base repite las reglas.
+- Las cuentas de prueba o de otros no pueden quedarse con nombres reservados; el autor
+  revisa en la cola lo reportado.
 
 ## Accesibilidad
 
-- Seguir: `<button aria-pressed>` con texto visible que cambia ("Seguir" / "Siguiendo").
+- Seguir: `<button aria-pressed>` con texto visible que cambia ("Seguir" / "Siguiendo") y
+  nombre accesible "Seguir a {nombre}".
 - Los conteos son enlaces con nombre completo ("120 seguidores").
-- La lista de Quotes es una lista (`<ul>`) con cada Quote como `<article>`.
+- Las listas de Quotes y de personas son `<ul>`; cada Quote es un `<article>`.
+- "Ver más" mueve el foco al primer elemento nuevo.
+- Borrar y reportar confirman en línea con `ConfirmStrip`; si el Quote desaparece, el foco
+  va al siguiente, al anterior o al título de la lista.
 
 ## Criterios de aceptación
 
-- [ ] `/@usuario` muestra el perfil; un usuario inexistente da 404.
-- [ ] Dos usuarios no pueden tener el mismo `username` (sin importar mayúsculas).
+- [ ] `/@usuario` muestra el perfil; un `@usuario` inexistente o una cuenta sin él da 404.
+- [ ] Cambiar el `@usuario` se permite a los 30 días del anterior y no antes; un nombre
+      reservado se rechaza (prueba SQL y de la app).
 - [ ] Nadie puede seguirse a sí mismo ni seguir dos veces a la misma persona.
-- [ ] Un Quote cuyo texto no está en el capítulo es rechazado por la base.
-- [ ] Un Quote publicado aparece en el perfil de su dueño y en Siguiendo de sus seguidores, no en el de otros.
-- [ ] Sin sesión, Seguir y Publicar llevan a iniciar sesión y no envían nada.
-- [ ] Las consultas del perfil y de Siguiendo usan índices (revisado con `explain analyze`).
+- [ ] Seguir actualiza el botón y el número de seguidores; sin sesión lleva a entrar.
+- [ ] Un Quote cuyo texto no está en el capítulo publicado es rechazado por la base.
+- [ ] Dos personas pueden publicar la misma frase; la misma persona no puede repetirla.
+- [ ] Un Quote publicado aparece en el perfil de su dueño y en Siguiendo de sus seguidores,
+      no en el de otros ni en Para ti.
+- [ ] Un Quote con 3 reportes se oculta y aparece en la cola de moderación.
+- [ ] Sin sesión, Seguir y Publicar llevan a entrar y no envían nada.
+- [ ] Los nombres de comentarios, hilos y Quotes enlazan al perfil.
+- [ ] Las consultas del perfil, las listas y Siguiendo usan índices (`explain analyze`).
 
 ## Pruebas
 
-- Unitarias: validación de `username`, normalización del fragmento.
-- Integración: botón Seguir (estado y `aria-pressed`), publicar desde Citar.
-- SQL: reglas de `follows` y del fragmento en `supabase/tests/`.
-- E2E: publicar un Quote y verlo desde la cuenta de un seguidor.
+- **Unitarias:** `validateUsername` con reservados y el nombre del sitio, biografía, nota,
+  enlaces de los Quotes (ancla o fragmento de texto), textos del perfil y de las listas.
+- **Componentes:** botón Seguir (estado, `aria-pressed`, error), editar el perfil (fecha
+  del próximo cambio, aviso), publicar desde Citar, lista de Quotes con borrar y reportar,
+  Siguiendo (vacío, sin sesión, "Ver más").
+- **SQL** (`supabase/tests/0006_*.sql`): reglas de `follows`, cambio del `@usuario`,
+  reservados, `publish_quote` (fragmento, repetido, límites, nota), unicidad por dueño,
+  reportes y ocultado de Quotes, RLS de Quotes ocultos y la cola con Quotes.
+- **`pnpm test:db`:** como anónimo, perfil, listas y Quotes; el anónimo no sigue, no
+  publica ni lee Quotes ocultos.
+- **E2E (cuando haya Playwright):** publicar un Quote y verlo desde la cuenta de un
+  seguidor.
+
+## Orden de implementación
+
+1. **Base de perfiles:** migración 1 con su prueba SQL, tipos, dominio, consultas y
+   escrituras de perfiles y `follows`.
+2. **Perfil y seguir:** `/@usuario`, listas, botón Seguir, `/cuenta/perfil`, "Tu perfil" en
+   el menú y nombres que enlazan.
+3. **Base de Quotes de lectores:** migración 2 con su prueba SQL, tipos y datos; la cola de
+   moderación con Quotes.
+4. **Publicar y ver Quotes:** Citar, Quotes en el perfil, Siguiendo, borrar, reportar y la
+   cola con Quotes.
 
 ## Preguntas abiertas
 
-- ¿Mostrar en el perfil qué está leyendo la persona? Requiere guardar el progreso de lectura
-  (hoy no se guarda).
+- ¿Mostrar en el perfil qué está leyendo la persona? Requiere guardar el progreso de
+  lectura (hoy no se guarda).
 
 ## Decisiones y desviaciones
 
 - La pantalla Citar ya no tiene la pregunta abierta de 0002: la tarjeta va al perfil y al
   feed de los seguidores.
+- 2026-12-20 (revisión): el `@usuario` se puede cambiar una vez cada 30 días, sin redirigir
+  el viejo (decisión del autor); los Quotes de lectores se moderan como los comentarios;
+  "Tu comentario" de Citar es la nota del Quote; los géneros favoritos pasan a la 0007.
+- 2026-12-20 (revisión): el `@usuario` ya lo trajo la 0008; esta spec solo añade el cambio
+  con su límite y los reservados. Los Quotes de lectores enlazan con un fragmento de texto
+  del navegador en vez de un ancla, para no invalidar el catálogo con cada Quote.
