@@ -108,16 +108,17 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 ## Pendiente (otras specs)
 
-| Acción                                                     | Estado actual          | Spec |
-| ---------------------------------------------------------- | ---------------------- | ---- |
-| Comentar, responder y Me gusta en comentarios              | Hecho                  | 0003 |
-| Reaccionar y Me gusta en Quotes                            | Hecho                  | 0003 |
-| Abrir y crear hilos                                        | Hecho                  | 0003 |
-| Publicar una cita / compartirla como imagen                | Deshabilitado          | 0006 |
-| Entrar (iniciar sesión)                                    | Deshabilitado          | 0003 |
-| Editar, guardar y publicar en el Estudio; asistente Claude | Deshabilitado          | 0004 |
-| Portada animada en loop                                    | Etiqueta de la maqueta | —    |
-| Recordar tema y tamaño de letra del lector                 | No persiste            | —    |
+| Acción                                        | Estado actual          | Spec |
+| --------------------------------------------- | ---------------------- | ---- |
+| Comentar, responder y Me gusta en comentarios | Hecho                  | 0003 |
+| Reaccionar y Me gusta en Quotes               | Hecho                  | 0003 |
+| Abrir y crear hilos                           | Hecho                  | 0003 |
+| Publicar una cita / compartirla como imagen   | Deshabilitado          | 0006 |
+| Entrar (iniciar sesión)                       | Deshabilitado          | 0003 |
+| Editar, guardar y publicar en el Estudio      | Deshabilitado          | 0004 |
+| Asistente Claude del Estudio                  | Deshabilitado          | —    |
+| Portada animada en loop                       | Etiqueta de la maqueta | —    |
+| Recordar tema y tamaño de letra del lector    | No persiste            | —    |
 
 ## Decisiones y desviaciones
 
@@ -125,6 +126,6 @@ Las URLs se construyen con `src/lib/routes.ts`.
 - **Fechas absolutas** ("14 dic.") en lugar de relativas ("hace 2 h"): son estables entre servidor y cliente con el prerenderizado. Se puede añadir el formato relativo en el cliente más adelante.
 - **Contadores reales**: donde la maqueta decía "[N]" se muestran valores calculados. Las reacciones muestran el número solo si es mayor que 0.
 - **Estudio**: la maqueta mostraba "Guardado automáticamente"; como aún no se guarda nada, se muestra el estado real del capítulo.
-- **Fragmentos para Quotes**: se listan los pasajes del capítulo; la sugerencia automática de Claude llega con la spec 0004.
+- **Fragmentos para Quotes**: se listan los pasajes del capítulo; el autor los elegirá en la parte 2 de la spec 0004 (la sugerencia automática de Claude queda para más adelante).
 - **Estantes**: botones con `aria-pressed` en lugar de pestañas ARIA, porque no controlan un panel separado.
 - **Fin de los datos de maqueta** (spec 0002, "Lectura desde Supabase"): el sitio muestra solo lo que hay en la base. Las pruebas de componentes usan constructores de datos (`src/test/builders.ts`); los datos de maqueta (`fixtures.ts`) se eliminaron con el paso 3 de 0002 y nunca se cargaron en la base. Mientras no haya libros propios ni Quotes, se ven los estados vacíos.

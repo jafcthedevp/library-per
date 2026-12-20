@@ -1,45 +1,275 @@
-# 0004 · Estudio de escritura y asistente Claude
+# 0004 · Estudio de escritura
 
-- **Estado:** Borrador
-- **Fecha:** 2026-12-15
+- **Estado:** En curso. Parte 1 (escribir y publicar) aprobada el 2026-12-19; bloque 1
+  implementado
+- **Fecha:** 2026-12-15 (detallada el 2026-12-19)
 - **Depende de:** 0002, 0003
 
 ## Problema
 
-El autor necesita escribir y publicar capítulos desde la web, con ayuda de Claude, y
-decidir qué fragmentos se vuelven Quotes.
+El autor necesita crear sus libros, escribir y publicar capítulos desde la web, y decidir
+qué fragmentos se vuelven Quotes. Hoy el Estudio solo muestra lo que
+se cargó por terminal (spec 0003, paso 3) y todas sus acciones están deshabilitadas.
 
 ## Alcance
 
-**Incluye:** editor de capítulos con guardado automático, crear libros y capítulos,
-publicar, acciones de Claude sobre la selección y el capítulo, y creación de Quotes.
+La spec se implementa en dos partes:
 
-**No incluye:** colaboración en tiempo real ni historial de versiones (fase posterior).
+**Parte 1 · Escribir y publicar** (detallada aquí): crear libros y capítulos, editor de
+texto con guardado automático, cambios pendientes en los capítulos publicados, publicar,
+descartar cambios y borrar el último capítulo si es borrador.
+
+**Parte 2 · Quotes y formato** (se detalla y aprueba después, antes de empezarla): crear
+Quotes desde el Estudio (el autor marca los fragmentos) y negrita y cursiva.
+
+**No incluye:** colaboración en tiempo real, historial de versiones, despublicar un
+capítulo, borrar libros o cambiar su slug (se hace en el SQL Editor), la cola de
+moderación (spec aparte) ni el **asistente Claude** (ver "Asistente Claude: más adelante").
+
+## Decisiones (parte 1)
+
+| Pregunta                                 | Decisión                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ¿Qué editor?                             | **Texto simple** (decidido el 2026-12-19): un `<textarea>` donde cada línea no vacía es un párrafo. Es accesible sin trabajo extra (lectores de pantalla, dictado, corrector del navegador) y no añade dependencias. "Diálogo" inserta la raya (`— `) al inicio de la línea; "Separador de escena" inserta una línea `* * *`. Negrita y cursiva siguen deshabilitadas hasta la parte 2: cambian el formato que guardan la base y el lector.   |
+| ¿Cómo se guarda el texto?                | Como hoy, en `chapters.blocks`. Funciones puras `textToBlocks` y `blocksToText` (`studio-model.ts`) pasan de texto a bloques y al revés: una línea `* * *` es un bloque nuevo `{ kind: "scene-break" }` y el resto, párrafos (espacios de los extremos recortados).                                                                                                                                                                           |
+| ¿Y un capítulo con otros bloques?        | Si un capítulo tiene títulos, estrofas, Quotes o párrafos con saltos de línea (cargados por terminal), `blocksToText` no puede representarlo sin perder datos: el Estudio lo muestra como hoy, **sin editor**, con el aviso "Este capítulo tiene bloques que el editor aún no admite". Nunca se reescribe a medias.                                                                                                                           |
+| ¿Asistente Claude?                       | **Más adelante** (decidido el 2026-12-19). El autor escribe con su suscripción de Claude fuera del sitio y pega el texto en el editor. La barra de Claude sobre la selección y el panel del asistente se quedan como en la maqueta, deshabilitados con "Disponible pronto". El sitio no llama a la API de Anthropic ni necesita su clave.                                                                                                     |
+| ¿Texto pegado desde Claude u otro sitio? | Se pega tal cual en el editor y cada línea no vacía es un párrafo (las líneas en blanco entre párrafos se ignoran). Las líneas que solo tienen un separador habitual (`* * *`, `***`, `---`, `___`) se guardan como separador de escena. Si quedan marcas de Markdown (`**`, `*`, `_`, `#` al inicio de línea), el editor avisa "El texto tiene marcas de formato que el lector mostrará tal cual" sin cambiarlo: el autor decide qué quitar. |
+| ¿Qué ven los lectores mientras escribes? | **Cambios pendientes** (decidido el 2026-12-19). Un borrador se edita en su fila de `chapters` (ya es privado). Un capítulo **publicado** se edita en una tabla aparte, `chapter_drafts`, que solo lee y escribe su autor; los lectores siguen viendo la versión publicada hasta pulsar "Publicar cambios". No sirve una columna en `chapters`: RLS filtra filas, no columnas, y los lectores pueden leer la fila publicada.                  |
+| ¿Cuándo se guarda?                       | 1 s después de la última tecla, con "Guardando…", "Guardado" o "No se pudo guardar · Reintentar". Al salir con cambios sin guardar, el navegador pregunta (`beforeunload`).                                                                                                                                                                                                                                                                   |
+| ¿Dos pestañas a la vez?                  | Concurrencia optimista: cada guardado envía el `updated_at` que vio y la escritura filtra por él. Si afecta a 0 filas, el editor deja de guardar y muestra "Este capítulo cambió en otra pestaña. Recarga para ver la última versión." Nunca se pisa un texto en silencio.                                                                                                                                                                    |
+| ¿Un libro nuevo se ve en la galería?     | **No hasta publicar su primer capítulo** (decidido el 2026-12-19). Lo hace cumplir RLS: la política de lectura de `books` pasa a ser "clásico, o tiene un capítulo publicado, o es tuyo". Así tampoco se filtra el título por la API.                                                                                                                                                                                                         |
+| ¿Cómo se crea un libro?                  | Formulario en `/estudio/nuevo`: título (1–120), gancho (1–200), sinopsis (1–2000), categoría (Romance, Anécdotas, Historias) y color de portada de una paleta fija. Lo guarda la función `create_own_book` (abajo), que asigna dueño, posición y slug. Al crearlo, abre su primer capítulo.                                                                                                                                                   |
+| ¿Slug?                                   | Lo propone el servidor a partir del título (`slugify`: minúsculas, sin tildes, guiones; pura y con pruebas). Si está ocupado, la base añade `-2`, `-3`… No se puede cambiar desde la app: es la URL pública.                                                                                                                                                                                                                                  |
+| ¿Color de portada?                       | Una paleta de 6 colores con nombre (`cover-palette.ts`), todos con contraste ≥ 4,5:1 frente al texto blanco de la portada (lo comprueba una prueba). Se elige con botones de opción (`radio`) con su nombre accesible. Un color libre podría dejar el título ilegible.                                                                                                                                                                        |
+| ¿Cómo se crea un capítulo?               | "+ Nuevo capítulo" crea un borrador con el número siguiente, título "Capítulo N" y sin texto, y lo abre. El título se edita en el propio editor.                                                                                                                                                                                                                                                                                              |
+| Publicar                                 | "Publicar capítulo" (borrador) o "Publicar cambios" (publicado con cambios pendientes), con confirmación en línea (`ConfirmStrip`). Primero termina el guardado pendiente. Un capítulo vacío no se publica (botón deshabilitado con el motivo a la vista). Lo hace la función `publish_chapter`, en una transacción. Después, `updateTag` del catálogo: galería, ficha y lector lo muestran sin redeploy.                                     |
+| Descartar cambios                        | En un publicado con cambios pendientes: "Descartar cambios" con confirmación; borra la fila de `chapter_drafts` y el editor vuelve a la versión publicada.                                                                                                                                                                                                                                                                                    |
+| Borrar                                   | Solo el **último** capítulo y solo si es borrador ("Borrar capítulo", con confirmación). Así no quedan huecos en la numeración que ven los lectores. Los libros no se borran desde la app.                                                                                                                                                                                                                                                    |
+| ¿Varios autores?                         | Esta migración limita ya las políticas de `chapters` al dueño del libro (o a los clásicos), como las de `books`. Cierra el pendiente anotado en la spec 0003 y en la hoja de ruta.                                                                                                                                                                                                                                                            |
 
 ## Comportamiento
 
-- **Editor:** negrita, cursiva, diálogo y separador de escena. Guardado automático con indicador real ("Guardando…", "Guardado", "Error al guardar · Reintentar").
-- **Publicar capítulo:** pide confirmación; pasa el estado a `publicado` y fija `published_at`.
-- **Claude sobre la selección:** Reescribir, Continuar desde aquí, Más emotivo y Convertir en Quote.
-- **Asistente:** Continuar la escena, Ideas de giro, Mejorar diálogo, Ortografía y ritmo, y una petición libre. La propuesta se muestra aparte con Insertar / Otra versión / Descartar; **nunca** se inserta sin que el autor lo acepte.
-- **Fragmentos para Quotes:** Claude sugiere pasajes; el autor marca cuáles crear (máximo 280 caracteres cada uno).
+### Crear un libro
 
-## Datos y seguridad
+- "+ Nuevo libro" (barra lateral del Estudio) y "Crear un libro" (estado vacío) dejan de
+  estar deshabilitados y llevan a `/estudio/nuevo`.
+- El formulario valida en el cliente para avisar antes (mismos límites que el servidor,
+  contados como `char_length`), pero la Server Action vuelve a validar todo.
+- Errores junto a cada campo (`aria-describedby`, `aria-invalid`) y un resumen con
+  `role="alert"`; el foco va al primer campo con error.
+- Al crear: redirección a `/estudio/<slug>/1` (se crea con su capítulo 1 en borrador).
+- Mientras no tenga capítulos publicados, la barra lateral marca el libro "Sin publicar".
 
-- Las llamadas a la API de Claude se hacen solo desde el servidor (Route Handler o Server Action) con la clave en una variable de entorno del servidor.
-- Cada llamada comprueba que el usuario es el autor y aplica un límite de uso.
-- El texto del capítulo solo se envía a Claude cuando el autor pulsa una acción.
-- Usar el modelo más reciente de Claude disponible en el momento de implementar; confirmar el id y las tarifas en la documentación oficial.
+### Editor
 
-## Criterios de aceptación
+- Arriba: el título del capítulo como campo de texto con estilo de título (etiqueta
+  "Título del capítulo"), guardado igual que el texto.
+- Barra "Formato": "Diálogo" y "Separador de escena" activos; "Negrita" y "Cursiva"
+  deshabilitados ("Disponible pronto"). Los botones insertan en la posición del cursor y
+  devuelven el foco al texto.
+- El recuento de palabras y minutos se actualiza mientras se escribe (`countWords` sobre
+  los bloques, la misma regla que la base).
+- Estado del guardado en una región `aria-live="polite"`. "Reintentar" vuelve a enviar lo
+  último escrito.
+- Cabecera: "Borrador", "Publicado" o "Publicado · cambios sin publicar"; "Vista previa"
+  solo con algo publicado.
+- La barra de Claude sobre la selección y el asistente siguen deshabilitados ("Disponible
+  pronto"); "Fragmentos para Quotes" llega en la parte 2.
 
+### Mensajes de error
+
+| Error                               | Mensaje                                                                     |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| Conflicto de `updated_at` (0 filas) | "Este capítulo cambió en otra pestaña. Recarga para ver la última versión." |
+| `jf_empty_chapter`                  | "Escribe algo antes de publicar."                                           |
+| `jf_not_owner`, `42501`             | "No puedes hacer esto."                                                     |
+| Sesión rechazada o sin rol de autor | "Tu sesión terminó. Entra de nuevo."                                        |
+| `jf_invalid_blocks`, validación     | El mensaje de la validación (p. ej. "El texto supera 200 000 caracteres."). |
+| Cualquier otro (red, 5xx)           | "No se pudo guardar · Reintentar" (guardado) o "No pudimos publicar…".      |
+
+## Datos
+
+### Dominio
+
+- `ChapterBlock` gana `{ kind: "scene-break" }`. El lector lo muestra como un separador
+  centrado (`<hr>` con estilo), cuenta 0 palabras, no se puede citar ni convertir en
+  Quote. `parseChapterBlocks`, `blockText`, `isQuotable` y `countWords` lo conocen.
+- `StudioChapter` gana `pending: { title: string; blocks: readonly ChapterBlock[];
+updatedAt: string } | null` (cambios sin publicar) y el `updatedAt` de la fila.
+- `OwnBook` en el Estudio sabe si tiene algo publicado (se deriva de sus capítulos).
+
+### Migración `estudio_escritura`
+
+- `private.count_words` acepta `scene-break` (0 palabras). Hoy ningún capítulo lo usa, así
+  que no hace falta recalcular `word_count`.
+- Tabla `chapter_drafts`:
+  - `chapter_id uuid primary key references chapters on delete cascade`,
+    `title text not null check (char_length between 1 and 200)`,
+    `blocks jsonb not null check (jsonb_typeof = 'array')`,
+    `word_count integer generated always as (private.count_words(blocks)) stored`,
+    `updated_at timestamptz not null default now()` (trigger `set_updated_at`).
+  - RLS: select, insert, update y delete solo si `is_author()` y el capítulo es de un
+    libro cuyo `owner_id = auth.uid()`. Sin permisos para `anon`.
+  - Un trigger rechaza crear un borrador de cambios de un capítulo que no está publicado
+    (`jf_not_published`): los borradores se editan en su fila.
+- Políticas de `chapters`: lectura `status = 'publicado' or (is_author() and el libro es
+suyo o es un clásico)`; crear, editar y borrar con la misma condición de dueño.
+- Política de lectura de `books`: `shelf = 'classics' or owner_id = auth.uid() or exists
+(capítulo publicado del libro)`. El índice parcial `chapters_published_idx` cubre el
+  `exists`. Se revisa con `explain analyze` como anónimo (la galería).
+- Funciones (`security invoker`: RLS y los permisos se aplican igual que en una escritura
+  directa; `set search_path = ''`):
+  - `create_own_book(title, hook, synopsis, category, cover_color, base_slug)` → `slug`.
+    Inserta con `owner_id = auth.uid()`, `shelf = 'mine'`, posición siguiente del estante,
+    el primer slug libre (`base_slug`, `base_slug-2`…) y su capítulo 1 en borrador
+    ("Capítulo 1"), en una transacción.
+  - `create_own_chapter(book_slug)` → `number`: borrador con el número siguiente.
+  - `publish_chapter(chapter_id)`: si es borrador, lo publica (`published_at = now()`);
+    si es publicado con cambios pendientes, copia título y bloques y borra el borrador de
+    cambios. Rechaza un capítulo sin bloques (`jf_empty_chapter`).
+  - Descartar cambios y borrar el último borrador son escrituras directas (`delete`) con
+    RLS; "último" lo comprueba un trigger `before delete` (`jf_not_last_chapter`).
+- Se regenera `database.types.ts` y se ejecutan los asesores (`get_advisors`).
+
+### Consultas y escrituras
+
+- `queryStudioChapter` embebe además `pending:chapter_drafts(title, blocks, updated_at)`
+  del capítulo pedido y su `updated_at`. Sigue siendo una petición.
+- Escrituras en `src/lib/data/studio-writes.ts` (reciben el cliente, probadas contra la
+  base): `createOwnBook`, `createOwnChapter`, `saveChapter` (fila de `chapters` o
+  `chapter_drafts` según el estado, filtrando por `updated_at`; devuelve el nuevo),
+  `publishChapter`, `discardChapterChanges`, `deleteLastChapter`.
+- Server Actions en `src/features/studio/studio-actions.ts`. Cada una: vuelve a leer la
+  sesión y exige rol de autor, valida la entrada (`identifiers.ts`, `studio-model.ts`),
+  escribe con `createActionClient()`, traduce el error y refresca lo necesario
+  (`refresh()` del Estudio; `updateTag(CATALOG_TAG)` solo al publicar).
+- Límite del texto: 200 000 caracteres por capítulo, validado en el servidor.
+
+## Seguridad
+
+- Las barreras del Estudio de la spec 0003 siguen (proxy, layout, rol en cada acción, RLS).
+- Nada del Estudio entra en `'use cache'`.
+- `chapter_drafts` nunca es legible para `anon` ni para un lector (sin permiso de tabla y
+  RLS por dueño); lo comprueban las pruebas SQL.
+- El slug, la posición y el dueño los pone la base; el formulario no puede enviarlos.
+
+## Accesibilidad
+
+- Campos con `<label>` visible; errores con `aria-describedby` y foco al primero.
+- La paleta de portada es un grupo de `radio` con nombre ("Color de portada: Vino").
+- El estado del guardado se anuncia sin robar el foco (`aria-live="polite"`).
+- Confirmaciones en línea con el foco en "Cancelar" (`ConfirmStrip`); tras publicar,
+  descartar o borrar, el foco va a un destino lógico (el estado nuevo, o el capítulo
+  anterior al borrar).
+- Áreas táctiles ≥ 44 px y revisión a 1440 px y 390 px.
+
+## Criterios de aceptación (parte 1)
+
+- [ ] El autor crea un libro desde el Estudio y no aparece en la galería ni en su ficha
+      (404) hasta publicar su primer capítulo.
 - [ ] Un cambio en el editor se guarda solo en ≤ 2 s y el indicador refleja el estado real.
-- [ ] Un lector no puede llamar a los endpoints del asistente (403/404).
-- [ ] Una propuesta de Claude no modifica el capítulo hasta pulsar "Insertar".
+- [ ] Editar un capítulo publicado no cambia lo que ven los lectores hasta "Publicar
+      cambios".
+- [ ] Un lector o un anónimo no puede leer `chapter_drafts` ni los borradores por la API.
+- [ ] Publicar un capítulo lo hace visible en el lector y en la galería sin redeploy
+      (revalidación por etiqueta de caché).
+- [ ] Un guardado desde una pestaña vieja no pisa el texto más reciente.
+- [ ] Un autor no puede leer ni escribir capítulos de libros de otro autor.
+
+## Criterios de aceptación (parte 2, por detallar)
+
 - [ ] "Crear Quotes seleccionados" crea exactamente los fragmentos marcados.
-- [ ] Publicar un capítulo lo hace visible en el lector y en la galería sin redeploy (revalidación por etiqueta de caché).
 
-## Estado actual
+## Pruebas
 
-La pantalla existe con la estructura de la maqueta y todas sus acciones deshabilitadas
-(ver 0001). Solo está disponible en desarrollo.
+- **Unitarias:** `textToBlocks`/`blocksToText` (ida y vuelta, líneas vacías, espacios,
+  separador, capítulo no editable), `slugify` (tildes, ñ, signos, vacío, largo),
+  validación del libro y del capítulo, contraste de la paleta, `scene-break` en
+  `parseChapterBlocks`/`countWords`/`blockText`, traducción de errores y el estado del
+  guardado automático (reloj simulado: espera, guardando, guardado, error, reintento,
+  conflicto).
+- **Componentes:** formulario de libro (errores y foco), editor (inserciones, indicador,
+  conflicto, capítulo no editable), publicar, descartar y borrar con confirmación y foco.
+  Server Actions como límite simulado.
+- **SQL** (`supabase/tests/0004_estudio.sql`): libro oculto hasta publicar (anónimo,
+  lector y dueño), `chapter_drafts` privado, dueño de capítulos (otro autor no lee
+  borradores ni escribe), `create_own_book` (slug libre, posición, capítulo 1),
+  `publish_chapter` (borrador, cambios pendientes, vacío), borrar solo el último
+  borrador, `scene-break` en `count_words`.
+- **`pnpm test:db`:** las consultas del Estudio y la galería como anónimo (sin libros
+  ocultos ni `chapter_drafts`).
+- **Manual** (autor): crear un libro, escribir, recargar, publicar, ver en la galería,
+  editar lo publicado, publicar cambios y descartar, en desarrollo y en producción local.
+
+## Orden de implementación (parte 1)
+
+Cada bloque termina con `pnpm check`, `pnpm build`, la revisión de consultas y sus commits:
+
+1. **Base y dominio:** migración `estudio_escritura` con sus pruebas SQL, tipos
+   regenerados, `scene-break` en el dominio y el lector, `textToBlocks`/`blocksToText`,
+   `slugify`, paleta y validaciones.
+2. **Crear libros y capítulos:** `/estudio/nuevo`, "+ Nuevo capítulo", botones activos,
+   "Sin publicar" en la barra lateral.
+3. **Editor con guardado automático:** borradores y cambios pendientes, concurrencia,
+   Diálogo y Separador de escena.
+4. **Publicar, descartar y borrar:** confirmaciones, caché del catálogo y foco.
+
+### Resultado del bloque 1
+
+- **Migración `estudio_escritura`** (`20261219235556`), con lo descrito en "Migración
+  `estudio_escritura`". Las funciones auxiliares que cruzan `books` y `chapters` desde las
+  políticas (`can_manage_book`, `book_has_published_chapter`, `can_manage_chapter`) y las
+  que buscan slug y posición entre todos los libros (`free_book_slug`,
+  `next_own_book_position`) son `security definer` en el esquema `private`, que la API no
+  expone: con RLS, las políticas de las dos tablas se llamarían entre sí.
+- **Cómo se aplicó:** el MCP de Supabase rechaza la migración porque sus funciones
+  contienen `update` y `delete`. Se probó primero dentro de una transacción revertida (la
+  migración más todas las pruebas SQL) y luego se aplicó con `pnpm db:run` en una sola
+  transacción que también la registra en `supabase_migrations.schema_migrations`, igual
+  que `apply_migration`. `list_migrations` la muestra.
+- **Patrón de palabras:** se escribe con escapes `\uXXXX` en vez de los espacios Unicode
+  literales, para que el archivo sea ASCII y no se pierdan al copiarlo (pasó al
+  redactarla). Las 15 pruebas de `0002_conteo_de_palabras.sql` confirman que cuenta igual.
+- **Prueba SQL ajustada:** `0002_me_gusta_y_reacciones.sql` creaba libros propios sin
+  capítulos; con la regla nueva el anónimo ya no los ve. Sus libros de prueba ganan un
+  capítulo publicado (la prueba es del recuento de reacciones, no de la visibilidad).
+- **Dominio:** bloque `scene-break` en `types.ts`, `parseChapterBlocks`, `blockText`,
+  `isQuotable`, `countWords`, el lector (`<hr>`) y la vista del Estudio.
+  `characterCount` pasó de `comment-model.ts` a `src/lib/domain/text.ts` (la usan los
+  comentarios y el Estudio).
+- **Modelos del Estudio:** `chapter-text-model.ts` (`textToBlocks`, `blocksToText`,
+  `hasFormattingMarks`, `validateChapterTitle`, `validateChapterText`),
+  `new-book-model.ts` (`validateNewBook`, `readNewBookInput`, `slugify`) y
+  `cover-palette.ts` (vino, terracota, ocre, verde bosque, azul noche y ciruela; todos
+  con contraste ≥ 5:1 frente al blanco). Los usan los bloques 2 y 3.
+- **Pruebas:** `pnpm check` 579 pruebas; `pnpm build` sin errores; `db:test`
+  `0004_estudio.sql` 38/38 y el resto sin cambios (159 casos); `test:db` 42.
+  `explain analyze` de la galería como anónimo con la política nueva: 0,07 ms, con el
+  índice parcial de capítulos publicados. Asesores: sin avisos nuevos.
+
+## Parte 2 (resumen, se detalla después)
+
+- **Fragmentos para Quotes:** el autor marca en el Estudio los pasajes del capítulo que se
+  vuelven Quotes (máximo 280 caracteres cada uno) y "Crear Quotes seleccionados" los crea.
+- **Negrita y cursiva:** formato con marcas dentro del texto que entiendan el lector, el
+  recuento de palabras y los Quotes.
+
+## Asistente Claude: más adelante
+
+Sin fecha y fuera de esta spec. Mientras tanto la maqueta conserva sus piezas
+deshabilitadas ("Disponible pronto"): la barra "Claude sobre la selección" (Reescribir,
+Continuar desde aquí, Más emotivo, Convertir en Quote) y el panel "Asistente Claude"
+(Continuar la escena, Ideas de giro, Mejorar diálogo, Ortografía y ritmo y la petición
+libre). Si se retoma, necesitará su propia spec con estas condiciones: llamadas solo desde
+el servidor con la clave en una variable de entorno del servidor, rol de autor y límite de
+uso en cada llamada, el texto solo se envía cuando el autor pulsa una acción, y una
+propuesta nunca se inserta sin que el autor la acepte.
+
+## Decisiones y desviaciones
+
+- 2026-12-19: editor de texto simple, cambios pendientes para lo publicado y libros
+  ocultos hasta publicar (decisiones del autor).
+- 2026-12-19: el asistente Claude queda para más adelante; el autor escribe con su
+  suscripción de Claude y pega el texto (decisión del autor). La parte 2 queda en Quotes y
+  formato.

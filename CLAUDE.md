@@ -4,7 +4,7 @@
 
 Sitio de lectura: libros propios (romance, anécdotas, historias) y clásicos peruanos de
 dominio público, con lector, Quotes (fragmentos estilo feed), comentarios, hilos, citas y
-un Estudio de escritura asistido por Claude. Empieza con un solo autor y se abrirá a más
+un Estudio de escritura (el asistente Claude queda para más adelante). Empieza con un solo autor y se abrirá a más
 autores (ver la hoja de ruta en `docs/specs/README.md`).
 
 - **Nombre provisional:** vive solo en `SITE_NAME` (`src/lib/site.ts`). Nunca escribir el
