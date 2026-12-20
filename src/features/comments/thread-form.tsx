@@ -21,9 +21,9 @@ import {
   IDLE_OPEN_THREAD,
   THREAD_FIELDS,
   THREAD_TOPIC_MAX_LENGTH,
-  characterCount,
   commentCounterLabel,
 } from "@/features/comments/comment-model";
+import { characterCount } from "@/lib/domain/text";
 import {
   useCommunity,
   useCommunityViewer,

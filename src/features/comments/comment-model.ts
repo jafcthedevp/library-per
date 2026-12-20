@@ -1,4 +1,5 @@
 import { formatDateTime, formatOrdinal, pluralize } from "@/lib/domain/books";
+import { characterCount } from "@/lib/domain/text";
 import { isValidCommentTarget } from "@/lib/domain/identifiers";
 import { COMMUNITY_LIST_LIMIT } from "@/lib/domain/limited-list";
 import type { CitationSource, CommentTarget, Viewer } from "@/lib/domain/types";
@@ -115,11 +116,6 @@ export function parseCommentTarget(formData: FormData): CommentTarget | null {
 
 /** El contador de caracteres aparece cerca del límite, no antes. */
 export const COMMENT_COUNTER_FROM = 900;
-
-/** Caracteres como los cuenta la base (`char_length`): puntos de código. */
-export function characterCount(text: string): number {
-  return [...text].length;
-}
 
 /** Texto del contador, o `null` si aún no hace falta mostrarlo. */
 export function commentCounterLabel(text: string): string | null {

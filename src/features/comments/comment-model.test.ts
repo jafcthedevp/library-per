@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   COMMENT_MAX_LENGTH,
-  characterCount,
   commentCounterLabel,
   commentPermissions,
   deleteQuestion,
@@ -202,10 +201,6 @@ describe("parseCommentTarget", () => {
 });
 
 describe("contador de caracteres", () => {
-  it("cuenta puntos de código", () => {
-    expect(characterCount("Hola 😀")).toBe(6);
-  });
-
   it("aparece desde 900 caracteres", () => {
     expect(commentCounterLabel("a".repeat(899))).toBeNull();
     expect(commentCounterLabel("a".repeat(900))).toBe("900/1000");
