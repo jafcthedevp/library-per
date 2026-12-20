@@ -32,7 +32,9 @@ export type ChapterBlock =
   /** Estrofa de un poema: cada verso conserva su línea. */
   | { kind: "verse"; lines: readonly string[] }
   /** Fragmento que también se publicó como Quote; el lector puede llegar aquí desde el feed. */
-  | { kind: "quote"; quoteId: string; text: string };
+  | { kind: "quote"; quoteId: string; text: string }
+  /** Separador de escena (spec 0004): sin texto, el lector lo muestra como una pausa. */
+  | { kind: "scene-break" };
 
 /** Lo que se sabe de un capítulo sin descargar su texto (lista de capítulos de un libro). */
 export interface ChapterSummary {

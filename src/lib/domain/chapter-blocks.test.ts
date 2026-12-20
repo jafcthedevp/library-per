@@ -25,6 +25,12 @@ describe("parseChapterBlocks", () => {
     );
   });
 
+  it("acepta el separador de escena y descarta lo que traiga de más", () => {
+    expect(
+      parseChapterBlocks([{ kind: "scene-break", text: "* * *" }]),
+    ).toEqual([{ kind: "scene-break" }]);
+  });
+
   it("acepta una lista vacía", () => {
     expect(parseChapterBlocks([])).toEqual([]);
   });

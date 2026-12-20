@@ -27,6 +27,22 @@ describe("ChapterContent", () => {
     expect(container.querySelectorAll("p")).toHaveLength(2);
   });
 
+  it("muestra el separador de escena como una pausa entre párrafos", () => {
+    render(
+      <ChapterContent
+        blocks={[
+          { kind: "paragraph", text: "Antes." },
+          { kind: "scene-break" },
+          { kind: "paragraph", text: "Después." },
+        ]}
+      />,
+    );
+
+    const separator = screen.getByRole("separator");
+    expect(separator.previousElementSibling).toHaveTextContent("Antes.");
+    expect(separator.nextElementSibling).toHaveTextContent("Después.");
+  });
+
   it("muestra las secciones del capítulo como subtítulos", () => {
     render(
       <ChapterContent

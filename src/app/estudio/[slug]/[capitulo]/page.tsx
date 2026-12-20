@@ -236,7 +236,12 @@ export default async function StudioPage({
             </div>
             <div className="flex flex-col gap-5 font-serif text-[19px] leading-[1.7]">
               {chapter.blocks.map((block, index) =>
-                block.kind === "heading" ? (
+                block.kind === "scene-break" ? (
+                  <hr
+                    key={index}
+                    className="mx-auto my-2 w-16 border-0 border-t border-current opacity-40"
+                  />
+                ) : block.kind === "heading" ? (
                   <h2 key={index} className="text-center font-semibold">
                     {block.text}
                   </h2>

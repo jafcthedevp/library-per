@@ -59,6 +59,8 @@ function parseBlock(value: unknown, path: string): ChapterBlock {
         ),
       };
     }
+    case "scene-break":
+      return { kind: "scene-break" };
     default:
       throw new ChapterBlocksError(
         `${path}.kind`,

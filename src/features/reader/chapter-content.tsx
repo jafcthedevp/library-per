@@ -32,6 +32,13 @@ export function ChapterContent({
                 ))}
               </p>
             );
+          case "scene-break":
+            return (
+              <hr
+                key={index}
+                className="mx-auto my-2 w-16 border-0 border-t border-current opacity-40"
+              />
+            );
           case "quote":
             return (
               <div

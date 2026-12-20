@@ -23,7 +23,7 @@ export function publishedChapters(book: Book): ChapterSummary[] {
     .toSorted((a, b) => a.number - b.number);
 }
 
-/** Texto plano de un bloque; los versos se unen con saltos de línea. */
+/** Texto plano de un bloque; los versos se unen con saltos de línea. Un separador no tiene texto. */
 export function blockText(block: ChapterBlock): string {
   switch (block.kind) {
     case "paragraph":
@@ -32,10 +32,15 @@ export function blockText(block: ChapterBlock): string {
       return block.text;
     case "verse":
       return block.lines.join("\n");
+    case "scene-break":
+      return "";
   }
 }
 
-/** Un bloque puede volverse Quote si es texto de la obra (no un título de sección) y no está vacío. */
+/**
+ * Un bloque puede volverse Quote si es texto de la obra (no un título de sección ni un
+ * separador) y no está vacío.
+ */
 export function isQuotable(block: ChapterBlock): boolean {
   return block.kind !== "heading" && blockText(block).trim().length > 0;
 }

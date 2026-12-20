@@ -75,6 +75,10 @@ describe("blockText", () => {
       "uno\ndos",
     );
   });
+
+  it("un separador de escena no tiene texto", () => {
+    expect(blockText({ kind: "scene-break" })).toBe("");
+  });
 });
 
 describe("countWords", () => {
@@ -91,6 +95,16 @@ describe("countWords", () => {
 
   it("devuelve 0 para bloques vacíos", () => {
     expect(countWords([{ kind: "paragraph", text: "   " }])).toBe(0);
+  });
+
+  // Igual que `private.count_words` (supabase/tests/0004_estudio.sql).
+  it("el separador de escena no suma palabras", () => {
+    expect(
+      countWords([
+        { kind: "paragraph", text: "Hola mundo" },
+        { kind: "scene-break" },
+      ]),
+    ).toBe(2);
   });
 
   // Los mismos casos están en supabase/tests/0002_conteo_de_palabras.sql para
@@ -130,8 +144,9 @@ describe("isQuotable", () => {
     );
   });
 
-  it("descarta los títulos de sección y los bloques vacíos", () => {
+  it("descarta los títulos de sección, los separadores y los bloques vacíos", () => {
     expect(isQuotable({ kind: "heading", text: "II" })).toBe(false);
+    expect(isQuotable({ kind: "scene-break" })).toBe(false);
     expect(isQuotable({ kind: "paragraph", text: "  " })).toBe(false);
   });
 });
