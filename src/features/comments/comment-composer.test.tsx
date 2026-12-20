@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommentTarget, Viewer } from "@/lib/domain/types";
@@ -147,8 +147,11 @@ describe("Caja de comentario", () => {
     expect(form.get("targetKind")).toBe("chapter");
     expect(form.get("chapterNumber")).toBe("2");
     expect(form.get("citationText")).toBe("Era de noche");
-    // Tras publicar, la cita no se repite en el siguiente comentario.
-    expect(screen.queryByText("“Era de noche”")).not.toBeInTheDocument();
+    // Tras publicar (la acción responde después del clic), la cita no se repite en el
+    // siguiente comentario.
+    await waitFor(() => {
+      expect(screen.queryByText("“Era de noche”")).not.toBeInTheDocument();
+    });
   });
 
   it("'Quitar cita' la descarta y devuelve el foco a la caja", async () => {
