@@ -80,6 +80,12 @@ describe("studioErrorMessage", () => {
     ["delete-chapter", "No pudimos borrar el capítulo. Inténtalo de nuevo."],
     ["create-quotes", "No pudimos crear los Quotes. Inténtalo de nuevo."],
     ["delete-quote", "No pudimos quitar el Quote. Inténtalo de nuevo."],
+    ["unhide-reported", "No pudimos volver a mostrarlo. Inténtalo de nuevo."],
+    [
+      "dismiss-reports",
+      "No pudimos descartar los reportes. Inténtalo de nuevo.",
+    ],
+    ["delete-reported", "No pudimos borrarlo. Inténtalo de nuevo."],
   ] as const)(
     "un fallo desconocido al hacer %s da su mensaje",
     (operation, message) => {

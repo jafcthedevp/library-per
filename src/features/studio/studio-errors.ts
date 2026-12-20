@@ -14,7 +14,10 @@ export type StudioOperation =
   | "discard-changes"
   | "delete-chapter"
   | "create-quotes"
-  | "delete-quote";
+  | "delete-quote"
+  | "unhide-reported"
+  | "dismiss-reports"
+  | "delete-reported";
 
 export const STUDIO_MESSAGES = {
   sessionEnded: "Tu sesión terminó. Entra de nuevo.",
@@ -44,6 +47,9 @@ export const STUDIO_MESSAGES = {
     "delete-chapter": "No pudimos borrar el capítulo. Inténtalo de nuevo.",
     "create-quotes": "No pudimos crear los Quotes. Inténtalo de nuevo.",
     "delete-quote": "No pudimos quitar el Quote. Inténtalo de nuevo.",
+    "unhide-reported": "No pudimos volver a mostrarlo. Inténtalo de nuevo.",
+    "dismiss-reports": "No pudimos descartar los reportes. Inténtalo de nuevo.",
+    "delete-reported": "No pudimos borrarlo. Inténtalo de nuevo.",
   },
 } as const;
 
