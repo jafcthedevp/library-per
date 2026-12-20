@@ -89,6 +89,39 @@ export type Database = {
           },
         ]
       }
+      chapter_drafts: {
+        Row: {
+          blocks: NonNullable<Json>
+          chapter_id: string
+          title: string
+          updated_at: string
+          word_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          blocks: NonNullable<Json>
+          chapter_id: string
+          title: string
+          updated_at?: string
+          word_count?: never
+        }
+        Update: {
+          blocks?: NonNullable<Json>
+          chapter_id?: string
+          title?: string
+          updated_at?: string
+          word_count?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chapter_drafts_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: true
+            referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chapters: {
         Row: {
           blocks: NonNullable<Json>
@@ -522,6 +555,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_own_book: {
+        Args: {
+          p_base_slug: string
+          p_category: string
+          p_cover_color: string
+          p_hook: string
+          p_synopsis: string
+          p_title: string
+        }
+        Returns: string
+      }
+      create_own_chapter: { Args: { p_book_slug: string }; Returns: number }
+      publish_chapter: { Args: { p_chapter_id: string }; Returns: undefined }
       reaction_counts: {
         Args: { book_slug: string }
         Returns: {

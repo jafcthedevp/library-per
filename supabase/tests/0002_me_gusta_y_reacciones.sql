@@ -41,6 +41,11 @@ begin
     insert into public.books (slug, shelf, position, title, hook, synopsis, category, cover_color, owner_id)
     values ('otro-libro-prueba-mg', 'mine', 96, 'Otro libro', 'Gancho', 'Sinopsis', 'Historias', '#2F5D62', autor)
     returning id into otro_libro;
+    -- Un libro propio solo es público con algún capítulo publicado (spec 0004).
+    insert into public.chapters (book_id, number, title, status, published_at, blocks)
+    values
+      (libro, 1, 'Publicado', 'publicado', now(), '[]'),
+      (otro_libro, 1, 'Publicado', 'publicado', now(), '[]');
 
     insert into public.comments (author_id, book_id, body)
     values (r1, libro, 'Comentario visible') returning id into com_visible;
