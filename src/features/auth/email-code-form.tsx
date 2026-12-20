@@ -45,15 +45,27 @@ type ClientRequestState =
 
 const RESEND_INTENT = "resend";
 
-interface SignInFormProps {
+interface EmailCodeFormProps {
   /** Ruta ya validada con `parseNextPath`; la Server Action vuelve a validarla. */
   next: string;
   requestCode: RequestCodeAction;
   verifyCode: VerifyCodeAction;
+  /** Botón del paso del código ("Entrar", "Continuar"…) y su texto mientras espera. */
+  codeSubmitLabel: string;
+  codePendingLabel: string;
 }
 
-/** Entrar con un código de 6 dígitos enviado al correo (spec 0003). */
-export function SignInForm({ next, requestCode, verifyCode }: SignInFormProps) {
+/**
+ * Correo y después el código de 6 dígitos que llega a él: entrar con código (spec 0003)
+ * y recuperar la contraseña (spec 0008).
+ */
+export function EmailCodeForm({
+  next,
+  requestCode,
+  verifyCode,
+  codeSubmitLabel,
+  codePendingLabel,
+}: EmailCodeFormProps) {
   const [request, requestAction, requesting] = useActionState(
     async (
       previous: ClientRequestState,
@@ -84,8 +96,10 @@ export function SignInForm({ next, requestCode, verifyCode }: SignInFormProps) {
 
   if (request.status === "sent" && request !== dismissed) {
     return (
-      <SignInCodeStep
+      <EmailCodeStep
         key={request.receivedAt}
+        submitLabel={codeSubmitLabel}
+        pendingLabel={codePendingLabel}
         sent={request}
         next={next}
         requesting={requesting}
@@ -166,7 +180,9 @@ function EmailStep({
   );
 }
 
-interface SignInCodeStepProps {
+interface EmailCodeStepProps {
+  submitLabel: string;
+  pendingLabel: string;
   sent: Extract<ClientRequestState, { status: "sent" }>;
   next: string;
   requesting: boolean;
@@ -175,14 +191,16 @@ interface SignInCodeStepProps {
   onChangeEmail: () => void;
 }
 
-function SignInCodeStep({
+function EmailCodeStep({
+  submitLabel,
+  pendingLabel,
   sent,
   next,
   requesting,
   requestAction,
   verifyCode,
   onChangeEmail,
-}: SignInCodeStepProps) {
+}: EmailCodeStepProps) {
   const [verify, verifyAction, verifying] = useActionState(verifyCode, IDLE);
   return (
     <CodeStep
@@ -193,8 +211,8 @@ function SignInCodeStep({
       verifying={verifying}
       verifyResult={verify}
       error={verify.status === "error" ? verify.message : sent.resendError}
-      submitLabel="Entrar"
-      pendingLabel="Entrando…"
+      submitLabel={submitLabel}
+      pendingLabel={pendingLabel}
       resendAction={requestAction}
       resendHiddenFields={{ intent: RESEND_INTENT }}
       resending={requesting}

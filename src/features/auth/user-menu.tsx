@@ -11,8 +11,8 @@ interface UserMenuProps {
   displayName: string;
   initials: string;
   isAuthor: boolean;
-  /** Cuenta anterior a la spec 0008, aún sin `@usuario`. */
-  needsCompletion: boolean;
+  /** `@usuario` sin la `@`; null en una cuenta anterior a la spec 0008 sin completar. */
+  username: string | null;
   signOut: (formData: FormData) => Promise<void>;
 }
 
@@ -27,7 +27,7 @@ export function UserMenu({
   displayName,
   initials,
   isAuthor,
-  needsCompletion,
+  username,
   signOut,
 }: UserMenuProps) {
   const { close, containerProps, buttonProps, panelProps } = useDisclosure();
@@ -47,11 +47,16 @@ export function UserMenu({
         {...panelProps}
         className="absolute right-0 z-20 mt-2 w-60 rounded-2xl border border-zinc-700 bg-night-raised p-2 shadow-xl"
       >
-        <p className="truncate px-3 py-2 text-sm font-semibold text-snow">
-          {displayName}
-        </p>
+        <div className="px-3 py-2">
+          <p className="truncate text-sm font-semibold text-snow">
+            {displayName}
+          </p>
+          {username !== null ? (
+            <p className="truncate text-sm text-zinc-400">@{username}</p>
+          ) : null}
+        </div>
         <ul className="flex flex-col">
-          {needsCompletion ? (
+          {username === null ? (
             <li>
               <Link
                 href={routes.accountComplete(pathname)}
@@ -69,6 +74,24 @@ export function UserMenu({
               className={itemClassName}
             >
               Cambiar nombre
+            </Link>
+          </li>
+          <li>
+            <Link
+              href={routes.accountPassword(pathname)}
+              onClick={close}
+              className={itemClassName}
+            >
+              Contraseña
+            </Link>
+          </li>
+          <li>
+            <Link
+              href={routes.accountPhone()}
+              onClick={close}
+              className={itemClassName}
+            >
+              Teléfono
             </Link>
           </li>
           {isAuthor ? (

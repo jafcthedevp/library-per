@@ -338,6 +338,9 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage({ code: "same_password", status: 422 })).toBe(
       AUTH_MESSAGES.samePassword,
     );
+    expect(
+      authErrorMessage({ code: "reauthentication_needed", status: 400 }),
+    ).toBe(AUTH_MESSAGES.reauthenticationNeeded);
   });
 
   it("no revela si un correo ya tiene cuenta", () => {

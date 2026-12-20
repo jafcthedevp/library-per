@@ -11,14 +11,14 @@ vi.mock("next/navigation", () => ({
 
 const signOut = vi.fn<(formData: FormData) => Promise<void>>();
 
-function renderMenu(isAuthor = false, needsCompletion = false) {
+function renderMenu(isAuthor = false, username: string | null = "ana_p") {
   render(
     <>
       <UserMenu
         displayName="Ana Pérez"
         initials="AP"
         isAuthor={isAuthor}
-        needsCompletion={needsCompletion}
+        username={username}
         signOut={signOut}
       />
       <a href="#fuera">Fuera</a>
@@ -45,12 +45,26 @@ describe("Menú de usuario", () => {
 
   it("una cuenta sin @usuario ve Completa tu cuenta", async () => {
     const user = userEvent.setup();
-    await user.click(renderMenu(false, true));
+    await user.click(renderMenu(false, null));
     expect(
       screen.getByRole("link", { name: "Completa tu cuenta" }),
     ).toHaveAttribute(
       "href",
       "/cuenta/completar?siguiente=%2Flibros%2Fmi-libro",
+    );
+  });
+
+  it("muestra el @usuario y enlaza la contraseña y el teléfono", async () => {
+    const user = userEvent.setup();
+    await user.click(renderMenu());
+    expect(screen.getByText("@ana_p")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Contraseña" })).toHaveAttribute(
+      "href",
+      "/cuenta/contrasena?siguiente=%2Flibros%2Fmi-libro",
+    );
+    expect(screen.getByRole("link", { name: "Teléfono" })).toHaveAttribute(
+      "href",
+      "/cuenta/telefono",
     );
   });
 
@@ -83,6 +97,8 @@ describe("Menú de usuario", () => {
 
     await user.click(trigger);
     await user.tab(); // Cambiar nombre
+    await user.tab(); // Contraseña
+    await user.tab(); // Teléfono
     await user.tab(); // Salir
     await user.tab(); // Fuera
     expect(screen.getByRole("link", { name: "Fuera" })).toHaveFocus();

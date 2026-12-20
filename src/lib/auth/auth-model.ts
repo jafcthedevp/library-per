@@ -209,6 +209,9 @@ export const AUTH_MESSAGES = {
   invalidIdentifier: "Revisa el @usuario o el correo.",
   invalidCredentials: "El @usuario, el correo o la contraseña no coinciden.",
   emailNotConfirmed: "Confirma tu cuenta con el código que te enviamos.",
+  missingPassword: "Escribe tu contraseña.",
+  reauthenticationNeeded:
+    "Por seguridad, vuelve a entrar antes de cambiar la contraseña.",
 } as const;
 
 /**
@@ -236,6 +239,9 @@ export function authErrorMessage(error: AuthErrorInfo): string {
       return AUTH_MESSAGES.weakPassword;
     case "same_password":
       return AUTH_MESSAGES.samePassword;
+    case "reauthentication_needed":
+    case "reauthentication_not_valid":
+      return AUTH_MESSAGES.reauthenticationNeeded;
     default:
       return error.status === 429
         ? AUTH_MESSAGES.rateLimited

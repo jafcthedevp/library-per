@@ -58,6 +58,30 @@ export type CompleteAccountState =
       fieldErrors: Partial<Record<CompleteAccountField, string>>;
     };
 
+/**
+ * Entrar con contraseña (spec 0008). `unconfirmed`: la contraseña es correcta pero la
+ * cuenta no se confirmó; se reenvía el código y se pasa a ese paso.
+ */
+export type PasswordSignInState =
+  | { status: "idle" }
+  | {
+      status: "error";
+      message: string;
+      /** Campo al que pertenece el error; null si es de los dos (credenciales) o general. */
+      field: "identifier" | "password" | null;
+    }
+  | { status: "unconfirmed"; email: string };
+
+export type PasswordState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "saved" };
+
+export type PhoneState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "saved"; phone: string | null };
+
 export const IDLE = { status: "idle" } as const;
 
 /** Lo que decide adónde va una persona al entrar. */

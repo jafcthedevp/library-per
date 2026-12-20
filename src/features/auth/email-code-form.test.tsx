@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SignInForm } from "@/features/auth/sign-in-form";
+import { EmailCodeForm } from "@/features/auth/email-code-form";
 import type {
   RequestCodeState,
   VerifyCodeState,
@@ -24,10 +24,12 @@ const verifyCode =
 function renderForm() {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   render(
-    <SignInForm
+    <EmailCodeForm
       next="/libros/mi-libro"
       requestCode={requestCode}
       verifyCode={verifyCode}
+      codeSubmitLabel="Entrar"
+      codePendingLabel="Entrando…"
     />,
   );
   return user;

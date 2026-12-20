@@ -1,26 +1,33 @@
 "use server";
 
 /**
- * Completar la cuenta (spec 0008): las cuentas creadas antes del registro con `@usuario`
- * lo eligen aquí, y el nombre público si aún no lo tenían. Valida en el servidor y vuelve
- * a leer la sesión y el perfil; la base normaliza y bloquea el `@usuario` una vez elegido.
+ * Server Actions de la cuenta (spec 0008). Completar la cuenta: las cuentas creadas antes
+ * del registro con `@usuario` lo eligen aquí, y el nombre si aún no lo tenían (la base
+ * normaliza y bloquea el `@usuario` una vez elegido). Teléfono: guardarlo o quitarlo.
+ * Validan en el servidor y vuelven a leer la sesión.
  */
 import { redirect } from "next/navigation";
 
 import {
   validateDisplayName,
+  validatePhone,
   validateUsername,
   AUTH_MESSAGES,
 } from "@/lib/auth/auth-model";
 import { NEXT_PATH_PARAM, parseNextPath } from "@/lib/auth/next-path";
 import { createActionClient } from "@/lib/auth/session-client";
 import { readSessionUserId } from "@/lib/auth/session-user";
-import { completeOwnAccount } from "@/lib/data/account-writes";
+import {
+  completeOwnAccount,
+  deleteOwnPhone,
+  saveOwnPhone,
+} from "@/lib/data/account-writes";
 import { formText } from "@/lib/form-data";
 import { routes } from "@/lib/routes";
 import type {
   CompleteAccountField,
   CompleteAccountState,
+  PhoneState,
 } from "@/features/auth/sign-in-model";
 
 /** Códigos de la migración `cuenta_con_contrasena` y de `nombre_publico`. */
@@ -98,4 +105,32 @@ export async function completeAccount(
     return fail({}, AUTH_MESSAGES.unknown);
   }
   redirect(next);
+}
+
+/** Guarda el teléfono propio; vacío lo quita. */
+export async function savePhone(
+  _previous: PhoneState,
+  formData: FormData,
+): Promise<PhoneState> {
+  const phone = validatePhone(formText(formData, "phone"));
+  if (!phone.ok) return { status: "error", message: phone.error };
+
+  const client = await createActionClient();
+  const userId = await readSessionUserId(client);
+  if (userId === null) redirect(routes.signIn(routes.accountPhone()));
+
+  const result =
+    phone.value === null
+      ? await deleteOwnPhone(client, userId)
+      : await saveOwnPhone(client, userId, phone.value);
+  if (!result.ok) {
+    console.error("[auth] no se pudo guardar el teléfono", {
+      code: result.error.code,
+    });
+    return {
+      status: "error",
+      message: "No pudimos guardar el teléfono. Inténtalo de nuevo.",
+    };
+  }
+  return { status: "saved", phone: phone.value };
 }
