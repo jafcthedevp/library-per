@@ -7,7 +7,11 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { queryLoginEmail } from "@/lib/data/account-queries";
+import {
+  queryLoginEmail,
+  queryUsernameTaken,
+} from "@/lib/data/account-queries";
+import { completeOwnAccount, saveOwnPhone } from "@/lib/data/account-writes";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
 
 const client = createAnonClient(readSupabasePublicEnv(process.env));
@@ -35,5 +39,32 @@ describe("cuenta (anónimo)", () => {
       .select("id, username")
       .limit(1);
     expect(error).toBeNull();
+  });
+});
+
+describe("queryUsernameTaken (anónimo)", () => {
+  it("un @usuario que nadie tiene está libre", async () => {
+    await expect(
+      queryUsernameTaken(client, "zz_nadie_aqui_0008"),
+    ).resolves.toEqual({ ok: true, value: false });
+  });
+});
+
+describe("escrituras de la cuenta (anónimo)", () => {
+  const NOBODY = "00000000-0000-4000-8000-000000000000";
+
+  it("el anónimo no guarda teléfonos", async () => {
+    await expect(
+      saveOwnPhone(client, NOBODY, "+51987654321"),
+    ).resolves.toMatchObject({ ok: false, error: { code: "42501" } });
+  });
+
+  it("el anónimo no completa cuentas", async () => {
+    await expect(
+      completeOwnAccount(client, NOBODY, {
+        username: "zz_intruso",
+        displayName: null,
+      }),
+    ).resolves.toMatchObject({ ok: false, error: { code: "42501" } });
   });
 });

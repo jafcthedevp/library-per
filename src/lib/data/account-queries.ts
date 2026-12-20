@@ -29,3 +29,21 @@ export async function queryLoginEmail(
     },
   };
 }
+
+/**
+ * ¿Ya hay una cuenta con ese `@usuario` (ya validado)? Los `@usuario` son públicos
+ * (lectura de `profiles` para todos), así que no revela nada privado. Usa el índice
+ * único de `profiles.username`.
+ */
+export async function queryUsernameTaken(
+  client: CatalogClient,
+  username: string,
+): Promise<WriteResult<boolean>> {
+  const { data, error } = await client
+    .from("profiles")
+    .select("id")
+    .eq("username", username)
+    .maybeSingle();
+  if (error) return { ok: false, error };
+  return { ok: true, value: data !== null };
+}
