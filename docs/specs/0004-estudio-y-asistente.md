@@ -1,7 +1,7 @@
 # 0004 · Estudio de escritura
 
-- **Estado:** En curso. Parte 1 (escribir y publicar) aprobada el 2026-12-19; bloque 1
-  implementado
+- **Estado:** En curso. Parte 1 (escribir y publicar) aprobada el 2026-12-19; bloques 1 y 2
+  implementados y probados
 - **Fecha:** 2026-12-15 (detallada el 2026-12-19)
 - **Depende de:** 0002, 0003
 
@@ -247,6 +247,39 @@ Cada bloque termina con `pnpm check`, `pnpm build`, la revisión de consultas y 
   `0004_estudio.sql` 38/38 y el resto sin cambios (159 casos); `test:db` 42.
   `explain analyze` de la galería como anónimo con la política nueva: 0,07 ms, con el
   índice parcial de capítulos publicados. Asesores: sin avisos nuevos.
+
+### Resultado del bloque 2
+
+- **Crear un libro:** `/estudio/nuevo` con `NewBookForm`.
+  - Valida en el navegador con `validateNewBook` antes de enviar.
+  - Errores junto a cada campo, más un aviso "Revisa los campos marcados." (o el error
+    de la base) con `role="alert"`. El foco va al primer campo con error o al aviso.
+  - La Server Action `createBook` vuelve a validar, exige el rol de autor
+    (`readAuthorSession`: sesión y `queryIsAuthor`, una consulta) y llama a
+    `create_own_book` con el slug de `slugify`. Lleva a `/estudio/<slug>/1`.
+- **Nuevo capítulo:** `NewChapterButton` en la barra lateral, con la Server Action
+  `createChapter` (`create_own_chapter`). Lleva al capítulo nuevo y muestra el error si
+  falla.
+- **Botones activos:** "+ Nuevo libro" y "Crear un libro" (estado vacío) son enlaces a
+  `/estudio/nuevo`. El estado vacío ya no habla de cargar por terminal.
+- **Desviación de la maqueta:** "Mis libros" muestra el **título** de cada libro y debajo
+  "Libro 01 · Romance" (`ownBookDetails`), con "· Sin publicar" mientras no tenga nada
+  publicado. La maqueta solo muestra "Libro I · Romance", y con varios libros de la misma
+  categoría no se distinguían.
+- **Cabecera común** `StudioHeader` para el estado vacío, el libro nuevo y el capítulo.
+- **Datos:** `studio-writes.ts` (`createOwnBook`, `createOwnChapter`; comprueban la
+  forma de lo que devuelve la base) y `queryIsAuthor`. Errores traducidos en
+  `studio-errors.ts` (`studioErrorMessage`, con pruebas); los desconocidos se registran
+  solo con su código.
+- **Caché:** crear no invalida el catálogo: un libro nuevo está oculto y el Estudio no
+  usa caché.
+- **Pruebas:** `pnpm check` 598 pruebas; `pnpm build` sin errores (`/estudio/nuevo` ◐);
+  `test:db` 45 (como anónimo, las funciones de crear responden 42501: existen con esos
+  argumentos y no escriben). En el servidor de producción local, `/estudio/nuevo` da 404
+  a un anónimo.
+- **Prueba manual:** hecha por el autor el 2026-12-19 (crear un libro, ver que no aparece
+  en la galería, crear un segundo capítulo). La página del capítulo sigue mostrando el
+  texto sin editor hasta el bloque 3.
 
 ## Parte 2 (resumen, se detalla después)
 
