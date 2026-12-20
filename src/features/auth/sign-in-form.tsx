@@ -2,19 +2,16 @@
 
 import {
   useActionState,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 
-import { OTP_LENGTH } from "@/lib/auth/auth-model";
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
+import { CodeStep } from "@/features/auth/code-step";
 import {
   IDLE,
-  resendLabel,
-  resendSecondsLeft,
   type RequestCodeState,
   type VerifyCodeState,
 } from "@/features/auth/sign-in-model";
@@ -87,7 +84,7 @@ export function SignInForm({ next, requestCode, verifyCode }: SignInFormProps) {
 
   if (request.status === "sent" && request !== dismissed) {
     return (
-      <CodeStep
+      <SignInCodeStep
         key={request.receivedAt}
         sent={request}
         next={next}
@@ -169,7 +166,7 @@ function EmailStep({
   );
 }
 
-interface CodeStepProps {
+interface SignInCodeStepProps {
   sent: Extract<ClientRequestState, { status: "sent" }>;
   next: string;
   requesting: boolean;
@@ -178,103 +175,31 @@ interface CodeStepProps {
   onChangeEmail: () => void;
 }
 
-function CodeStep({
+function SignInCodeStep({
   sent,
   next,
   requesting,
   requestAction,
   verifyCode,
   onChangeEmail,
-}: CodeStepProps) {
+}: SignInCodeStepProps) {
   const [verify, verifyAction, verifying] = useActionState(verifyCode, IDLE);
-  const inputId = useId();
-  const errorId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const error = verify.status === "error" ? verify.message : sent.resendError;
-
-  // Al llegar a este paso (o tras un error) el foco va al campo del código.
-  useLayoutEffect(() => {
-    inputRef.current?.focus();
-  }, [verify, sent.resendError]);
-
-  const secondsLeft = useResendCountdown(sent.receivedAt);
-
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-zinc-300">
-        Te enviamos un código a{" "}
-        <strong className="text-snow">{sent.email}</strong>. Revisa también la
-        carpeta de spam.
-      </p>
-      <form action={verifyAction} className="flex flex-col gap-4" noValidate>
-        <input type="hidden" name="email" value={sent.email} />
-        <input type="hidden" name={NEXT_PATH_PARAM} value={next} />
-        <div className="flex flex-col gap-2">
-          <label htmlFor={inputId} className="text-sm font-medium text-snow">
-            Código de {OTP_LENGTH} dígitos
-          </label>
-          <input
-            ref={inputRef}
-            id={inputId}
-            name="code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9 ]*"
-            required
-            aria-invalid={error !== null}
-            aria-describedby={error !== null ? errorId : undefined}
-            className={`${fieldClassName} tracking-[0.3em]`}
-          />
-          <FieldError id={errorId} message={error} />
-        </div>
-        <button
-          type="submit"
-          disabled={verifying}
-          className={primaryButtonClassName}
-        >
-          {verifying ? "Entrando…" : "Entrar"}
-        </button>
-      </form>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onChangeEmail}
-          className="min-h-11 text-sm text-zinc-300 underline underline-offset-4 hover:text-white"
-        >
-          Usar otro correo
-        </button>
-        <form action={requestAction}>
-          <input type="hidden" name="email" value={sent.email} />
-          <input type="hidden" name="intent" value={RESEND_INTENT} />
-          <button
-            type="submit"
-            disabled={secondsLeft > 0 || requesting}
-            className="min-h-11 text-sm text-zinc-300 underline underline-offset-4 hover:text-white disabled:cursor-not-allowed disabled:no-underline disabled:opacity-70"
-          >
-            {resendLabel(secondsLeft)}
-          </button>
-        </form>
-      </div>
-      {/* Se anuncia solo al terminar la espera, no cada segundo. */}
-      <p aria-live="polite" className="sr-only">
-        {secondsLeft === 0 ? "Ya puedes pedir otro código." : ""}
-      </p>
-    </div>
+    <CodeStep
+      email={sent.email}
+      sentAt={sent.receivedAt}
+      hiddenFields={{ [NEXT_PATH_PARAM]: next }}
+      verifyAction={verifyAction}
+      verifying={verifying}
+      verifyResult={verify}
+      error={verify.status === "error" ? verify.message : sent.resendError}
+      submitLabel="Entrar"
+      pendingLabel="Entrando…"
+      resendAction={requestAction}
+      resendHiddenFields={{ intent: RESEND_INTENT }}
+      resending={requesting}
+      backLabel="Usar otro correo"
+      onBack={onChangeEmail}
+    />
   );
-}
-
-/** Segundos que faltan para reenviar; se actualiza cada segundo mientras espera. */
-function useResendCountdown(sentAt: number): number {
-  const [now, setNow] = useState(sentAt);
-  const secondsLeft = resendSecondsLeft(sentAt, now);
-  const waiting = secondsLeft > 0;
-
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [waiting]);
-
-  return secondsLeft;
 }
