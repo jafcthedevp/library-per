@@ -5,6 +5,8 @@ import {
   SCENE_BREAK_LINE,
   blocksToText,
   hasFormattingMarks,
+  insertDialogueDash,
+  insertSceneBreak,
   textToBlocks,
   validateChapterText,
   validateChapterTitle,
@@ -184,5 +186,71 @@ describe("validateChapterText", () => {
       ok: false,
       error: "El texto admite 200,000 caracteres (tienes 200,001).",
     });
+  });
+});
+
+describe("insertDialogueDash", () => {
+  it("en un texto vacío pone la raya y deja el cursor detrás", () => {
+    expect(insertDialogueDash("", 0)).toEqual({ text: "— ", cursor: 2 });
+  });
+
+  it("la pone al inicio de la línea del cursor, aunque esté a mitad de línea", () => {
+    const text = "Primera.\n\nHola —dijo.";
+    const cursor = text.indexOf("—");
+    expect(insertDialogueDash(text, cursor)).toEqual({
+      text: "Primera.\n\n— Hola —dijo.",
+      cursor: cursor + 2,
+    });
+  });
+
+  it("no la repite si la línea ya empieza con ella", () => {
+    expect(insertDialogueDash("— Hola", 0)).toEqual({
+      text: "— Hola",
+      cursor: 2,
+    });
+    expect(insertDialogueDash("— Hola", 5)).toEqual({
+      text: "— Hola",
+      cursor: 5,
+    });
+  });
+
+  it("al final de una línea con salto, la pone en la línea siguiente vacía", () => {
+    expect(insertDialogueDash("Uno\n", 4)).toEqual({
+      text: "Uno\n— ",
+      cursor: 6,
+    });
+  });
+});
+
+describe("insertSceneBreak", () => {
+  it("en un texto vacío deja el separador y el cursor tras una línea en blanco", () => {
+    expect(insertSceneBreak("", 0)).toEqual({
+      text: `${SCENE_BREAK_LINE}\n\n`,
+      cursor: SCENE_BREAK_LINE.length + 2,
+    });
+  });
+
+  it("al final de un párrafo lo separa con líneas en blanco", () => {
+    const result = insertSceneBreak("Fin de la escena.", 17);
+    expect(result.text).toBe(`Fin de la escena.\n\n${SCENE_BREAK_LINE}\n\n`);
+    expect(result.cursor).toBe(result.text.length);
+  });
+
+  it("a mitad de un párrafo lo parte en dos sin dejar espacios sueltos", () => {
+    const text = "Antes. Después.";
+    const result = insertSceneBreak(text, text.indexOf(" Después"));
+    expect(result.text).toBe(`Antes.\n\n${SCENE_BREAK_LINE}\n\nDespués.`);
+    expect(result.text.slice(result.cursor)).toBe("Después.");
+    expect(textToBlocks(result.text)).toEqual([
+      { kind: "paragraph", text: "Antes." },
+      { kind: "scene-break" },
+      { kind: "paragraph", text: "Después." },
+    ]);
+  });
+
+  it("no añade líneas en blanco que ya existen", () => {
+    const text = "Uno.\n\nDos.";
+    const result = insertSceneBreak(text, 6);
+    expect(result.text).toBe(`Uno.\n\n${SCENE_BREAK_LINE}\n\nDos.`);
   });
 });

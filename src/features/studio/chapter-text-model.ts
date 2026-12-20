@@ -126,3 +126,55 @@ export function validateChapterText(raw: string): ChapterTextValidation {
   }
   return { ok: true, blocks: textToBlocks(raw) };
 }
+
+/** Texto del editor tras una inserción y dónde queda el cursor. */
+export interface TextEdit {
+  text: string;
+  cursor: number;
+}
+
+/** Lo que "Diálogo" pone al inicio de la línea: raya y espacio. */
+export const DIALOGUE_DASH = "— ";
+
+/**
+ * "Diálogo": pone la raya al inicio de la línea donde está el cursor y lo deja después
+ * de ella. Si la línea ya empieza con la raya, no la repite.
+ */
+export function insertDialogueDash(text: string, cursor: number): TextEdit {
+  const lineStart = text.lastIndexOf("\n", cursor - 1) + 1;
+  if (text.startsWith(DIALOGUE_DASH, lineStart)) {
+    return {
+      text,
+      cursor: Math.max(cursor, lineStart + DIALOGUE_DASH.length),
+    };
+  }
+  return {
+    text: text.slice(0, lineStart) + DIALOGUE_DASH + text.slice(lineStart),
+    cursor: cursor + DIALOGUE_DASH.length,
+  };
+}
+
+/** Saltos que faltan para que haya una línea en blanco entre `text` y lo que sigue. */
+function blankLineAfter(text: string): string {
+  if (text === "" || text.endsWith("\n\n")) return "";
+  return text.endsWith("\n") ? "\n" : "\n\n";
+}
+
+/** Saltos que faltan para que haya una línea en blanco entre lo anterior y `text`. */
+function blankLineBefore(text: string): string {
+  if (text.startsWith("\n\n")) return "";
+  return text.startsWith("\n") ? "\n" : "\n\n";
+}
+
+/**
+ * "Separador de escena": inserta una línea `* * *` en el cursor, separada por líneas en
+ * blanco (si el cursor está a mitad de un párrafo, lo parte en dos), y deja el cursor en
+ * la línea siguiente.
+ */
+export function insertSceneBreak(text: string, cursor: number): TextEdit {
+  const before = text.slice(0, cursor).replace(/[ \t]+$/u, "");
+  const after = text.slice(cursor).replace(/^[ \t]+/u, "");
+  const head =
+    before + blankLineAfter(before) + SCENE_BREAK_LINE + blankLineBefore(after);
+  return { text: head + after, cursor: head.length };
+}

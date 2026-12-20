@@ -6,15 +6,18 @@
 import type { DatabaseErrorInfo } from "@/lib/data/community-writes";
 
 /** Qué se intentaba: decide el mensaje de un error desconocido. */
-export type StudioOperation = "create-book" | "create-chapter";
+export type StudioOperation = "create-book" | "create-chapter" | "save-chapter";
 
 export const STUDIO_MESSAGES = {
   sessionEnded: "Tu sesión terminó. Entra de nuevo.",
   notAllowed: "No puedes hacer esto.",
   bookUnavailable: "Este libro ya no está disponible.",
+  chapterChanged:
+    "Este capítulo cambió en otra pestaña. Recarga para ver la última versión.",
   unknown: {
     "create-book": "No pudimos crear el libro. Inténtalo de nuevo.",
     "create-chapter": "No pudimos crear el capítulo. Inténtalo de nuevo.",
+    "save-chapter": "No se pudo guardar.",
   },
 } as const;
 
@@ -53,4 +56,12 @@ export function studioErrorMessage(
     return { message: STUDIO_MESSAGES.notAllowed, known: true };
   }
   return { message: STUDIO_MESSAGES.unknown[operation], known: false };
+}
+
+/**
+ * ¿Otra pestaña guardó, publicó o descartó antes? (`save_chapter` comparó la versión). El
+ * editor deja de guardar en vez de reintentar: reintentar pisaría el texto más reciente.
+ */
+export function isStaleChapterError(error: DatabaseErrorInfo): boolean {
+  return error.code === RAISE_EXCEPTION && error.message === "jf_stale_chapter";
 }

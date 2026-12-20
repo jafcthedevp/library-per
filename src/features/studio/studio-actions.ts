@@ -3,17 +3,29 @@
 /**
  * Server Actions del Estudio (spec 0004, parte 1). Cada una valida la entrada, vuelve a
  * leer la sesión y exige el rol de autor, escribe con la sesión (la base pone dueño,
- * posición, slug y número) y traduce el error. Crear lleva al capítulo nuevo. Un libro
- * nuevo no cambia nada público (queda oculto hasta publicar), así que no se invalida la
- * caché del catálogo.
+ * posición, slug y número) y traduce el error. Crear lleva al capítulo nuevo. Crear y
+ * guardar no cambian nada público (un libro nuevo queda oculto y lo guardado no se ve
+ * hasta publicar), así que no se invalida la caché del catálogo.
  */
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createOwnBook, createOwnChapter } from "@/lib/data/studio-writes";
+import {
+  createOwnBook,
+  createOwnChapter,
+  saveChapter,
+} from "@/lib/data/studio-writes";
 import { isBookSlug } from "@/lib/domain/identifiers";
 import { formText } from "@/lib/form-data";
 import { routes } from "@/lib/routes";
-import { STUDIO_MESSAGES } from "@/features/studio/studio-errors";
+import {
+  readSaveChapterInput,
+  type SaveChapterResult,
+} from "@/features/studio/chapter-editor-model";
+import {
+  isStaleChapterError,
+  STUDIO_MESSAGES,
+} from "@/features/studio/studio-errors";
 import {
   readNewBookInput,
   slugify,
@@ -88,4 +100,40 @@ export async function createChapter(
     };
   }
   redirect(routes.studioChapter(bookSlug, result.value));
+}
+
+/**
+ * Guardado automático del editor. `input` llega de la red: se valida entero. Si otra
+ * pestaña cambió el capítulo, responde `conflict` y el editor deja de guardar. Al guardar
+ * refresca el Estudio (estado "cambios sin publicar", recuento de la barra lateral y la
+ * página que guarda el navegador para volver atrás).
+ */
+export async function autosaveChapter(
+  input: unknown,
+): Promise<SaveChapterResult> {
+  const parsed = readSaveChapterInput(input);
+  if (!parsed.ok) return { status: "failed", message: parsed.message };
+
+  const session = await readAuthorSession("save-chapter");
+  if (session.status !== "author") {
+    return { status: "failed", message: session.message };
+  }
+
+  const result = await saveChapter(session.client, {
+    chapterId: parsed.chapterId,
+    title: parsed.title,
+    blocks: parsed.blocks,
+    expectedVersion: parsed.version,
+  });
+  if (!result.ok) {
+    if (isStaleChapterError(result.error)) {
+      return { status: "conflict", message: STUDIO_MESSAGES.chapterChanged };
+    }
+    return {
+      status: "failed",
+      message: studioFailureMessage("save-chapter", result.error),
+    };
+  }
+  refresh();
+  return { status: "saved", version: result.value };
 }

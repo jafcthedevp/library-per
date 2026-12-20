@@ -14,12 +14,22 @@ import {
   estimateReadingMinutes,
   pluralize,
 } from "@/lib/domain/books";
+import type { ChapterBlock } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import { parseChapterParam } from "@/features/reader/reader-model";
+import { ChapterEditor } from "@/features/studio/chapter-editor";
+import {
+  UNSUPPORTED_CHAPTER_NOTICE,
+  editorSource,
+} from "@/features/studio/chapter-editor-model";
 import { NewChapterButton } from "@/features/studio/new-chapter-button";
-import { createChapter } from "@/features/studio/studio-actions";
+import {
+  autosaveChapter,
+  createChapter,
+} from "@/features/studio/studio-actions";
 import { StudioHeader } from "@/features/studio/studio-header";
 import {
+  chapterHeaderStatus,
   chapterStatusLabel,
   defaultStudioChapter,
   ownBookDetails,
@@ -56,9 +66,9 @@ const selectionActions = [
 ] as const;
 
 /**
- * Estudio privado del autor. La edición, el guardado y el asistente Claude están
- * pendientes (docs/specs/0004-estudio-y-asistente.md); por ahora la pantalla muestra el
- * capítulo con la estructura de la maqueta y sus acciones deshabilitadas.
+ * Estudio privado del autor (docs/specs/0004-estudio-y-asistente.md): el editor con
+ * guardado automático. Un capítulo con bloques que el editor no admite se muestra sin
+ * editar. Publicar llega en el bloque 4; el asistente Claude, más adelante.
  */
 export default async function StudioPage({
   params,
@@ -69,8 +79,8 @@ export default async function StudioPage({
   const context = await getStudioChapter(slug, chapterNumber);
   if (!context) notFound();
 
-  const { book, chapter, ownBooks } = context;
-  const words = chapter.wordCount;
+  const { book, chapter, chapterId, updatedAt, pending, ownBooks } = context;
+  const source = editorSource(chapter, updatedAt, pending);
   const quoteCandidates = chapter.blocks.filter(isQuotable);
 
   return (
@@ -83,7 +93,7 @@ export default async function StudioPage({
         }
       >
         <span className="text-[13px] text-moss">
-          {chapterStatusLabel[chapter.status]}
+          {chapterHeaderStatus(chapter.status, pending !== null)}
         </span>
         {chapter.status === "publicado" && (
           <Link
@@ -201,67 +211,25 @@ export default async function StudioPage({
         </aside>
 
         <main className="flex min-w-0 flex-[999_1_560px] flex-col rounded-2xl border border-sand-line bg-white">
-          <div
-            role="toolbar"
-            aria-label="Formato"
-            className="flex flex-wrap gap-1 border-b border-sand-subtle px-3 py-2"
-          >
-            <ToolbarButton label="Negrita" className="w-10 font-bold">
-              B
-            </ToolbarButton>
-            <ToolbarButton label="Cursiva" className="w-10 font-serif italic">
-              I
-            </ToolbarButton>
-            <ToolbarButton className="px-3">Diálogo</ToolbarButton>
-            <ToolbarButton className="px-3">Separador de escena</ToolbarButton>
-          </div>
-          <div className="mx-auto box-border w-full max-w-[760px] flex-1 px-6 py-10 sm:px-14">
-            <p className="mb-1.5 text-[13px] text-ink-muted">
-              Capítulo {chapter.number}
-            </p>
-            <h1 className="mb-7 font-serif text-[38px] leading-[1.15] font-normal">
-              {chapter.title}
-            </h1>
-            <div
-              role="toolbar"
-              aria-label="Claude sobre la selección"
-              className="mb-3 flex w-fit flex-wrap gap-0.5 rounded-xl bg-ink p-1"
+          {source.kind === "editable" ? (
+            <ChapterEditor
+              key={chapterId}
+              chapterId={chapterId}
+              initialTitle={source.title}
+              initialText={source.text}
+              initialVersion={source.version}
+              save={autosaveChapter}
             >
-              {selectionActions.map((action) => (
-                <button
-                  key={action}
-                  type="button"
-                  disabled
-                  title={PENDING_TITLE}
-                  className="cursor-not-allowed rounded-lg border-0 bg-transparent px-3 py-2 text-[13px] text-white"
-                >
-                  {action}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-col gap-5 font-serif text-[19px] leading-[1.7]">
-              {chapter.blocks.map((block, index) =>
-                block.kind === "scene-break" ? (
-                  <hr
-                    key={index}
-                    className="mx-auto my-2 w-16 border-0 border-t border-current opacity-40"
-                  />
-                ) : block.kind === "heading" ? (
-                  <h2 key={index} className="text-center font-semibold">
-                    {block.text}
-                  </h2>
-                ) : (
-                  <p key={index} className="whitespace-pre-line">
-                    {blockText(block)}
-                  </p>
-                ),
-              )}
-            </div>
-          </div>
-          <p className="border-t border-sand-subtle px-6 py-3 text-[13px] text-ink-muted">
-            {pluralize(words, "palabra", "palabras")} ·{" "}
-            {estimateReadingMinutes(words)} min de lectura
-          </p>
+              <SelectionToolbar />
+            </ChapterEditor>
+          ) : (
+            <UnsupportedChapter
+              number={chapter.number}
+              title={chapter.title}
+              blocks={chapter.blocks}
+              wordCount={chapter.wordCount}
+            />
+          )}
         </main>
 
         <aside
@@ -356,27 +324,74 @@ export default async function StudioPage({
   );
 }
 
-function ToolbarButton({
-  label,
-  className,
-  children,
+/** La barra de Claude sobre la selección: queda para más adelante (spec 0004). */
+function SelectionToolbar() {
+  return (
+    <div
+      role="toolbar"
+      aria-label="Claude sobre la selección"
+      className="mb-3 flex w-fit flex-wrap gap-0.5 rounded-xl bg-ink p-1"
+    >
+      {selectionActions.map((action) => (
+        <button
+          key={action}
+          type="button"
+          disabled
+          title={PENDING_TITLE}
+          className="cursor-not-allowed rounded-lg border-0 bg-transparent px-3 py-2 text-[13px] text-white"
+        >
+          {action}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Un capítulo que el editor no puede representar sin perder datos: se muestra tal cual. */
+function UnsupportedChapter({
+  number,
+  title,
+  blocks,
+  wordCount,
 }: {
-  label?: string;
-  className: string;
-  children: string;
+  number: number;
+  title: string;
+  blocks: readonly ChapterBlock[];
+  wordCount: number;
 }) {
   return (
-    <button
-      type="button"
-      disabled
-      title={PENDING_TITLE}
-      aria-label={label}
-      className={cn(
-        "h-10 cursor-not-allowed rounded-lg border-0 bg-transparent text-sm text-ink",
-        className,
-      )}
-    >
-      {children}
-    </button>
+    <>
+      <p className="border-b border-sand-subtle bg-amber-wash px-6 py-3 text-sm text-amber-ink">
+        {UNSUPPORTED_CHAPTER_NOTICE}
+      </p>
+      <div className="mx-auto box-border w-full max-w-[760px] flex-1 px-6 py-10 sm:px-14">
+        <p className="mb-1.5 text-[13px] text-ink-muted">Capítulo {number}</p>
+        <h1 className="mb-7 font-serif text-[38px] leading-[1.15] font-normal">
+          {title}
+        </h1>
+        <div className="flex flex-col gap-5 font-serif text-[19px] leading-[1.7]">
+          {blocks.map((block, index) =>
+            block.kind === "scene-break" ? (
+              <hr
+                key={index}
+                className="mx-auto my-2 w-16 border-0 border-t border-current opacity-40"
+              />
+            ) : block.kind === "heading" ? (
+              <h2 key={index} className="text-center font-semibold">
+                {block.text}
+              </h2>
+            ) : (
+              <p key={index} className="whitespace-pre-line">
+                {blockText(block)}
+              </p>
+            ),
+          )}
+        </div>
+      </div>
+      <p className="border-t border-sand-subtle px-6 py-3 text-[13px] text-ink-muted">
+        {pluralize(wordCount, "palabra", "palabras")} ·{" "}
+        {estimateReadingMinutes(wordCount)} min de lectura
+      </p>
+    </>
   );
 }

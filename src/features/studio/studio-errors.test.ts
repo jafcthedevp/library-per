@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isStaleChapterError,
   STUDIO_MESSAGES,
   studioErrorMessage,
 } from "@/features/studio/studio-errors";
@@ -57,5 +58,27 @@ describe("studioErrorMessage", () => {
         known: false,
       },
     );
+  });
+
+  it("un fallo desconocido al guardar dice que no se pudo guardar", () => {
+    expect(
+      studioErrorMessage(
+        { code: "23514", message: "check violation" },
+        "save-chapter",
+      ),
+    ).toEqual({ message: "No se pudo guardar.", known: false });
+  });
+});
+
+describe("isStaleChapterError", () => {
+  it("reconoce la versión vieja que rechaza save_chapter", () => {
+    expect(isStaleChapterError(rule("jf_stale_chapter"))).toBe(true);
+  });
+
+  it.each([
+    rule("jf_not_owner"),
+    { code: "23505", message: "jf_stale_chapter" },
+  ])("no confunde otro error (%j)", (error) => {
+    expect(isStaleChapterError(error)).toBe(false);
   });
 });

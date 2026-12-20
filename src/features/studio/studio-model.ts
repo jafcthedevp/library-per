@@ -17,6 +17,17 @@ export const chapterStatusLabel: Record<ChapterStatus, string> = {
   borrador: "Borrador",
 };
 
+/** Estado del capítulo en la cabecera del editor, con los cambios sin publicar. */
+export function chapterHeaderStatus(
+  status: ChapterStatus,
+  hasPendingChanges: boolean,
+): string {
+  const label = chapterStatusLabel[status];
+  return status === "publicado" && hasPendingChanges
+    ? `${label} · cambios sin publicar`
+    : label;
+}
+
 /** Dónde abre `/estudio`: un capítulo, o el estado vacío si no hay nada que editar. */
 export type StudioEntry =
   { kind: "chapter"; slug: string; chapterNumber: number } | { kind: "empty" };

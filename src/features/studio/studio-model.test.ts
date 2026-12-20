@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  chapterHeaderStatus,
   chapterStatusLabel,
   defaultStudioChapter,
   ownBookDetails,
@@ -115,5 +116,22 @@ describe("ownBookDetails", () => {
     expect(
       ownBookDetails(ownBook(1, { category: "Romance", chapters: [] })),
     ).toBe("Libro 01 · Romance · Sin publicar");
+  });
+});
+
+describe("chapterHeaderStatus", () => {
+  it("un borrador es Borrador, tenga o no cambios", () => {
+    expect(chapterHeaderStatus("borrador", false)).toBe("Borrador");
+    expect(chapterHeaderStatus("borrador", true)).toBe("Borrador");
+  });
+
+  it("un publicado sin cambios es Publicado", () => {
+    expect(chapterHeaderStatus("publicado", false)).toBe("Publicado");
+  });
+
+  it("un publicado con cambios lo dice", () => {
+    expect(chapterHeaderStatus("publicado", true)).toBe(
+      "Publicado · cambios sin publicar",
+    );
   });
 });
