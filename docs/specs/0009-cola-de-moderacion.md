@@ -1,6 +1,6 @@
 # 0009 · Cola de moderación
 
-- **Estado:** En curso (aprobada el 2026-12-20)
+- **Estado:** Implementada (2026-12-20)
 - **Fecha:** 2026-12-20
 - **Depende de:** 0002 (reportes, `hidden_at` y ocultado automático), 0003 (sesión, rol de
   autor, borrar comentarios e hilos), 0004 (Estudio).
@@ -60,15 +60,16 @@ reportes pasa desapercibido hasta que llega el tercero.
 - Si una sección está vacía no se muestra. Si las dos lo están: "No hay nada que revisar."
 - Cada elemento es una tarjeta con:
   - Tipo y lugar: "Comentario en _El título_ · Capítulo 3", "Respuesta en _El título_",
-    "Comentario en un Quote de _El título_", "Comentario en el hilo «Tema»", "Hilo en _El
-    título_". El lugar es un enlace a donde vive (`routes.chapterComments`,
+    "Comentario en un Quote de _El título_", "Comentario en el hilo «Tema» de _El título_",
+    "Hilo en _El título_". El lugar es un enlace a donde vive (`routes.chapterComments`,
     `routes.quoteComments`, `routes.thread` o `routes.book`); si está oculto, la tarjeta
     lo advierte: "Oculto: no aparece en esa página".
   - Nombre público y `@usuario` de quien lo escribió (o solo el nombre si no tiene
     `@usuario`).
   - El texto completo (un hilo muestra tema y cuerpo; un comentario con cita muestra la
     cita encima, como en la lista).
-  - "Escrito el …" y "3 reportes · el último hace 2 horas" (con `<time dateTime>`).
+  - "Escrito el …" y "3 reportes · el último el 20 dic 2026, 10:00" (con
+    `<time dateTime>`, en la hora de Lima).
   - Acciones a la derecha (abajo en móvil).
 - La cola muestra como máximo 50 elementos (ocultos primero). Si hay más, al final: "Hay
   más elementos. Resuelve estos para ver los siguientes."
@@ -165,7 +166,7 @@ Una fila por elemento pendiente: lo que tiene reportes **o** está oculto.
   `ModerationQueue` (`hidden`, `reported`, `hasMore`) y `ModerationTarget`. La separación
   en secciones (`splitModerationQueue`), el límite y la lectura del destino de una acción
   (`parseModerationTarget`) van en `src/lib/domain/moderation.ts`; los textos
-  ("Comentario en…", "hace 2 horas"), en `src/features/moderation/moderation-model.ts`.
+  ("Comentario en…", "3 reportes"), en `src/features/moderation/moderation-model.ts`.
   Los dos con pruebas.
 
 ## Seguridad
@@ -184,34 +185,35 @@ Una fila por elemento pendiente: lo que tiene reportes **o** está oculto.
 - Encabezados: `h1` "Moderación"; `h2` por sección con su número; cada tarjeta es un
   `<article>` con un `h3` (tipo y lugar) que la nombra (`aria-labelledby`).
 - Los botones dicen qué hacen sobre qué: nombre accesible "Volver a mostrar el comentario
-  de Ana" (el texto visible es "Volver a mostrar").
+  de Ana" (el texto visible es "Volver a mostrar"). El nombre siempre empieza por el texto
+  visible (WCAG 2.5.3): "Descartar reportes del hilo de Beto".
 - Borrar confirma en línea con `ConfirmStrip` (foco a "Cancelar"; Escape cancela).
-- Cuando una tarjeta sale, el foco va al `h3` de la siguiente; si era la última de su
-  sección, al `h2` de la otra sección; si no queda nada, al mensaje "No hay nada que
-  revisar." (con `tabIndex={-1}`).
+- Cuando una tarjeta sale, el foco va al `h3` de la siguiente de su sección (o de la
+  anterior, si era la última); si la sección se queda vacía, al `h2` de la otra sección;
+  si no queda nada, al mensaje "No hay nada que revisar." (con `tabIndex={-1}`).
 - El enlace "Moderación · 3" tiene nombre accesible "Moderación, 3 pendientes".
 - Áreas táctiles de 44 px y contraste AA; en móvil las acciones van debajo del texto.
 
 ## Criterios de aceptación
 
-- [ ] Un comentario oculto por 3 reportes aparece en "Ocultos" con su texto, autor, lugar y
+- [x] Un comentario oculto por 3 reportes aparece en "Ocultos" con su texto, autor, lugar y
       número de reportes.
-- [ ] Un comentario con 1 o 2 reportes aparece en "Reportados" y sigue visible en su lista.
-- [ ] Un hilo oculto o reportado aparece con su tema y su cuerpo.
-- [ ] "Volver a mostrar" lo devuelve a su lista pública y lo saca de la cola; sus reportes
+- [x] Un comentario con 1 o 2 reportes aparece en "Reportados" y sigue visible en su lista.
+- [x] Un hilo oculto o reportado aparece con su tema y su cuerpo.
+- [x] "Volver a mostrar" lo devuelve a su lista pública y lo saca de la cola; sus reportes
       ya no existen.
-- [ ] "Descartar reportes" lo saca de la cola sin cambiar nada más.
-- [ ] "Borrar" lo borra con sus respuestas, tras confirmar.
-- [ ] Un lector con sesión y un anónimo no leen la cola (prueba SQL y `pnpm test:db`).
-- [ ] Un lector no puede volver a mostrar algo oculto ni descartar reportes (prueba SQL).
-- [ ] La cabecera del Estudio muestra el número de pendientes.
-- [ ] Sin pendientes, la pantalla dice "No hay nada que revisar.".
-- [ ] El foco nunca se pierde al resolver un elemento.
+- [x] "Descartar reportes" lo saca de la cola sin cambiar nada más.
+- [x] "Borrar" lo borra con sus respuestas, tras confirmar.
+- [x] Un lector con sesión y un anónimo no leen la cola (prueba SQL y `pnpm test:db`).
+- [x] Un lector no puede volver a mostrar algo oculto ni descartar reportes (prueba SQL).
+- [x] La cabecera del Estudio muestra el número de pendientes.
+- [x] Sin pendientes, la pantalla dice "No hay nada que revisar.".
+- [x] El foco nunca se pierde al resolver un elemento.
 
 ## Pruebas
 
 - **Unitarias:** `moderation-model.ts` (secciones, orden, textos del lugar y de los
-  reportes, "hace…") y `moderation-mappers.ts` (filas válidas, lugar incoherente, tipos
+  reportes) y `moderation-mappers.ts` (filas válidas, lugar incoherente, tipos
   desconocidos).
 - **Componentes:** la cola (secciones, vacío, "hay más"), cada acción (mensaje, la tarjeta
   sale, foco a la siguiente, a la otra sección o al vacío), confirmar borrar y su error.
@@ -255,6 +257,34 @@ con las políticas de `comments`, `threads` y `reports`.
   reportes, ni vuelve a mostrar). Asesores: los avisos de antes y los dos índices nuevos
   "sin usar" (no hay nada oculto todavía).
 
+### Resultado del bloque 2
+
+- **Pantalla `/estudio/moderacion`** (`ModerationQueueView`): secciones "Ocultos" y
+  "Reportados" con su número, tarjetas con el lugar enlazado, el aviso de oculto, quién y
+  cuándo, la cita o el tema, el texto y los reportes; "No hay nada que revisar." y el aviso
+  de que hay más.
+- **Acciones** (`moderateItem`, `moderation-actions.ts`): valida la petición
+  (`readModerationRequest`), exige el rol de autor con `readAuthorSession` (como el
+  Estudio; tres operaciones nuevas con su mensaje en `studio-errors.ts`), escribe con la
+  sesión, invalida la caché del lugar si cambió algo público y termina con `refresh()`.
+  La tarjeta sale en cuanto responde; cuando llega la cola nueva del servidor, manda esa
+  (si el elemento sigue pendiente, vuelve a aparecer).
+- **Cabecera del Estudio:** "Moderación · N" en el capítulo y en el estado vacío
+  (`StudioModerationLink`, con `Suspense`: mientras llega el número, el enlace sin él; si
+  la base falla, se registra y el enlace sigue sin número). `StudioHeader` tiene un hueco
+  `nav` para él.
+- **Pruebas:** modelo (petición, títulos y enlaces de cada lugar, quién, reportes,
+  acciones y sus nombres, preguntas, mensajes, foco y el enlace), componentes de la cola
+  (contenido, vacío, hay más, cada acción con su mensaje y su foco, cancelar el borrado,
+  ya no pendiente, error, la cola nueva del servidor) y del enlace. `pnpm check` 892;
+  `pnpm build` sin errores (`/estudio/moderacion` dinámica).
+- **Prueba manual:** el autor la hizo con reportes de prueba (4 cuentas
+  `@moderacion.test` creadas en el SQL Editor, con 2 ocultos y 3 reportados en
+  _Tradiciones peruanas_, porque su libro aún no tiene capítulos publicados; se borran
+  con las cuentas).
+- **Pendiente:** la revisión sistemática a 1440 px y 390 px con teclado (el MCP de
+  Playwright no conecta) y las pruebas E2E cuando se instale Playwright.
+
 ## Decisiones y desviaciones
 
 - 2026-12-20: cola con ocultos y reportados, en ese orden; acciones volver a mostrar,
@@ -272,3 +302,11 @@ con las políticas de `comments`, `threads` y `reports`.
 - 2026-12-20 (bloque 1): volver a mostrar vive junto a fijar y borrar
   (`community-writes.ts`, `thread-writes.ts`) para reutilizar cómo leen el destino que hay
   que invalidar.
+- 2026-12-20 (bloque 2): fechas exactas ("el último el 20 dic 2026, 10:00") en vez de
+  relativas ("hace 2 horas"): no dependen del reloj al renderizar y salen iguales en el
+  servidor y en el cliente.
+- 2026-12-20 (bloque 2): si la tarjeta resuelta era la última de su sección pero quedan
+  otras antes, el foco va a la anterior (la spec solo preveía la siguiente o la otra
+  sección).
+- 2026-12-20 (bloque 2): los botones dicen "Descartar reportes del…" y no "Descartar los
+  reportes del…", para que el nombre accesible contenga el texto visible (WCAG 2.5.3).

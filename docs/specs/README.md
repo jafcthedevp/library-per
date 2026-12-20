@@ -45,4 +45,4 @@ Reglas para no cerrar puertas a la fase 3:
 | 0006 | [Perfiles y seguidores](0006-perfiles-y-seguidores.md)   | 2    | Borrador     |
 | 0007 | [Feed Para ti](0007-feed-para-ti.md)                     | 2    | Borrador     |
 | 0008 | [Cuenta con contraseña](0008-cuenta-con-contrasena.md)   | 1    | Implementada |
-| 0009 | [Cola de moderación](0009-cola-de-moderacion.md)         | 1    | En curso     |
+| 0009 | [Cola de moderación](0009-cola-de-moderacion.md)         | 1    | Implementada |
