@@ -10,7 +10,6 @@ import {
 import { getStudioChapter } from "@/lib/data/studio";
 import {
   blockText,
-  isQuotable,
   estimateReadingMinutes,
   pluralize,
 } from "@/lib/domain/books";
@@ -25,12 +24,16 @@ import {
   editorSource,
 } from "@/features/studio/chapter-editor-model";
 import { NewChapterButton } from "@/features/studio/new-chapter-button";
+import { QuotePanel } from "@/features/studio/quote-panel";
+import { quoteCandidates } from "@/features/studio/quote-picker-model";
 import {
   autosaveChapter,
   createChapter,
+  createChapterQuotes,
   deleteChapterDraft,
   discardChapterDraft,
   publishChapterDraft,
+  removeChapterQuote,
 } from "@/features/studio/studio-actions";
 import { StudioHeader } from "@/features/studio/studio-header";
 import {
@@ -73,9 +76,9 @@ const selectionActions = [
 /**
  * Estudio privado del autor (docs/specs/0004-estudio-y-asistente.md): el editor con
  * guardado automático y, en la cabecera, publicar, descartar cambios y borrar el último
- * borrador; comparten el estado del capítulo (`ChapterDraftProvider`). Un capítulo con
- * bloques que el editor no admite se muestra sin editar ni publicar. El asistente
- * Claude queda para más adelante.
+ * borrador; comparten el estado del capítulo (`ChapterDraftProvider`), también el panel
+ * de Quotes (toma la selección del editor). Un capítulo con bloques que el editor no
+ * admite se muestra sin editar ni publicar. El asistente Claude queda para más adelante.
  */
 export default async function StudioPage({
   params,
@@ -86,9 +89,17 @@ export default async function StudioPage({
   const context = await getStudioChapter(slug, chapterNumber);
   if (!context) notFound();
 
-  const { book, chapter, chapterId, updatedAt, pending, ownBooks } = context;
+  const { book, chapter, chapterId, updatedAt, pending, quotes, ownBooks } =
+    context;
   const source = editorSource(chapter, updatedAt, pending);
-  const quoteCandidates = chapter.blocks.filter(isQuotable);
+  // La fila del capítulo guarda la versión publicada; los cambios van aparte.
+  const candidates =
+    chapter.status === "publicado"
+      ? quoteCandidates(
+          chapter.blocks,
+          quotes.map((quote) => quote.text),
+        )
+      : [];
   const lastChapterNumber = Math.max(...book.chapters.map((c) => c.number));
 
   const page = (
@@ -290,39 +301,15 @@ export default async function StudioPage({
             </div>
           </section>
 
-          <section className="flex flex-col gap-2.5 rounded-2xl border border-sand-line bg-white p-4">
-            <h2 className="text-[15px] font-semibold">
-              Fragmentos para Quotes
-            </h2>
-            <p className="text-[13px] leading-[1.45] text-ink-muted">
-              Elige los pasajes de este capítulo que se volverán Quotes. Las
-              sugerencias de Claude llegarán con el asistente.
-            </p>
-            <ul className="flex list-none flex-col gap-2.5 p-0">
-              {quoteCandidates.map((block, index) => (
-                <li key={index}>
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-sand-subtle px-3 py-2.5">
-                    <input
-                      type="checkbox"
-                      defaultChecked={block.kind === "quote"}
-                      className="mt-0.5 size-5 flex-none accent-crimson"
-                    />
-                    <span className="font-serif text-[15px] leading-[1.4]">
-                      “{blockText(block)}”
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              disabled
-              title={PENDING_TITLE}
-              className="min-h-11 cursor-not-allowed rounded-[10px] border-0 bg-crimson text-sm font-semibold text-white"
-            >
-              Crear Quotes seleccionados
-            </button>
-          </section>
+          <QuotePanel
+            chapterId={chapterId}
+            status={chapter.status}
+            candidates={candidates}
+            quotes={quotes}
+            canUseSelection={source.kind === "editable"}
+            create={createChapterQuotes}
+            remove={removeChapterQuote}
+          />
         </aside>
       </div>
     </div>

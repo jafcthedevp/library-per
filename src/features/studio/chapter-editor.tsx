@@ -36,6 +36,7 @@ export function ChapterEditor({ children }: { children?: ReactNode }) {
     autosave,
     changeTitle,
     changeText,
+    changeSelection,
     retrySave,
   } = useChapterDraft();
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -166,6 +167,12 @@ export function ChapterEditor({ children }: { children?: ReactNode }) {
           value={text}
           readOnly={locked}
           onChange={(event) => changeText(event.target.value)}
+          onSelect={(event) =>
+            changeSelection({
+              start: event.currentTarget.selectionStart,
+              end: event.currentTarget.selectionEnd,
+            })
+          }
           aria-invalid={errors.text !== null}
           aria-describedby={
             textDescription === "" ? undefined : textDescription

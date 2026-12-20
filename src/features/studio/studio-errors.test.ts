@@ -18,6 +18,13 @@ describe("studioErrorMessage", () => {
     ["jf_no_changes", "No hay cambios que publicar."],
     ["jf_chapter_published", "Un capítulo publicado no se borra."],
     ["jf_not_last_chapter", "Solo se puede borrar el último capítulo."],
+    [
+      "jf_not_published",
+      "Los Quotes se eligen cuando el capítulo está publicado.",
+    ],
+    ["jf_fragment_not_found", "Ese fragmento aún no está publicado."],
+    ["jf_duplicate_quote", "Ese fragmento ya es un Quote."],
+    ["jf_invalid_quote", "Un Quote admite de 1 a 280 caracteres."],
   ])("traduce la regla %s", (code, message) => {
     expect(studioErrorMessage(rule(code), "create-chapter")).toEqual({
       message,
@@ -71,6 +78,8 @@ describe("studioErrorMessage", () => {
       "No pudimos descartar los cambios. Inténtalo de nuevo.",
     ],
     ["delete-chapter", "No pudimos borrar el capítulo. Inténtalo de nuevo."],
+    ["create-quotes", "No pudimos crear los Quotes. Inténtalo de nuevo."],
+    ["delete-quote", "No pudimos quitar el Quote. Inténtalo de nuevo."],
   ] as const)(
     "un fallo desconocido al hacer %s da su mensaje",
     (operation, message) => {
@@ -82,6 +91,15 @@ describe("studioErrorMessage", () => {
       ).toEqual({ message, known: false });
     },
   );
+
+  it("un Quote repetido por una carrera (23505) se explica solo al crear Quotes", () => {
+    const duplicate = { code: "23505", message: "duplicate key" };
+    expect(studioErrorMessage(duplicate, "create-quotes")).toEqual({
+      message: STUDIO_MESSAGES.duplicateQuote,
+      known: true,
+    });
+    expect(studioErrorMessage(duplicate, "create-book").known).toBe(false);
+  });
 
   it("un fallo desconocido al guardar dice que no se pudo guardar", () => {
     expect(

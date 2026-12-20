@@ -34,15 +34,24 @@ import { STUDIO_MESSAGES } from "@/features/studio/studio-errors";
 /** Lo que envían publicar, descartar y borrar: lo que muestra el editor y su versión. */
 export type DraftSnapshot = SaveChapterInput;
 
+/** Selección del texto en el editor (posiciones en `text`). */
+export interface TextSelection {
+  start: number;
+  end: number;
+}
+
 export interface ChapterDraft {
   title: string;
   text: string;
+  /** Lo último seleccionado en el texto; lo usa "Usar la selección" de los Quotes. */
+  selection: TextSelection;
   errors: DraftErrors;
   /** Palabras del texto, con la misma regla que la base. */
   words: number;
   autosave: AutosaveState;
   changeTitle: (value: string) => void;
   changeText: (value: string) => void;
+  changeSelection: (selection: TextSelection) => void;
   /** "Reintentar": envía ya lo último escrito. */
   retrySave: () => void;
   /**
@@ -91,6 +100,10 @@ export function ChapterDraftProvider({
 }) {
   const [title, setTitle] = useState(initialTitle);
   const [text, setText] = useState(initialText);
+  const [selection, setSelection] = useState<TextSelection>({
+    start: 0,
+    end: 0,
+  });
   const [autosave, dispatch] = useReducer(
     autosaveReducer,
     initialVersion,
@@ -159,9 +172,14 @@ export function ChapterDraftProvider({
   const draft: ChapterDraft = {
     title,
     text,
+    selection,
     errors,
     words,
     autosave,
+    changeSelection(next) {
+      if (next.start === selection.start && next.end === selection.end) return;
+      setSelection(next);
+    },
     changeTitle(value) {
       setTitle(value);
       dispatch({

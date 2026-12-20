@@ -12,7 +12,9 @@ export type StudioOperation =
   | "save-chapter"
   | "publish-chapter"
   | "discard-changes"
-  | "delete-chapter";
+  | "delete-chapter"
+  | "create-quotes"
+  | "delete-quote";
 
 export const STUDIO_MESSAGES = {
   sessionEnded: "Tu sesión terminó. Entra de nuevo.",
@@ -26,6 +28,13 @@ export const STUDIO_MESSAGES = {
   notLastChapter: "Solo se puede borrar el último capítulo.",
   firstChapter:
     "El capítulo 1 no se borra: el libro se quedaría sin capítulos.",
+  quotesNeedPublished:
+    "Los Quotes se eligen cuando el capítulo está publicado.",
+  fragmentNotPublished: "Ese fragmento aún no está publicado.",
+  duplicateQuote: "Ese fragmento ya es un Quote.",
+  invalidQuote: "Un Quote admite de 1 a 280 caracteres.",
+  noFragments: "Marca al menos un fragmento.",
+  quoteGone: "Este Quote ya no existe.",
   unknown: {
     "create-book": "No pudimos crear el libro. Inténtalo de nuevo.",
     "create-chapter": "No pudimos crear el capítulo. Inténtalo de nuevo.",
@@ -33,6 +42,8 @@ export const STUDIO_MESSAGES = {
     "publish-chapter": "No pudimos publicar. Inténtalo de nuevo.",
     "discard-changes": "No pudimos descartar los cambios. Inténtalo de nuevo.",
     "delete-chapter": "No pudimos borrar el capítulo. Inténtalo de nuevo.",
+    "create-quotes": "No pudimos crear los Quotes. Inténtalo de nuevo.",
+    "delete-quote": "No pudimos quitar el Quote. Inténtalo de nuevo.",
   },
 } as const;
 
@@ -45,6 +56,10 @@ const RULE_MESSAGES: Readonly<Record<string, string>> = {
   jf_no_changes: STUDIO_MESSAGES.noChanges,
   jf_chapter_published: STUDIO_MESSAGES.chapterPublished,
   jf_not_last_chapter: STUDIO_MESSAGES.notLastChapter,
+  jf_not_published: STUDIO_MESSAGES.quotesNeedPublished,
+  jf_fragment_not_found: STUDIO_MESSAGES.fragmentNotPublished,
+  jf_duplicate_quote: STUDIO_MESSAGES.duplicateQuote,
+  jf_invalid_quote: STUDIO_MESSAGES.invalidQuote,
 };
 
 /** PostgREST rechazó el token: inválido (PGRST301) o vencido (PGRST303). */
@@ -53,6 +68,7 @@ const SESSION_ERROR_CODES: ReadonlySet<string> = new Set([
   "PGRST303",
 ]);
 const INSUFFICIENT_PRIVILEGE = "42501";
+const UNIQUE_VIOLATION = "23505";
 const RAISE_EXCEPTION = "P0001";
 
 export interface StudioErrorTranslation {
@@ -73,6 +89,10 @@ export function studioErrorMessage(
   }
   if (error.code === INSUFFICIENT_PRIVILEGE) {
     return { message: STUDIO_MESSAGES.notAllowed, known: true };
+  }
+  // Otra pestaña creó el mismo Quote entre la comprobación y la inserción.
+  if (error.code === UNIQUE_VIOLATION && operation === "create-quotes") {
+    return { message: STUDIO_MESSAGES.duplicateQuote, known: true };
   }
   return { message: STUDIO_MESSAGES.unknown[operation], known: false };
 }

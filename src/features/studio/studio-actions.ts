@@ -1,11 +1,12 @@
 "use server";
 
 /**
- * Server Actions del Estudio (spec 0004, parte 1). Cada una valida la entrada, vuelve a
- * leer la sesión y exige el rol de autor, escribe con la sesión (la base pone dueño,
- * posición, slug y número) y traduce el error. Crear lleva al capítulo nuevo. Crear y
- * guardar no cambian nada público (un libro nuevo queda oculto y lo guardado no se ve
- * hasta publicar), así que no se invalida la caché del catálogo.
+ * Server Actions del Estudio (spec 0004). Cada una valida la entrada, vuelve a leer la
+ * sesión y exige el rol de autor, escribe con la sesión (la base pone dueño, posición,
+ * slug y número) y traduce el error. Crear lleva al capítulo nuevo. Crear y guardar no
+ * cambian nada público (un libro nuevo queda oculto y lo guardado no se ve hasta
+ * publicar), así que no se invalida la caché del catálogo; publicar y crear o quitar
+ * Quotes sí.
  */
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -21,7 +22,9 @@ import {
 import {
   createOwnBook,
   createOwnChapter,
+  createQuotes,
   deleteLastChapter,
+  deleteQuote,
   discardChapterChanges,
   publishChapter,
   saveChapter,
@@ -41,6 +44,12 @@ import {
   type SaveChapterResult,
 } from "@/features/studio/chapter-editor-model";
 import { blocksToText } from "@/features/studio/chapter-text-model";
+import {
+  readCreateQuotesInput,
+  readQuoteRef,
+  type CreateQuotesResult,
+  type DeleteQuoteResult,
+} from "@/features/studio/quote-picker-model";
 import {
   isStaleChapterError,
   STUDIO_MESSAGES,
@@ -306,4 +315,62 @@ export async function deleteChapterDraft(
   if (!deleted.ok) return actionFailure("delete-chapter", deleted.error);
   if (!deleted.value) return CHAPTER_CHANGED;
   return { status: "deleted", previousChapterNumber: chapter.number - 1 };
+}
+
+/**
+ * Crea los Quotes marcados de un capítulo publicado, todos o ninguno, al final del feed.
+ * Invalida la caché del catálogo: el feed y el lector los muestran al momento.
+ */
+export async function createChapterQuotes(
+  input: unknown,
+): Promise<CreateQuotesResult> {
+  const parsed = readCreateQuotesInput(input);
+  if (!parsed.ok) return { status: "failed", message: parsed.message };
+
+  const session = await readAuthorSession("create-quotes");
+  if (session.status !== "author") {
+    return { status: "failed", message: session.message };
+  }
+
+  const result = await createQuotes(
+    session.client,
+    parsed.chapterId,
+    parsed.texts,
+  );
+  if (!result.ok) {
+    return {
+      status: "failed",
+      message: studioFailureMessage("create-quotes", result.error),
+    };
+  }
+  updateTag(CATALOG_TAG);
+  refresh();
+  return { status: "created", count: result.value.length };
+}
+
+/** Quita un Quote del autor (con sus Me gusta y comentarios) y lo saca del feed. */
+export async function removeChapterQuote(
+  input: unknown,
+): Promise<DeleteQuoteResult> {
+  const parsed = readQuoteRef(input);
+  if (!parsed.ok) return { status: "failed", message: parsed.message };
+
+  const session = await readAuthorSession("delete-quote");
+  if (session.status !== "author") {
+    return { status: "failed", message: session.message };
+  }
+
+  const result = await deleteQuote(session.client, parsed.quoteId);
+  if (!result.ok) {
+    return {
+      status: "failed",
+      message: studioFailureMessage("delete-quote", result.error),
+    };
+  }
+  refresh();
+  if (!result.value) {
+    return { status: "failed", message: STUDIO_MESSAGES.quoteGone };
+  }
+  updateTag(CATALOG_TAG);
+  return { status: "deleted" };
 }
