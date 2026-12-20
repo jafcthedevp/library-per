@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { resendLabel, resendSecondsLeft } from "@/features/auth/sign-in-model";
+import {
+  afterSignInPath,
+  resendLabel,
+  resendSecondsLeft,
+} from "@/features/auth/sign-in-model";
 
 describe("resendSecondsLeft", () => {
   it("cuenta 60 s desde el envío", () => {
@@ -25,5 +29,28 @@ describe("resendLabel", () => {
 
   it("sin espera queda el texto simple", () => {
     expect(resendLabel(0)).toBe("Reenviar código");
+  });
+});
+
+describe("afterSignInPath", () => {
+  it("una cuenta completa vuelve a la página de origen", () => {
+    expect(
+      afterSignInPath({ username: "ana_p", hasChosenName: true }, "/quotes"),
+    ).toBe("/quotes");
+  });
+
+  it("sin @usuario pasa por Completa tu cuenta y conserva el regreso", () => {
+    expect(
+      afterSignInPath({ username: null, hasChosenName: true }, "/quotes"),
+    ).toBe("/cuenta/completar?siguiente=%2Fquotes");
+  });
+
+  it("sin nombre elegido también pasa por Completa tu cuenta", () => {
+    expect(afterSignInPath({ username: null, hasChosenName: false }, "/")).toBe(
+      "/cuenta/completar",
+    );
+    expect(
+      afterSignInPath({ username: "ana_p", hasChosenName: false }, "/"),
+    ).toBe("/cuenta/completar");
   });
 });

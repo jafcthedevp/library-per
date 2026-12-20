@@ -1,6 +1,8 @@
 /**
- * Estado de los formularios de acceso (spec 0003). Lógica pura, sin React.
+ * Estado de los formularios de acceso (specs 0003 y 0008). Lógica pura, sin React.
  */
+import type { RegistrationField } from "@/lib/auth/auth-model";
+import { routes } from "@/lib/routes";
 
 /** Segundos que Supabase exige entre dos envíos de código al mismo correo. */
 export const RESEND_WAIT_SECONDS = 60;
@@ -16,7 +18,63 @@ export type VerifyCodeState =
 export type DisplayNameState =
   { status: "idle" } | { status: "error"; message: string; value: string };
 
+/** Errores junto a cada campo del registro. */
+export type RegistrationFieldErrors = Partial<
+  Record<RegistrationField, string>
+>;
+
+/**
+ * Registro (spec 0008). `sent`: Supabase envió el código (o fingió hacerlo, si el correo
+ * ya tenía cuenta). `phoneFailed`: la cuenta quedó abierta, pero el teléfono no se guardó.
+ */
+export type RegisterState =
+  | { status: "idle" }
+  | {
+      status: "error";
+      /** Error que no es de un campo (red, límite de envíos…). */
+      message: string | null;
+      fieldErrors: RegistrationFieldErrors;
+    }
+  | { status: "sent"; email: string; phone: string | null }
+  | { status: "phoneFailed"; next: string };
+
+export type ConfirmSignupState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "phoneFailed"; next: string };
+
+export type ResendCodeState =
+  | { status: "idle" }
+  | { status: "sent" }
+  | { status: "error"; message: string };
+
+export type CompleteAccountField = "username" | "displayName";
+
+export type CompleteAccountState =
+  | { status: "idle" }
+  | {
+      status: "error";
+      message: string | null;
+      fieldErrors: Partial<Record<CompleteAccountField, string>>;
+    };
+
 export const IDLE = { status: "idle" } as const;
+
+/** Lo que decide adónde va una persona al entrar. */
+export interface AccountSetup {
+  username: string | null;
+  hasChosenName: boolean;
+}
+
+/**
+ * Una cuenta sin `@usuario` (anterior a la spec 0008) o sin nombre elegido pasa antes por
+ * "Completa tu cuenta"; las demás vuelven a `next`.
+ */
+export function afterSignInPath(account: AccountSetup, next: string): string {
+  return account.username === null || !account.hasChosenName
+    ? routes.accountComplete(next)
+    : next;
+}
 
 /** Segundos que faltan para poder reenviar, contados desde que llegó el último envío. */
 export function resendSecondsLeft(sentAtMs: number, nowMs: number): number {

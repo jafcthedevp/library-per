@@ -11,6 +11,8 @@ interface UserMenuProps {
   displayName: string;
   initials: string;
   isAuthor: boolean;
+  /** Cuenta anterior a la spec 0008, aún sin `@usuario`. */
+  needsCompletion: boolean;
   signOut: (formData: FormData) => Promise<void>;
 }
 
@@ -25,6 +27,7 @@ export function UserMenu({
   displayName,
   initials,
   isAuthor,
+  needsCompletion,
   signOut,
 }: UserMenuProps) {
   const { close, containerProps, buttonProps, panelProps } = useDisclosure();
@@ -48,6 +51,17 @@ export function UserMenu({
           {displayName}
         </p>
         <ul className="flex flex-col">
+          {needsCompletion ? (
+            <li>
+              <Link
+                href={routes.accountComplete(pathname)}
+                onClick={close}
+                className={itemClassName}
+              >
+                Completa tu cuenta
+              </Link>
+            </li>
+          ) : null}
           <li>
             <Link
               href={routes.accountName(pathname)}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -11,6 +12,7 @@ import {
   AuthPageFrame,
 } from "@/features/auth/auth-page-frame";
 import { SignInForm } from "@/features/auth/sign-in-form";
+import { afterSignInPath } from "@/features/auth/sign-in-model";
 
 export const metadata: Metadata = {
   title: "Entrar",
@@ -21,7 +23,7 @@ export default function SignInPage({ searchParams }: PageProps<"/entrar">) {
   return (
     <AuthPageFrame
       title="Entrar"
-      description="Te enviaremos un código a tu correo. Si es tu primera vez, se crea tu cuenta."
+      description="Te enviaremos un código a tu correo."
     >
       {/* Lee la sesión y searchParams: con Cache Components va en un límite de Suspense. */}
       <Suspense fallback={<AuthFormPlaceholder />}>
@@ -36,10 +38,23 @@ async function SignInContent({
 }: Pick<PageProps<"/entrar">, "searchParams">) {
   const next = parseNextPath((await searchParams)[NEXT_PATH_PARAM]);
   const viewer = await getViewer();
-  if (viewer.kind === "member") {
-    redirect(viewer.hasChosenName ? next : routes.accountName(next));
-  }
+  if (viewer.kind === "member") redirect(afterSignInPath(viewer, next));
   return (
-    <SignInForm next={next} requestCode={requestCode} verifyCode={verifyCode} />
+    <>
+      <SignInForm
+        next={next}
+        requestCode={requestCode}
+        verifyCode={verifyCode}
+      />
+      <p className="mt-6 text-sm text-zinc-400">
+        ¿No tienes cuenta?{" "}
+        <Link
+          href={routes.register(next)}
+          className="text-snow underline underline-offset-4"
+        >
+          Crear cuenta
+        </Link>
+      </p>
+    </>
   );
 }

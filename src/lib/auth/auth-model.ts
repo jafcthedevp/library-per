@@ -130,6 +130,62 @@ export function parseLoginIdentifier(raw: string): LoginIdentifier {
     : { ok: false, error: AUTH_MESSAGES.invalidIdentifier };
 }
 
+export type RegistrationField =
+  "username" | "email" | "displayName" | "password" | "phone";
+
+/** Datos del registro ya validados y normalizados como los guarda la base. */
+export interface Registration {
+  username: string;
+  email: string;
+  displayName: string;
+  password: string;
+  /** E.164, o null si no lo dio. */
+  phone: string | null;
+}
+
+export type RegistrationValidation =
+  | { ok: true; value: Registration }
+  | { ok: false; errors: Partial<Record<RegistrationField, string>> };
+
+/** Valida todos los campos a la vez: el formulario muestra cada error junto a su campo. */
+export function readRegistration(
+  raw: Readonly<Record<RegistrationField, string>>,
+): RegistrationValidation {
+  const username = validateUsername(raw.username);
+  const email = validateEmail(raw.email);
+  const displayName = validateDisplayName(raw.displayName);
+  const password = validatePassword(raw.password);
+  const phone = validatePhone(raw.phone);
+  if (username.ok && email.ok && displayName.ok && password.ok && phone.ok) {
+    return {
+      ok: true,
+      value: {
+        username: username.value,
+        email: email.value,
+        displayName: displayName.value,
+        password: password.value,
+        phone: phone.value,
+      },
+    };
+  }
+  const errors: Partial<Record<RegistrationField, string>> = {};
+  if (!username.ok) errors.username = username.error;
+  if (!email.ok) errors.email = email.error;
+  if (!displayName.ok) errors.displayName = displayName.error;
+  if (!password.ok) errors.password = password.error;
+  if (!phone.ok) errors.phone = phone.error;
+  return { ok: false, errors };
+}
+
+/**
+ * Entrar con código ya no crea cuentas (`shouldCreateUser: false`): para un correo sin
+ * cuenta Supabase responde `otp_disabled`. La app contesta como si hubiera enviado el
+ * código, para no revelar qué correos están registrados.
+ */
+export function isUnknownOtpAccount(error: AuthErrorInfo): boolean {
+  return error.code === "otp_disabled";
+}
+
 /** Lo que importa de un error de Supabase Auth para elegir el mensaje. */
 export interface AuthErrorInfo {
   code: string | undefined;

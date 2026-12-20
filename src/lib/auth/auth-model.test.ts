@@ -3,7 +3,9 @@ import {
   AUTH_MESSAGES,
   authErrorMessage,
   isRejectedSession,
+  isUnknownOtpAccount,
   parseLoginIdentifier,
+  readRegistration,
   validateDisplayName,
   validateEmail,
   validateOtpCode,
@@ -235,6 +237,75 @@ describe("parseLoginIdentifier", () => {
       ok: false,
       error: AUTH_MESSAGES.invalidIdentifier,
     });
+  });
+});
+
+describe("readRegistration", () => {
+  const valid = {
+    username: "@Ana_P",
+    email: "Ana@Correo.pe",
+    displayName: "  Ana   Pérez ",
+    password: "secreta123",
+    phone: "987 654 321",
+  };
+
+  it("devuelve los datos normalizados como los guarda la base", () => {
+    expect(readRegistration(valid)).toEqual({
+      ok: true,
+      value: {
+        username: "ana_p",
+        email: "ana@correo.pe",
+        displayName: "Ana Pérez",
+        password: "secreta123",
+        phone: "+51987654321",
+      },
+    });
+  });
+
+  it("el teléfono vacío queda como null", () => {
+    expect(readRegistration({ ...valid, phone: "" })).toMatchObject({
+      ok: true,
+      value: { phone: null },
+    });
+  });
+
+  it("informa a la vez el error de cada campo", () => {
+    expect(
+      readRegistration({
+        username: "a",
+        email: "ana",
+        displayName: " ",
+        password: "corta",
+        phone: "123",
+      }),
+    ).toEqual({
+      ok: false,
+      errors: {
+        username: AUTH_MESSAGES.invalidUsername,
+        email: AUTH_MESSAGES.invalidEmail,
+        displayName: "Escribe un nombre.",
+        password: AUTH_MESSAGES.weakPassword,
+        phone: AUTH_MESSAGES.invalidPhone,
+      },
+    });
+  });
+
+  it("solo marca los campos que fallan", () => {
+    expect(readRegistration({ ...valid, password: "sinnumeros" })).toEqual({
+      ok: false,
+      errors: { password: AUTH_MESSAGES.weakPassword },
+    });
+  });
+});
+
+describe("isUnknownOtpAccount", () => {
+  it("otp_disabled es un correo sin cuenta al entrar con código", () => {
+    expect(isUnknownOtpAccount({ code: "otp_disabled", status: 422 })).toBe(
+      true,
+    );
+    expect(isUnknownOtpAccount({ code: "otp_expired", status: 403 })).toBe(
+      false,
+    );
   });
 });
 

@@ -26,6 +26,7 @@ async function AccountArea() {
       displayName={viewer.displayName}
       initials={viewer.initials}
       isAuthor={viewer.isAuthor}
+      needsCompletion={viewer.username === null}
       signOut={signOut}
     />
   );

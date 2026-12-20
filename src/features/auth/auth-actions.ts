@@ -1,18 +1,18 @@
 "use server";
 
 /**
- * Server Actions del acceso (spec 0003). Cada una valida su entrada en el servidor y
+ * Server Actions del acceso (specs 0003 y 0008). Cada una valida su entrada en el servidor y
  * vuelve a leer la sesión: nunca confía en el cliente ni solo en `proxy.ts`.
  */
 import { redirect } from "next/navigation";
 
 import {
   authErrorMessage,
+  isUnknownOtpAccount,
   validateDisplayName,
   validateEmail,
   validateOtpCode,
   AUTH_MESSAGES,
-  type AuthErrorInfo,
 } from "@/lib/auth/auth-model";
 import { NEXT_PATH_PARAM, parseNextPath } from "@/lib/auth/next-path";
 import { createActionClient } from "@/lib/auth/session-client";
@@ -20,7 +20,9 @@ import { readSessionUserId } from "@/lib/auth/session-user";
 import { isStudioPath } from "@/lib/auth/studio-path";
 import { formText } from "@/lib/form-data";
 import { routes } from "@/lib/routes";
+import { logAuthFailure } from "@/features/auth/auth-log";
 import {
+  afterSignInPath,
   type DisplayNameState,
   type RequestCodeState,
   type VerifyCodeState,
@@ -28,14 +30,6 @@ import {
 
 /** Código de error que lanza la base si el nombre no cumple la regla (migración `nombre_publico`). */
 const INVALID_NAME_ERROR = "jf_invalid_name";
-
-/** Registra el fallo sin datos personales: ni el correo ni el mensaje, solo código y estado. */
-function logAuthFailure(step: string, error: AuthErrorInfo): void {
-  console.error(`[auth] ${step} falló`, {
-    code: error.code,
-    status: error.status,
-  });
-}
 
 export async function requestCode(
   _previous: RequestCodeState,
@@ -50,10 +44,15 @@ export async function requestCode(
   const client = await createActionClient();
   const { error } = await client.auth.signInWithOtp({
     email: email.value,
-    options: { shouldCreateUser: true },
+    // Las cuentas nuevas se crean con el registro (spec 0008).
+    options: { shouldCreateUser: false },
   });
   if (error) {
     logAuthFailure("signInWithOtp", error);
+    // Correo sin cuenta: misma respuesta que si se hubiera enviado (no revela cuentas).
+    if (isUnknownOtpAccount(error)) {
+      return { status: "sent", email: email.value };
+    }
     return {
       status: "error",
       message: authErrorMessage(error),
@@ -91,7 +90,7 @@ export async function verifyCode(
 
   const { data: profile, error: profileError } = await client
     .from("profiles")
-    .select("name_chosen")
+    .select("username, name_chosen")
     .eq("id", userId)
     .maybeSingle();
   if (profileError) {
@@ -101,7 +100,16 @@ export async function verifyCode(
     return { status: "error", message: AUTH_MESSAGES.unknown };
   }
 
-  redirect(profile?.name_chosen === true ? next : routes.accountName(next));
+  if (profile === null) {
+    console.error("[auth] la cuenta no tiene perfil");
+    return { status: "error", message: AUTH_MESSAGES.unknown };
+  }
+  redirect(
+    afterSignInPath(
+      { username: profile.username, hasChosenName: profile.name_chosen },
+      next,
+    ),
+  );
 }
 
 export async function saveDisplayName(

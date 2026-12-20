@@ -11,13 +11,14 @@ vi.mock("next/navigation", () => ({
 
 const signOut = vi.fn<(formData: FormData) => Promise<void>>();
 
-function renderMenu(isAuthor = false) {
+function renderMenu(isAuthor = false, needsCompletion = false) {
   render(
     <>
       <UserMenu
         displayName="Ana Pérez"
         initials="AP"
         isAuthor={isAuthor}
+        needsCompletion={needsCompletion}
         signOut={signOut}
       />
       <a href="#fuera">Fuera</a>
@@ -40,6 +41,25 @@ describe("Menú de usuario", () => {
     expect(
       screen.getByRole("link", { name: "Cambiar nombre" }),
     ).toHaveAttribute("href", "/cuenta/nombre?siguiente=%2Flibros%2Fmi-libro");
+  });
+
+  it("una cuenta sin @usuario ve Completa tu cuenta", async () => {
+    const user = userEvent.setup();
+    await user.click(renderMenu(false, true));
+    expect(
+      screen.getByRole("link", { name: "Completa tu cuenta" }),
+    ).toHaveAttribute(
+      "href",
+      "/cuenta/completar?siguiente=%2Flibros%2Fmi-libro",
+    );
+  });
+
+  it("una cuenta completa no ve Completa tu cuenta", async () => {
+    const user = userEvent.setup();
+    await user.click(renderMenu());
+    expect(
+      screen.queryByRole("link", { name: "Completa tu cuenta" }),
+    ).toBeNull();
   });
 
   it("Escape lo cierra y devuelve el foco al botón", async () => {
