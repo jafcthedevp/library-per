@@ -7,6 +7,7 @@ describe("ChapterContent", () => {
   it("muestra cada verso de una estrofa en su propia línea", () => {
     const { container } = render(
       <ChapterContent
+        formatted={false}
         blocks={[
           {
             kind: "verse",
@@ -30,6 +31,7 @@ describe("ChapterContent", () => {
   it("muestra el separador de escena como una pausa entre párrafos", () => {
     render(
       <ChapterContent
+        formatted={false}
         blocks={[
           { kind: "paragraph", text: "Antes." },
           { kind: "scene-break" },
@@ -46,6 +48,7 @@ describe("ChapterContent", () => {
   it("muestra las secciones del capítulo como subtítulos", () => {
     render(
       <ChapterContent
+        formatted={false}
         blocks={[
           { kind: "heading", text: "II" },
           { kind: "paragraph", text: "Texto de la sección." },
@@ -57,9 +60,43 @@ describe("ChapterContent", () => {
     ).toBeInTheDocument();
   });
 
+  it("en un libro propio muestra la negrita y la cursiva sin sus marcas", () => {
+    const { container } = render(
+      <ChapterContent
+        formatted
+        blocks={[
+          { kind: "paragraph", text: "Era **muy** tarde y *nadie* llamó." },
+        ]}
+      />,
+    );
+
+    expect(container.querySelector("strong")).toHaveTextContent("muy");
+    expect(container.querySelector("em")).toHaveTextContent("nadie");
+    expect(container.querySelector("p")).toHaveTextContent(
+      "Era muy tarde y nadie llamó.",
+    );
+  });
+
+  it("en un clásico muestra los asteriscos tal cual", () => {
+    const { container } = render(
+      <ChapterContent
+        formatted={false}
+        blocks={[
+          { kind: "paragraph", text: "La señora de*** y el señor de***." },
+        ]}
+      />,
+    );
+
+    expect(container.querySelector("strong, em")).toBeNull();
+    expect(container.querySelector("p")).toHaveTextContent(
+      "La señora de*** y el señor de***.",
+    );
+  });
+
   it("marca el Quote con su ancla para llegar desde el feed", () => {
     const { container } = render(
       <ChapterContent
+        formatted={false}
         blocks={[{ kind: "quote", quoteId: "q-1", text: "Una frase." }]}
       />,
     );

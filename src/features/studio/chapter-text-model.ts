@@ -75,10 +75,13 @@ export function blocksToText(blocks: readonly ChapterBlock[]): string | null {
   return lines.join("\n\n");
 }
 
-/** Negrita, cursiva o títulos de Markdown, como los que trae un texto pegado. */
+/**
+ * Marcas de Markdown que el lector no interpreta, como las que trae un texto pegado:
+ * negrita o cursiva con guiones bajos y títulos. La negrita y la cursiva con asteriscos
+ * sí se muestran (`parseInlineMarks`).
+ */
 const FORMATTING_MARKS = [
-  /\*\*|__/u,
-  /(?:^|\s)\*[^\s*][^*]*\*(?=$|[\s.,;:!?)])/u,
+  /__/u,
   /(?:^|\s)_[^\s_][^_]*_(?=$|[\s.,;:!?)])/u,
   /^#{1,6}\s/u,
 ] as const;
@@ -177,4 +180,119 @@ export function insertSceneBreak(text: string, cursor: number): TextEdit {
   const head =
     before + blankLineAfter(before) + SCENE_BREAK_LINE + blankLineBefore(after);
   return { text: head + after, cursor: head.length };
+}
+
+/** Marca de "Negrita" (`**`) o de "Cursiva" (`*`). */
+export type InlineMark = "**" | "*";
+
+/** Texto del editor tras aplicar un formato y la selección que queda. */
+export interface SelectionEdit {
+  text: string;
+  selectionStart: number;
+  selectionEnd: number;
+}
+
+/** Un tramo seleccionado sin espacios ni asteriscos en los extremos. */
+interface MarkedSpan {
+  start: number;
+  end: number;
+  /** Asteriscos que lo rodean por ambos lados (0 a 3): sus marcas actuales. */
+  stars: number;
+}
+
+const MAX_MARK_STARS = 3;
+const BLANK = /\s/u;
+
+function countStars(text: string, from: number, step: 1 | -1): number {
+  let count = 0;
+  let index = step === 1 ? from : from - 1;
+  while (text[index] === "*") {
+    count += 1;
+    index += step;
+  }
+  return count;
+}
+
+function markedSpan(text: string, from: number, to: number): MarkedSpan | null {
+  let start = from;
+  let end = to;
+  while (start < end && BLANK.test(text.charAt(start))) start += 1;
+  while (end > start && BLANK.test(text.charAt(end - 1))) end -= 1;
+  while (start < end && text[start] === "*") start += 1;
+  while (end > start && text[end - 1] === "*") end -= 1;
+  if (start === end) return null;
+  const stars = Math.min(
+    countStars(text, start, -1),
+    countStars(text, end, 1),
+    MAX_MARK_STARS,
+  );
+  return { start, end, stars };
+}
+
+/** Los tramos de cada línea de la selección: una marca no cruza de un párrafo a otro. */
+function markedSpans(text: string, from: number, to: number): MarkedSpan[] {
+  const spans: MarkedSpan[] = [];
+  let lineStart = from;
+  for (;;) {
+    const lineBreak = text.indexOf("\n", lineStart);
+    const lineEnd = lineBreak === -1 || lineBreak > to ? to : lineBreak;
+    const span = markedSpan(text, lineStart, lineEnd);
+    if (span !== null) spans.push(span);
+    if (lineEnd === to) return spans;
+    lineStart = lineEnd + 1;
+  }
+}
+
+function hasMark(stars: number, mark: InlineMark): boolean {
+  return mark === "**" ? stars >= 2 : stars % 2 === 1;
+}
+
+/**
+ * "Negrita" y "Cursiva": rodean la selección con la marca, sin tomar los espacios de los
+ * extremos y línea por línea. Si toda la selección ya la tiene, la quitan. Sin selección,
+ * insertan la pareja y dejan el cursor en medio. Lo seleccionado sigue seleccionado.
+ */
+export function toggleInlineMark(
+  text: string,
+  selectionStart: number,
+  selectionEnd: number,
+  mark: InlineMark,
+): SelectionEdit {
+  const from = Math.min(selectionStart, selectionEnd);
+  const to = Math.max(selectionStart, selectionEnd);
+  if (from === to) {
+    const cursor = from + mark.length;
+    return {
+      text: text.slice(0, from) + mark + mark + text.slice(from),
+      selectionStart: cursor,
+      selectionEnd: cursor,
+    };
+  }
+
+  const spans = markedSpans(text, from, to);
+  const first = spans[0];
+  if (first === undefined) return { text, selectionStart, selectionEnd };
+  const remove = spans.every((span) => hasMark(span.stars, mark));
+
+  let result = "";
+  let copied = 0;
+  let newStart = first.start;
+  let newEnd = first.end;
+  for (const span of spans) {
+    const present = hasMark(span.stars, mark);
+    const stars = remove
+      ? span.stars - mark.length
+      : present
+        ? span.stars
+        : span.stars + mark.length;
+    const marks = "*".repeat(stars);
+    result += text.slice(copied, span.start - span.stars) + marks;
+    if (span === first) newStart = result.length;
+    result += text.slice(span.start, span.end);
+    newEnd = result.length;
+    result += marks;
+    copied = span.end + span.stars;
+  }
+  result += text.slice(copied);
+  return { text: result, selectionStart: newStart, selectionEnd: newEnd };
 }

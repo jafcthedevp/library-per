@@ -1,25 +1,35 @@
+import { InlineText } from "@/features/reader/inline-text";
 import type { ChapterBlock } from "@/lib/domain/types";
 import { quoteAnchorId } from "@/lib/routes";
 
-/** Texto del capítulo. Un Quote se resalta cuando el lector llega desde el feed. */
+/**
+ * Texto del capítulo. Un Quote se resalta cuando el lector llega desde el feed. Con
+ * `formatted` (libros propios) muestra la negrita y la cursiva; los clásicos, tal cual.
+ */
 export function ChapterContent({
   blocks,
+  formatted,
 }: {
   blocks: readonly ChapterBlock[];
+  formatted: boolean;
 }) {
   return (
     <div className="flex flex-col gap-[22px] font-serif text-(length:--reader-text-size) leading-[1.7]">
       {blocks.map((block, index) => {
         switch (block.kind) {
           case "paragraph":
-            return <p key={index}>{block.text}</p>;
+            return (
+              <p key={index}>
+                <InlineText text={block.text} formatted={formatted} />
+              </p>
+            );
           case "heading":
             return (
               <h2
                 key={index}
                 className="mt-4 text-center font-serif text-[1.1em] font-semibold"
               >
-                {block.text}
+                <InlineText text={block.text} formatted={formatted} />
               </h2>
             );
           case "verse":
@@ -27,7 +37,7 @@ export function ChapterContent({
               <p key={index}>
                 {block.lines.map((line, lineIndex) => (
                   <span key={lineIndex} className="block">
-                    {line}
+                    <InlineText text={line} formatted={formatted} />
                   </span>
                 ))}
               </p>
@@ -49,7 +59,9 @@ export function ChapterContent({
                 <p className="mb-1.5 hidden font-sans text-xs font-semibold text-crimson group-target:block">
                   Llegaste aquí desde este Quote
                 </p>
-                <p>{block.text}</p>
+                <p>
+                  <InlineText text={block.text} formatted={formatted} />
+                </p>
               </div>
             );
         }

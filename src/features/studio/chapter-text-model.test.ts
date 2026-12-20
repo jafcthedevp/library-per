@@ -6,6 +6,7 @@ import {
   blocksToText,
   hasFormattingMarks,
   insertDialogueDash,
+  toggleInlineMark,
   insertSceneBreak,
   textToBlocks,
   validateChapterText,
@@ -110,8 +111,6 @@ describe("blocksToText", () => {
 
 describe("hasFormattingMarks", () => {
   it.each([
-    "Esto es **importante**.",
-    "Una palabra en *cursiva*.",
     "Otra en _cursiva_, con coma.",
     "Doble __subrayado__",
     "# Capítulo uno",
@@ -127,6 +126,9 @@ describe("hasFormattingMarks", () => {
     "Tres * sueltos * aquí? no: 5 * 3",
     "#hashtag sin espacio",
     "snake_case_dentro",
+    "Esto es **importante**.",
+    "Una palabra en *cursiva*.",
+    "Un *asterisco sin pareja",
   ])("no avisa por %j", (text) => {
     expect(hasFormattingMarks(text)).toBe(false);
   });
@@ -252,5 +254,73 @@ describe("insertSceneBreak", () => {
     const text = "Uno.\n\nDos.";
     const result = insertSceneBreak(text, 6);
     expect(result.text).toBe(`Uno.\n\n${SCENE_BREAK_LINE}\n\nDos.`);
+  });
+});
+
+describe("toggleInlineMark", () => {
+  /** Aplica la marca a lo que va entre corchetes y devuelve el texto con la selección. */
+  function toggle(marked: string, mark: "**" | "*"): string {
+    const start = marked.indexOf("[");
+    const end = marked.indexOf("]") - 1;
+    const text = marked.replace("[", "").replace("]", "");
+    const edit = toggleInlineMark(text, start, end, mark);
+    return (
+      edit.text.slice(0, edit.selectionStart) +
+      "[" +
+      edit.text.slice(edit.selectionStart, edit.selectionEnd) +
+      "]" +
+      edit.text.slice(edit.selectionEnd)
+    );
+  }
+
+  it("rodea la selección con la marca y la deja seleccionada", () => {
+    expect(toggle("Era [muy] tarde", "**")).toBe("Era **[muy]** tarde");
+    expect(toggle("Era [muy] tarde", "*")).toBe("Era *[muy]* tarde");
+  });
+
+  it("no toma los espacios de los extremos", () => {
+    expect(toggle("Era[ muy ]tarde", "**")).toBe("Era **[muy]** tarde");
+  });
+
+  it("quita la marca si ya está, la seleccione o no con sus asteriscos", () => {
+    expect(toggle("Era **[muy]** tarde", "**")).toBe("Era [muy] tarde");
+    expect(toggle("Era [**muy**] tarde", "**")).toBe("Era [muy] tarde");
+    expect(toggle("Era *[muy]* tarde", "*")).toBe("Era [muy] tarde");
+  });
+
+  it("combina negrita y cursiva y quita solo la pedida", () => {
+    expect(toggle("Era **[muy]** tarde", "*")).toBe("Era ***[muy]*** tarde");
+    expect(toggle("Era *[muy]* tarde", "**")).toBe("Era ***[muy]*** tarde");
+    expect(toggle("Era ***[muy]*** tarde", "**")).toBe("Era *[muy]* tarde");
+    expect(toggle("Era ***[muy]*** tarde", "*")).toBe("Era **[muy]** tarde");
+  });
+
+  it("aplica la marca línea por línea, sin cruzar párrafos", () => {
+    expect(toggle("[Uno.\n\nDos.]", "**")).toBe("**[Uno.**\n\n**Dos.]**");
+  });
+
+  it("si una línea ya la tiene y otra no, la añade solo donde falta", () => {
+    expect(toggle("[**Uno.**\nDos.]", "**")).toBe("**[Uno.**\n**Dos.]**");
+  });
+
+  it("si todas las líneas la tienen, la quita de todas", () => {
+    expect(toggle("[**Uno.**\n**Dos.**]", "**")).toBe("[Uno.\nDos.]");
+  });
+
+  it("sin selección inserta la pareja y deja el cursor en medio", () => {
+    expect(toggle("Era [] tarde", "**")).toBe("Era **[]** tarde");
+    expect(toggle("Era [] tarde", "*")).toBe("Era *[]* tarde");
+  });
+
+  it("una selección de solo espacios no cambia nada", () => {
+    expect(toggle("Era[   ]tarde", "**")).toBe("Era[   ]tarde");
+  });
+
+  it("acepta la selección hecha de derecha a izquierda", () => {
+    expect(toggleInlineMark("Era muy tarde", 7, 4, "**")).toEqual({
+      text: "Era **muy** tarde",
+      selectionStart: 6,
+      selectionEnd: 9,
+    });
   });
 });

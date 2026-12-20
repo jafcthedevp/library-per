@@ -75,8 +75,8 @@ describe("ChapterEditor", () => {
     expect(textField()).toHaveValue("Hola mundo.\n\n* * *\n\nAdiós.");
     expect(saveStatus()).toHaveTextContent("Guardado");
     expect(screen.getByText("3 palabras · 1 min de lectura")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Negrita" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Cursiva" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Negrita" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Cursiva" })).toBeEnabled();
   });
 
   it("guarda 1 s después de la última tecla, con la versión que vio", async () => {
@@ -175,6 +175,7 @@ describe("ChapterEditor", () => {
     expect(textField()).toHaveAttribute("readonly");
     expect(titleField()).toHaveAttribute("readonly");
     expect(screen.getByRole("button", { name: "Diálogo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Negrita" })).toBeDisabled();
 
     await user.type(textField(), " más");
     await wait(2000);
@@ -227,10 +228,48 @@ describe("ChapterEditor", () => {
     expect(saveStatus()).toHaveTextContent("Sin guardar");
   });
 
-  it("avisa de las marcas de formato sin cambiar el texto", () => {
-    renderEditor("Un texto con **negrita** pegado.");
+  it("'Negrita' rodea la selección, la mantiene y devuelve el foco al texto", async () => {
+    save.mockResolvedValue({ status: "saved", version: V2 });
+    const { user } = renderEditor("Era muy tarde.");
+    const area = textField();
+    await user.click(area);
+    area.setSelectionRange(4, 7);
+    await user.click(screen.getByRole("button", { name: "Negrita" }));
+
+    expect(area).toHaveValue("Era **muy** tarde.");
+    expect(area).toHaveFocus();
+    expect(area).toHaveProperty("selectionStart", 6);
+    expect(area).toHaveProperty("selectionEnd", 9);
+    expect(saveStatus()).toHaveTextContent("Sin guardar");
+
+    await user.click(screen.getByRole("button", { name: "Negrita" }));
+    expect(area).toHaveValue("Era muy tarde.");
+  });
+
+  it("'Cursiva' sin selección inserta la pareja con el cursor en medio", async () => {
+    const { user } = renderEditor("Era tarde.");
+    const area = textField();
+    await user.click(area);
+    area.setSelectionRange(4, 4);
+    await user.click(screen.getByRole("button", { name: "Cursiva" }));
+
+    expect(area).toHaveValue("Era **tarde.");
+    expect(area).toHaveFocus();
+    expect(area).toHaveProperty("selectionStart", 5);
+    expect(area).toHaveProperty("selectionEnd", 5);
+  });
+
+  it("avisa de las marcas que el lector no interpreta sin cambiar el texto", () => {
+    renderEditor("Un texto con __subrayado__ pegado.");
     expect(textField()).toHaveAccessibleDescription(FORMATTING_MARKS_WARNING);
-    expect(textField()).toHaveValue("Un texto con **negrita** pegado.");
+    expect(textField()).toHaveValue("Un texto con __subrayado__ pegado.");
+  });
+
+  it("no avisa por la negrita y la cursiva con asteriscos", () => {
+    renderEditor("Un texto con **negrita** y *cursiva*.");
+    expect(
+      screen.queryByText(FORMATTING_MARKS_WARNING),
+    ).not.toBeInTheDocument();
   });
 
   it("al desmontarse con cambios a la espera, los guarda", async () => {

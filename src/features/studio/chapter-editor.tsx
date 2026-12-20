@@ -10,17 +10,19 @@ import {
   hasFormattingMarks,
   insertDialogueDash,
   insertSceneBreak,
+  toggleInlineMark,
+  type InlineMark,
+  type SelectionEdit,
   type TextEdit,
 } from "@/features/studio/chapter-text-model";
-
-const PENDING_TITLE = "Disponible pronto";
 
 export const FORMATTING_MARKS_WARNING =
   "El texto tiene marcas de formato que el lector mostrará tal cual.";
 
 /**
  * Editor de un capítulo (spec 0004, "Editor"): título y texto simple, con el guardado
- * automático de `ChapterDraftProvider`, "Diálogo" y "Separador de escena". Mientras se
+ * automático de `ChapterDraftProvider`, "Negrita", "Cursiva", "Diálogo" y "Separador de
+ * escena". Mientras se
  * publica, descarta o borra, o si otra pestaña cambió el capítulo, los campos pasan a
  * solo lectura (el texto se puede copiar). `children` va entre el título y el texto (la
  * barra de Claude, aún deshabilitada).
@@ -37,34 +39,52 @@ export function ChapterEditor({ children }: { children?: ReactNode }) {
     retrySave,
   } = useChapterDraft();
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const pendingCursor = useRef<number | null>(null);
+  const pendingSelection = useRef<Omit<SelectionEdit, "text"> | null>(null);
   const ids = useId();
 
   const formattingMarks = useMemo(() => hasFormattingMarks(text), [text]);
   const status = autosave.status;
   const locked = status.kind === "conflict" || status.kind === "busy";
 
-  // Tras una inserción, el foco vuelve al texto con el cursor detrás de lo insertado.
+  // Tras un cambio desde la barra, el foco vuelve al texto con la selección que deja.
   useLayoutEffect(() => {
     const area = textRef.current;
-    const cursor = pendingCursor.current;
-    if (area === null || cursor === null) return;
-    pendingCursor.current = null;
+    const selection = pendingSelection.current;
+    if (area === null || selection === null) return;
+    pendingSelection.current = null;
     area.focus();
-    area.setSelectionRange(cursor, cursor);
+    area.setSelectionRange(selection.selectionStart, selection.selectionEnd);
   }, [text]);
+
+  function applyEdit(result: SelectionEdit) {
+    const area = textRef.current;
+    if (area === null) return;
+    if (result.text === text) {
+      area.focus();
+      area.setSelectionRange(result.selectionStart, result.selectionEnd);
+      return;
+    }
+    pendingSelection.current = result;
+    changeText(result.text);
+  }
 
   function insert(edit: (text: string, cursor: number) => TextEdit) {
     const area = textRef.current;
     if (area === null) return;
     const result = edit(text, area.selectionStart);
-    if (result.text === text) {
-      area.focus();
-      area.setSelectionRange(result.cursor, result.cursor);
-      return;
-    }
-    pendingCursor.current = result.cursor;
-    changeText(result.text);
+    applyEdit({
+      text: result.text,
+      selectionStart: result.cursor,
+      selectionEnd: result.cursor,
+    });
+  }
+
+  function toggleMark(mark: InlineMark) {
+    const area = textRef.current;
+    if (area === null) return;
+    applyEdit(
+      toggleInlineMark(text, area.selectionStart, area.selectionEnd, mark),
+    );
   }
 
   const titleId = `${ids}-titulo`;
@@ -86,13 +106,19 @@ export function ChapterEditor({ children }: { children?: ReactNode }) {
         aria-label="Formato"
         className="flex flex-wrap gap-1 border-b border-sand-subtle px-3 py-2"
       >
-        <ToolbarButton label="Negrita" className="w-11 font-bold" disabled>
+        <ToolbarButton
+          label="Negrita"
+          className="w-11 font-bold"
+          disabled={locked}
+          onClick={() => toggleMark("**")}
+        >
           B
         </ToolbarButton>
         <ToolbarButton
           label="Cursiva"
           className="w-11 font-serif italic"
-          disabled
+          disabled={locked}
+          onClick={() => toggleMark("*")}
         >
           I
         </ToolbarButton>
@@ -201,15 +227,13 @@ function ToolbarButton({
   label?: string;
   className: string;
   disabled: boolean;
-  onClick?: () => void;
+  onClick: () => void;
   children: string;
 }) {
-  const pending = onClick === undefined;
   return (
     <button
       type="button"
       disabled={disabled}
-      title={pending ? PENDING_TITLE : undefined}
       aria-label={label}
       onClick={onClick}
       className={cn(

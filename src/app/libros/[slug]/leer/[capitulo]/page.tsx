@@ -107,7 +107,10 @@ export default async function ReaderPage({ params }: ReaderPageProps) {
             bookSlug={book.slug}
             chapterNumber={chapter.number}
           >
-            <ChapterContent blocks={chapter.blocks} />
+            <ChapterContent
+              blocks={chapter.blocks}
+              formatted={book.shelf === "mine"}
+            />
           </SelectableChapterText>
 
           <section
