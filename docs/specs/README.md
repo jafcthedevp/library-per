@@ -41,7 +41,7 @@ Reglas para no cerrar puertas a la fase 3:
 | 0001 | [Pantallas y navegación](0001-pantallas-y-navegacion.md) | 1    | Implementada |
 | 0002 | [Modelo de datos en Supabase](0002-modelo-de-datos.md)   | 1    | En curso     |
 | 0003 | [Autenticación y roles](0003-autenticacion.md)           | 1    | En curso     |
-| 0004 | [Estudio de escritura](0004-estudio-y-asistente.md)      | 1    | Borrador     |
+| 0004 | [Estudio de escritura](0004-estudio-y-asistente.md)      | 1    | Implementada |
 | 0005 | [Sistema de diseño](0005-sistema-de-diseno.md)           | 1    | Implementada |
 | 0006 | [Perfiles y seguidores](0006-perfiles-y-seguidores.md)   | 2    | Borrador     |
 | 0007 | [Feed Para ti](0007-feed-para-ti.md)                     | 2    | Borrador     |

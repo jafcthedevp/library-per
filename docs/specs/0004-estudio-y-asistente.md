@@ -1,7 +1,9 @@
 # 0004 · Estudio de escritura
 
-- **Estado:** En curso. Parte 1 (escribir y publicar) aprobada el 2026-12-19 y terminada
-  (bloques 1 a 4 probados por el autor); parte 2 aprobada el 2026-12-20, en curso
+- **Estado:** Implementada. Parte 1 (escribir y publicar) aprobada el 2026-12-19 y
+  terminada (bloques 1 a 4 probados por el autor); parte 2 (Quotes y formato) aprobada y
+  terminada el 2026-12-20 (bloques 5 a 7 probados por el autor). El asistente Claude queda
+  fuera (ver "Asistente Claude: más adelante")
 - **Fecha:** 2026-12-15 (detallada el 2026-12-19)
 - **Depende de:** 0002, 0003
 
@@ -448,14 +450,15 @@ Detallada el 2026-12-19 (decisiones del autor en la tabla) y aprobada el 2026-12
 
 ### Criterios de aceptación (parte 2)
 
-- [ ] "Crear Quotes seleccionados" crea exactamente los fragmentos marcados y aparecen en
+- [x] "Crear Quotes seleccionados" crea exactamente los fragmentos marcados y aparecen en
       el feed sin redeploy.
-- [ ] Desde el feed, "Leer este capítulo" llega al párrafo resaltado.
-- [ ] Editar y publicar el párrafo de un Quote hace que el feed avise que ya no se
+- [x] Desde el feed, "Leer este capítulo" llega al párrafo resaltado.
+- [x] Editar y publicar el párrafo de un Quote hace que el feed avise que ya no se
       encuentra; no se puede crear un Quote de un borrador ni de cambios sin publicar.
-- [ ] Negrita y cursiva se ven en el lector de un libro propio; un clásico con `***` se ve
+- [x] Negrita y cursiva se ven en el lector de un libro propio; un clásico con `***` se ve
       igual que antes.
-- [ ] Otro autor no puede crear ni quitar Quotes de un libro ajeno.
+- [x] Otro autor no puede crear ni quitar Quotes de un libro ajeno (lo cubren las pruebas
+      SQL de `0004_quotes.sql`: hoy solo hay un autor).
 
 ### Pruebas (parte 2)
 
@@ -531,6 +534,50 @@ Detallada el 2026-12-19 (decisiones del autor en la tabla) y aprobada el 2026-12
 - **Pruebas:** unitarias de `parseInlineMarks` (9) y `toggleInlineMark` (11), el aviso de
   formato, el lector (propio y clásico) y los botones del editor; `pnpm check` 739.
 
+### Resultado del bloque 7
+
+- **Panel "Fragmentos para Quotes"** (`QuotePanel`, lógica en `quote-picker-model.ts`):
+  - En un borrador solo dice "Los Quotes se eligen cuando el capítulo está publicado."
+  - En un publicado lista los párrafos y estrofas de la versión publicada (la fila del
+    capítulo; los cambios sin publicar van aparte) de hasta 280 caracteres, sin
+    asteriscos, sin repetir y sin los que ya son Quotes. Si no queda ninguno, lo dice.
+  - "Usar la selección" lee la selección del editor desde `ChapterDraftProvider` (el
+    editor la comunica con `onSelect`). Está deshabilitado con el motivo a la vista: sin
+    selección, si cruza párrafos o si pasa de 280. El fragmento se añade marcado al final
+    de la lista; si ya es Quote, lo avisa. Un capítulo que el editor no admite no tiene
+    selección: solo ofrece la lista.
+  - "Crear Quotes seleccionados (N)" envía lo marcado en el orden de la lista; al crear,
+    vacía la selección y el foco va al aviso ("Se crearon N Quotes. Ya están en el
+    feed."); si falla, conserva lo marcado y muestra el error.
+  - "Quotes de este capítulo": todos, también los perdidos (con el aviso), en el orden
+    del feed. "Quitar" abre la confirmación en línea con el foco en "Cancelar"; cancelar
+    devuelve el foco al botón; al quitar, el foco va al aviso.
+- **Acciones:** `createChapterQuotes` y `removeChapterQuote` validan la entrada
+  (`readCreateQuotesInput`: de 1 a 50 textos, normalizados como compara la base y sin
+  repetir; `readQuoteRef`), exigen el rol de autor y, si escriben, hacen
+  `updateTag(CATALOG_TAG)` y `refresh()`. Un `23505` al crear (otra pestaña creó el
+  mismo Quote a la vez) se explica como "Ese fragmento ya es un Quote.". Quitar un Quote
+  que ya no existe dice "Este Quote ya no existe." y refresca la lista.
+- **Datos:** `BOOK_WITH_STUDIO_CHAPTER` embebe los Quotes del capítulo (`id`, `text`,
+  `missing_since`) en el orden del feed, en la misma petición; `createQuotes` (RPC) y
+  `deleteQuote` (RLS) en `studio-writes.ts`.
+- **Lector:** `quoteAnchors` ubica cada Quote en el primer párrafo, estrofa o bloque
+  `quote` que lo contiene, con la regla de la base (sin asteriscos en los libros propios).
+  El párrafo lleva un ancla vacía por Quote (`quote-<id>`, puede haber varias) y se
+  resalta con `:has(:target)`, con "Llegaste aquí desde este Quote".
+- **Feed y comentarios:** `FeedItem` lleva `fragmentMissing`; un Quote perdido muestra
+  "No encontramos este fragmento: el párrafo original se editó o se eliminó." y
+  "Leer este capítulo" y "Compartir" llevan al capítulo sin ancla (`quoteReadHref`). La
+  hoja de comentarios del Quote muestra el mismo aviso (`contextNotice`).
+- **Pruebas:** unitarias del modelo del panel (19), `quoteAnchors`, `quoteReadHref` y los
+  mensajes nuevos; componentes del panel (con y sin editor), del lector, del feed y de la
+  hoja de comentarios; `pnpm test:db` 55 (el anónimo no puede crear ni quitar Quotes);
+  `pnpm check` 783; `pnpm build` sin errores.
+- **Prueba manual:** el autor creó Quotes, los vio en el feed, llegó al párrafo resaltado,
+  editó y publicó el párrafo para ver el aviso y quitó uno; con ella quedó comprobado con
+  datos reales el embebido de Quotes del lector. La revisión automatizada a 1440 px y
+  390 px sigue pendiente (el MCP de Playwright no conecta).
+
 ## Asistente Claude: más adelante
 
 Sin fecha y fuera de esta spec. Mientras tanto la maqueta conserva sus piezas
@@ -549,3 +596,4 @@ propuesta nunca se inserta sin que el autor la acepte.
 - 2026-12-19: el asistente Claude queda para más adelante; el autor escribe con su
   suscripción de Claude y pega el texto (decisión del autor). La parte 2 queda en Quotes y
   formato.
+- 2026-12-20: parte 2 terminada; la spec queda implementada.
