@@ -122,18 +122,20 @@ cambiar, con la sesión actual) y "Teléfono" (`/cuenta/telefono`: ver, cambiar 
 - `profiles.username text unique`, con `check (username ~ '^[a-z0-9_]{3,30}$')`. Nullable
   solo por las cuentas anteriores; la app las manda a completarlo. Lectura pública como el
   resto del perfil; se escribe una sola vez (si es `null`) desde la app; cambiarlo es 0006.
-- `profile_contacts (user_id uuid primary key references profiles on delete cascade,
-phone text not null check (phone ~ '^\+[1-9][0-9]{7,14}$'), updated_at)`. RLS: leer,
+- `profile_contacts`: `user_id` (clave primaria, referencia a `profiles`, se borra en
+  cascada), `phone` (`check` E.164: `^\+[1-9][0-9]{7,14}$`) y `updated_at`. RLS: leer,
   crear, cambiar y borrar solo el dueño (`user_id = (select auth.uid())`).
 - `private.handle_new_user` lee `username` y `display_name` de los metadatos. Si los dos
   cumplen las reglas, crea el perfil con ellos y `name_chosen = true`; si el `@usuario` está
   ocupado, falla con `jf_username_taken` (y Supabase no crea la cuenta). Sin metadatos (las
   cuentas creadas por el panel) crea el perfil "Lector" de 0003.
-- `public.username_available(p_username text) returns boolean` (`anon`, `authenticated`).
+- Para saber si un `@usuario` está libre basta leer `profiles.username`, que es público
+  (sin función aparte; ver "Decisiones y desviaciones").
 - `public.login_email(p_username text) returns text`: el correo de ese `@usuario`, o `null`.
   `security definer`, ejecutable **solo** por `service_role`; ni `anon` ni `authenticated`.
-- `set_username(p_username text)`: para completar la cuenta; solo si el propio perfil no
-  tiene `@usuario`.
+- Completar la cuenta es un `update` de `profiles.username` (RLS: solo el propio perfil).
+  El trigger `profiles_before_update` lo normaliza y lo rechaza con `jf_invalid_username`
+  si no cumple la regla o con `jf_username_locked` si ya tenía uno.
 
 ### Código
 
@@ -198,8 +200,8 @@ phone text not null check (phone ~ '^\+[1-9][0-9]{7,14}$'), updated_at)`. RLS: l
   completar la cuenta, contraseña y teléfono: foco, errores, mostrar la contraseña y la
   cuenta atrás.
 - **SQL** (`0008_cuenta.sql`): el trigger con metadatos válidos, inválidos, sin metadatos y
-  con `@usuario` ocupado; `username` único sin importar mayúsculas; `set_username` solo una
-  vez y solo el propio; `profile_contacts` solo para su dueño; `login_email` rechazado a
+  con `@usuario` ocupado; `username` único sin importar mayúsculas; elegirlo solo una vez y
+  solo el propio; `profile_contacts` solo para su dueño; `login_email` rechazado a
   `anon` y `authenticated`.
 - **`pnpm test:db`:** el anónimo no lee `profile_contacts` ni ejecuta `login_email`.
 - **Manual (autor):** registro y confirmación con su correo (es el único que recibe correos
@@ -223,7 +225,38 @@ phone text not null check (phone ~ '^\+[1-9][0-9]{7,14}$'), updated_at)`. RLS: l
 3. **Contraseña:** entrar con `@usuario` o correo, recuperar, cambiar la contraseña,
    teléfono y menú.
 
+### Resultado del bloque 1
+
+- **Migración `cuenta_con_contrasena`** (`20261220192238`), como en "Datos": `username`
+  (único, con su `check`, lectura pública y `update` solo si era `null`),
+  `private.normalize_username` y `private.normalize_display_name` (las mismas reglas que
+  la app; el trigger de `profiles` las usa con el rol de quien edita, por eso
+  `authenticated` puede ejecutarlas), el trigger de registro con los metadatos,
+  `profile_contacts` con sus cuatro políticas y `login_email` solo para `service_role`
+  (se retira de `anon` y `authenticated` de forma explícita: Supabase concede las
+  funciones nuevas de `public` por defecto). Se ensayó en una transacción revertida con su
+  prueba SQL antes de aplicarla con el MCP.
+- **Tipos:** `profiles.username`, `profile_contacts` y `login_email` en
+  `database.types.ts`. Los tipos generados dicen que `login_email` devuelve `string`;
+  `queryLoginEmail` (`src/lib/data/account-queries.ts`) acepta también `null` y rechaza
+  cualquier otra cosa.
+- **Código:** `Viewer.username`; `validateUsername`, `validatePassword` (bytes para el
+  límite de 72, letra de la `a` a la `z` y dígito como Supabase), `validatePhone` (vacío =
+  sin teléfono; 9 dígitos que empiezan por 9 = celular de Perú) y `parseLoginIdentifier`
+  con sus mensajes; `readSupabaseSecretKey` (acepta `sb_secret_…` o la antigua con rol
+  `service_role`); `secret-client.ts` (`server-only`) solo exporta `findLoginEmail`.
+  `SUPABASE_SECRET_KEY` documentada en `.env.example`. Las reglas y `findLoginEmail` aún no
+  las usa ninguna pantalla: las usan los bloques 2 y 3.
+- **Pruebas:** `0008_cuenta.sql` (23 casos) y las demás pruebas SQL en verde; `pnpm check`
+  804; `pnpm test:db` 58 (el anónimo lee el `@usuario`, pero no los teléfonos ni
+  `login_email`); `pnpm build` sin errores. Asesores: solo los avisos de antes (contraseñas
+  filtradas e índices sin usar).
+
 ## Decisiones y desviaciones
 
 - 2026-12-20: acceso con contraseña y registro con `@usuario`; teléfono opcional y sin
   verificar; esta spec va antes que la cola de moderación (decisiones del autor).
+- 2026-12-20 (bloque 1): sin `username_available` ni `set_username`. El `@usuario` ya es
+  público en `profiles`, así que comprobar si está libre es una lectura normal; y elegirlo
+  es un `update` que el trigger valida y bloquea después de la primera vez. Dos funciones
+  menos expuestas en la API, con las mismas garantías.
