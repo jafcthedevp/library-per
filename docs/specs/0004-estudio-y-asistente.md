@@ -1,7 +1,7 @@
 # 0004 · Estudio de escritura
 
-- **Estado:** En curso. Parte 1 (escribir y publicar) aprobada el 2026-12-19; bloques 1, 2
-  y 3 implementados y probados
+- **Estado:** En curso. Parte 1 (escribir y publicar) aprobada el 2026-12-19 y terminada
+  (bloques 1 a 4 probados por el autor); parte 2 por detallar
 - **Fecha:** 2026-12-15 (detallada el 2026-12-19)
 - **Depende de:** 0002, 0003
 
@@ -166,16 +166,16 @@ suyo o es un clásico)`; crear, editar y borrar con la misma condición de dueñ
 
 ## Criterios de aceptación (parte 1)
 
-- [ ] El autor crea un libro desde el Estudio y no aparece en la galería ni en su ficha
+- [x] El autor crea un libro desde el Estudio y no aparece en la galería ni en su ficha
       (404) hasta publicar su primer capítulo.
-- [ ] Un cambio en el editor se guarda solo en ≤ 2 s y el indicador refleja el estado real.
-- [ ] Editar un capítulo publicado no cambia lo que ven los lectores hasta "Publicar
+- [x] Un cambio en el editor se guarda solo en ≤ 2 s y el indicador refleja el estado real.
+- [x] Editar un capítulo publicado no cambia lo que ven los lectores hasta "Publicar
       cambios".
-- [ ] Un lector o un anónimo no puede leer `chapter_drafts` ni los borradores por la API.
-- [ ] Publicar un capítulo lo hace visible en el lector y en la galería sin redeploy
+- [x] Un lector o un anónimo no puede leer `chapter_drafts` ni los borradores por la API.
+- [x] Publicar un capítulo lo hace visible en el lector y en la galería sin redeploy
       (revalidación por etiqueta de caché).
-- [ ] Un guardado desde una pestaña vieja no pisa el texto más reciente.
-- [ ] Un autor no puede leer ni escribir capítulos de libros de otro autor.
+- [x] Un guardado desde una pestaña vieja no pisa el texto más reciente.
+- [x] Un autor no puede leer ni escribir capítulos de libros de otro autor.
 
 ## Criterios de aceptación (parte 2, por detallar)
 
@@ -325,6 +325,47 @@ title, blocks, expected_updated_at)` → nuevo `updated_at`, `security invoker`.
 - **Prueba manual:** hecha por el autor el 2026-12-19 (escribir, recargar, editar un
   capítulo publicado sin que cambie el lector, dos pestañas). Sigue pendiente la revisión
   a 1440 px y 390 px (el MCP de Playwright no conecta).
+
+### Resultado del bloque 4
+
+- **Migración `publicar_con_version`** (`20261220025022`): `publish_chapter(chapter_id,
+expected_updated_at default null)` ahora devuelve la versión nueva de la fila y, si
+  recibe una versión, rechaza con `jf_stale_chapter` la que no coincide (sin cambios
+  guardados de un publicado también es conflicto). Sin versión publica como antes. Cambia
+  el tipo de lo que devuelve, así que se reemplazó la función (`drop` + `create`), con
+  `pnpm db:run` en una transacción que la registra.
+- **Publicar = guardar y publicar:** "Publicar capítulo" / "Publicar cambios" envía lo
+  que muestra el editor (aunque falte el último guardado automático). La acción lo guarda
+  con `save_chapter` (comprueba la versión) y publica exactamente esa versión: otra
+  pestaña no puede colar su texto entre medias. Después `updateTag(CATALOG_TAG)` y
+  `refresh()`. Si guardó pero no publicó, el editor adopta la versión guardada y muestra
+  el motivo.
+- **Descartar:** comprueba que la versión de los cambios es la que vio el editor, borra la
+  fila de `chapter_drafts` y devuelve título, texto y versión publicados; el editor vuelve
+  a ellos sin recargar.
+- **Borrar:** solo el último borrador y nunca el capítulo 1 (decisión nueva: el libro se
+  quedaría sin capítulos y sin forma de añadir uno desde la app). La acción comprueba la
+  versión, borra filtrando `status = 'borrador'` y `number > 1` (el trigger exige además
+  que sea el último) y devuelve el número anterior; el cliente lo abre con
+  `router.replace`, para que "atrás" no lleve al capítulo borrado.
+- **Cliente:** el estado del capítulo pasó a `ChapterDraftProvider` (contexto), que
+  comparten el editor y `ChapterActions` en la cabecera, como en la maqueta. Mientras una
+  acción corre, el guardado automático espera (estado `busy`: "Publicando…",
+  "Descartando…", "Borrando…") y los campos quedan en solo lectura. Confirmación en línea
+  (`ConfirmStrip`, foco en "Cancelar"); al cancelar, el foco vuelve al botón; al terminar,
+  va al aviso del resultado (`role="status"` o `role="alert"`). Un capítulo vacío o con
+  campos inválidos no se publica y el motivo se ve junto al botón.
+- **Desviación:** un capítulo que el editor no admite (cargado por terminal) no muestra
+  acciones: se publica por terminal, igual que se cargó.
+- **Datos:** `queryChapterVersion` (estado, número y versión, con los cambios embebidos) y
+  `queryChapterText`; `publishChapter`, `discardChapterChanges`, `deleteLastChapter` en
+  `studio-writes.ts`.
+- **Pruebas:** `pnpm check` 713; `pnpm db:test` todos (nuevo `0004_publicar.sql`, 8
+  casos); `pnpm test:db` 52 (como anónimo, publicar, descartar y borrar responden 42501);
+  `pnpm build` sin errores. Asesores: solo los avisos de antes.
+- **Prueba manual:** hecha por el autor el 2026-12-19 (publicar un borrador y verlo en la
+  galería, publicar y descartar cambios, borrar el último borrador). Sigue pendiente la
+  revisión a 1440 px y 390 px (el MCP de Playwright no conecta).
 
 ## Parte 2 (resumen, se detalla después)
 
