@@ -7,11 +7,17 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { CatalogQueryError } from "@/lib/data/catalog-queries";
 import {
   queryLoginEmail,
+  queryOwnPhone,
   queryUsernameTaken,
 } from "@/lib/data/account-queries";
-import { completeOwnAccount, saveOwnPhone } from "@/lib/data/account-writes";
+import {
+  completeOwnAccount,
+  deleteOwnPhone,
+  saveOwnPhone,
+} from "@/lib/data/account-writes";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
 
 const client = createAnonClient(readSupabasePublicEnv(process.env));
@@ -57,6 +63,19 @@ describe("escrituras de la cuenta (anónimo)", () => {
     await expect(
       saveOwnPhone(client, NOBODY, "+51987654321"),
     ).resolves.toMatchObject({ ok: false, error: { code: "42501" } });
+  });
+
+  it("el anónimo no lee el teléfono de nadie", async () => {
+    await expect(queryOwnPhone(client, NOBODY)).rejects.toBeInstanceOf(
+      CatalogQueryError,
+    );
+  });
+
+  it("el anónimo no borra teléfonos", async () => {
+    await expect(deleteOwnPhone(client, NOBODY)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "42501" },
+    });
   });
 
   it("el anónimo no completa cuentas", async () => {

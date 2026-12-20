@@ -4,6 +4,7 @@
  * `authenticated`. No lanza por errores de la base: los devuelve para que la Server
  * Action decida el mensaje.
  */
+import { CatalogQueryError } from "@/lib/data/catalog-queries";
 import type { WriteResult } from "@/lib/data/community-writes";
 import type { CatalogClient } from "@/lib/data/supabase";
 
@@ -46,4 +47,21 @@ export async function queryUsernameTaken(
     .maybeSingle();
   if (error) return { ok: false, error };
   return { ok: true, value: data !== null };
+}
+
+/**
+ * El teléfono propio (E.164), o null si no dio ninguno. Con el cliente de la sesión: RLS
+ * solo deja leer el propio. Busca por la clave primaria.
+ */
+export async function queryOwnPhone(
+  client: CatalogClient,
+  userId: string,
+): Promise<string | null> {
+  const { data, error } = await client
+    .from("profile_contacts")
+    .select("phone")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw new CatalogQueryError("queryOwnPhone", error);
+  return data?.phone ?? null;
 }

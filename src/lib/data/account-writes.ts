@@ -20,6 +20,19 @@ export async function saveOwnPhone(
   return { ok: true, value: null };
 }
 
+/** Quita el teléfono propio. No es un error si no había ninguno. */
+export async function deleteOwnPhone(
+  client: CatalogClient,
+  userId: string,
+): Promise<WriteResult<null>> {
+  const { error } = await client
+    .from("profile_contacts")
+    .delete()
+    .eq("user_id", userId);
+  if (error) return { ok: false, error };
+  return { ok: true, value: null };
+}
+
 export interface AccountCompletion {
   /** `@usuario` ya validado. */
   username: string;

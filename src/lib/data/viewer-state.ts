@@ -6,6 +6,7 @@ import "server-only";
 
 import { createSessionClient } from "@/lib/auth/session-client";
 import { getViewer } from "@/lib/auth/viewer";
+import { queryOwnPhone } from "@/lib/data/account-queries";
 import {
   queryOwnCommentLikes,
   queryOwnQuoteLikes,
@@ -28,6 +29,13 @@ import type {
 async function viewerId(): Promise<string | null> {
   const viewer = await getViewer();
   return viewer.kind === "member" ? viewer.id : null;
+}
+
+/** El teléfono propio (spec 0008), o null sin sesión o sin teléfono. */
+export async function getOwnPhone(): Promise<string | null> {
+  const userId = await viewerId();
+  if (userId === null) return null;
+  return queryOwnPhone(await createSessionClient(), userId);
 }
 
 export async function getOwnReaction(
