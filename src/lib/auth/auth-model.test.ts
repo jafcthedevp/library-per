@@ -3,9 +3,13 @@ import {
   AUTH_MESSAGES,
   authErrorMessage,
   isRejectedSession,
+  parseLoginIdentifier,
   validateDisplayName,
   validateEmail,
   validateOtpCode,
+  validatePassword,
+  validatePhone,
+  validateUsername,
 } from "@/lib/auth/auth-model";
 
 describe("validateEmail", () => {
@@ -81,6 +85,159 @@ describe("validateDisplayName", () => {
   });
 });
 
+describe("validateUsername", () => {
+  it("quita la @ inicial y los espacios y pasa a minúsculas, como la base", () => {
+    expect(validateUsername("  @Ana_P ")).toEqual({ ok: true, value: "ana_p" });
+  });
+
+  it("acepta de 3 a 30 caracteres", () => {
+    expect(validateUsername("abc").ok).toBe(true);
+    expect(validateUsername("a".repeat(30)).ok).toBe(true);
+  });
+
+  it("rechaza lo corto, lo largo y los caracteres fuera de la regla", () => {
+    for (const raw of [
+      "",
+      "@",
+      "ab",
+      "a".repeat(31),
+      "ana-p",
+      "ana p",
+      "ana.p",
+      "añá",
+      "@@ana",
+    ]) {
+      expect(validateUsername(raw)).toEqual({
+        ok: false,
+        error: AUTH_MESSAGES.invalidUsername,
+      });
+    }
+  });
+});
+
+describe("validatePassword", () => {
+  it("acepta 8 caracteres con una letra y un número, sin recortarla", () => {
+    expect(validatePassword(" abcdef1")).toEqual({
+      ok: true,
+      value: " abcdef1",
+    });
+  });
+
+  it("rechaza menos de 8 caracteres, sin letra o sin número", () => {
+    for (const raw of ["abcde12", "12345678", "abcdefgh", "ñbcdef1"]) {
+      expect(validatePassword(raw)).toEqual({
+        ok: false,
+        error: AUTH_MESSAGES.weakPassword,
+      });
+    }
+  });
+
+  it("la letra debe ser de la a a la z, como exige Supabase", () => {
+    expect(validatePassword("ññññññ12")).toEqual({
+      ok: false,
+      error: AUTH_MESSAGES.weakPassword,
+    });
+    expect(validatePassword("ñññññña1").ok).toBe(true);
+  });
+
+  it("cuenta el límite de 72 en bytes, no en caracteres", () => {
+    expect(validatePassword(`a1${"x".repeat(70)}`).ok).toBe(true);
+    expect(validatePassword(`a1${"x".repeat(71)}`)).toEqual({
+      ok: false,
+      error: AUTH_MESSAGES.passwordTooLong,
+    });
+    // 4 bytes por emoji: 2 + 17 × 4 = 70 bytes; uno más pasa de 72.
+    expect(validatePassword(`a1${"😀".repeat(17)}`).ok).toBe(true);
+    expect(validatePassword(`a1${"😀".repeat(18)}`)).toEqual({
+      ok: false,
+      error: AUTH_MESSAGES.passwordTooLong,
+    });
+  });
+});
+
+describe("validatePhone", () => {
+  it("vacío es válido y no guarda nada", () => {
+    expect(validatePhone("   ")).toEqual({ ok: true, value: null });
+  });
+
+  it("9 dígitos que empiezan por 9 son un celular de Perú", () => {
+    expect(validatePhone("987 654 321")).toEqual({
+      ok: true,
+      value: "+51987654321",
+    });
+  });
+
+  it("acepta el formato internacional con espacios, guiones y paréntesis", () => {
+    expect(validatePhone("+51 (987) 654-321")).toEqual({
+      ok: true,
+      value: "+51987654321",
+    });
+    expect(validatePhone("+1 202.555.0143")).toEqual({
+      ok: true,
+      value: "+12025550143",
+    });
+  });
+
+  it("rechaza números sin prefijo que no son celulares de Perú y prefijos inválidos", () => {
+    for (const raw of [
+      "12345678",
+      "887654321",
+      "9876543210",
+      "+0987654321",
+      "+5112345",
+      "+51 98765432101234",
+      "00 51 987654321",
+      "987-abc-321",
+    ]) {
+      expect(validatePhone(raw)).toEqual({
+        ok: false,
+        error: AUTH_MESSAGES.invalidPhone,
+      });
+    }
+  });
+});
+
+describe("parseLoginIdentifier", () => {
+  it("un @ en medio es un correo", () => {
+    expect(parseLoginIdentifier(" Ana@Correo.pe ")).toEqual({
+      ok: true,
+      kind: "email",
+      email: "ana@correo.pe",
+    });
+  });
+
+  it("sin @, o con @ solo al inicio, es un @usuario", () => {
+    expect(parseLoginIdentifier("@Ana_P")).toEqual({
+      ok: true,
+      kind: "username",
+      username: "ana_p",
+    });
+    expect(parseLoginIdentifier("ana_p")).toEqual({
+      ok: true,
+      kind: "username",
+      username: "ana_p",
+    });
+  });
+
+  it("vacío pide escribir algo", () => {
+    expect(parseLoginIdentifier("  ")).toEqual({
+      ok: false,
+      error: AUTH_MESSAGES.missingIdentifier,
+    });
+  });
+
+  it("un correo o un @usuario mal escritos dan su error", () => {
+    expect(parseLoginIdentifier("ana@correo")).toEqual({
+      ok: false,
+      error: AUTH_MESSAGES.invalidEmail,
+    });
+    expect(parseLoginIdentifier("an")).toEqual({
+      ok: false,
+      error: AUTH_MESSAGES.invalidIdentifier,
+    });
+  });
+});
+
 describe("authErrorMessage", () => {
   it("traduce los errores conocidos de Supabase Auth", () => {
     expect(authErrorMessage({ code: "otp_expired", status: 403 })).toBe(
@@ -95,6 +252,30 @@ describe("authErrorMessage", () => {
     expect(
       authErrorMessage({ code: "email_address_invalid", status: 400 }),
     ).toBe(AUTH_MESSAGES.invalidEmail);
+  });
+
+  it("traduce los errores de la contraseña (spec 0008)", () => {
+    expect(authErrorMessage({ code: "invalid_credentials", status: 400 })).toBe(
+      AUTH_MESSAGES.invalidCredentials,
+    );
+    expect(authErrorMessage({ code: "email_not_confirmed", status: 400 })).toBe(
+      AUTH_MESSAGES.emailNotConfirmed,
+    );
+    expect(authErrorMessage({ code: "weak_password", status: 422 })).toBe(
+      AUTH_MESSAGES.weakPassword,
+    );
+    expect(authErrorMessage({ code: "same_password", status: 422 })).toBe(
+      AUTH_MESSAGES.samePassword,
+    );
+  });
+
+  it("no revela si un correo ya tiene cuenta", () => {
+    expect(authErrorMessage({ code: "user_already_exists", status: 422 })).toBe(
+      AUTH_MESSAGES.unknown,
+    );
+    expect(authErrorMessage({ code: "email_exists", status: 422 })).toBe(
+      AUTH_MESSAGES.unknown,
+    );
   });
 
   it("un 429 sin código conocido también es exceso de envíos", () => {

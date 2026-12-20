@@ -22,7 +22,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
 
   const { data, error } = await client
     .from("profiles")
-    .select("id, display_name, initials, role, name_chosen")
+    .select("id, display_name, initials, role, name_chosen, username")
     .eq("id", userId)
     .maybeSingle();
   if (error) {

@@ -7,6 +7,7 @@ const row: ViewerProfileRow = {
   initials: "AP",
   role: "reader",
   name_chosen: true,
+  username: "ana_p",
 };
 
 describe("toViewer", () => {
@@ -18,6 +19,7 @@ describe("toViewer", () => {
       initials: "AP",
       isAuthor: false,
       hasChosenName: true,
+      username: "ana_p",
     });
   });
 
@@ -37,6 +39,13 @@ describe("toViewer", () => {
         name_chosen: false,
       }),
     ).toMatchObject({ displayName: "Lector", hasChosenName: false });
+  });
+
+  it("una cuenta anterior a la spec 0008 no tiene @usuario", () => {
+    expect(toViewer({ ...row, username: null })).toMatchObject({
+      kind: "member",
+      username: null,
+    });
   });
 
   it("sin perfil es anónimo", () => {

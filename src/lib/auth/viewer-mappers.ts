@@ -6,7 +6,7 @@ import type { Viewer } from "@/lib/domain/types";
 
 export type ViewerProfileRow = Pick<
   Database["public"]["Tables"]["profiles"]["Row"],
-  "id" | "display_name" | "initials" | "role" | "name_chosen"
+  "id" | "display_name" | "initials" | "role" | "name_chosen" | "username"
 >;
 
 export const ANONYMOUS_VIEWER: Viewer = { kind: "anonymous" };
@@ -24,5 +24,6 @@ export function toViewer(row: ViewerProfileRow | null): Viewer {
     initials: row.initials,
     isAuthor: row.role === "author",
     hasChosenName: row.name_chosen,
+    username: row.username,
   };
 }

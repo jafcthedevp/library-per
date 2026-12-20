@@ -1,6 +1,7 @@
 /**
- * Reglas del acceso (spec 0003): validar el correo, el código y el nombre público, y
- * traducir los errores de Supabase Auth a mensajes para la persona.
+ * Reglas del acceso (specs 0003 y 0008): validar el correo, el código, el nombre público,
+ * el `@usuario`, la contraseña y el teléfono, y traducir los errores de Supabase Auth a
+ * mensajes para la persona.
  */
 
 export type FieldValidation =
@@ -55,6 +56,80 @@ export function validateDisplayName(raw: string): FieldValidation {
   return { ok: true, value };
 }
 
+/** Misma regla que la base (`private.normalize_username`): sin `@` inicial y en minúsculas. */
+const USERNAME_SHAPE = /^[a-z0-9_]{3,30}$/u;
+
+export function validateUsername(raw: string): FieldValidation {
+  const value = raw.trim().replace(/^@/u, "").toLowerCase();
+  if (!USERNAME_SHAPE.test(value)) {
+    return { ok: false, error: AUTH_MESSAGES.invalidUsername };
+  }
+  return { ok: true, value };
+}
+
+export const PASSWORD_MIN_LENGTH = 8;
+/** Límite de bcrypt, que usa Supabase Auth: lo que pase de 72 bytes no cuenta. */
+export const PASSWORD_MAX_BYTES = 72;
+
+/**
+ * Las reglas que se configuran en Supabase (longitud mínima 8, "letters and digits"):
+ * Auth exige una letra de la `a` a la `z` (mayúscula o minúscula) y un dígito del 0 al 9.
+ * La contraseña no se recorta: un espacio al inicio o al final también cuenta.
+ */
+export function validatePassword(raw: string): FieldValidation {
+  if (new TextEncoder().encode(raw).length > PASSWORD_MAX_BYTES) {
+    return { ok: false, error: AUTH_MESSAGES.passwordTooLong };
+  }
+  const longEnough = [...raw].length >= PASSWORD_MIN_LENGTH;
+  if (!longEnough || !/[a-z]/iu.test(raw) || !/[0-9]/u.test(raw)) {
+    return { ok: false, error: AUTH_MESSAGES.weakPassword };
+  }
+  return { ok: true, value: raw };
+}
+
+/** El teléfono es opcional: vacío es válido y se guarda como ausente. */
+export type PhoneValidation =
+  { ok: true; value: string | null } | { ok: false; error: string };
+
+/** Formato internacional (E.164), como el `check` de `profile_contacts`. */
+const E164_SHAPE = /^\+[1-9][0-9]{7,14}$/u;
+/** Un celular de Perú escrito sin prefijo: 9 dígitos que empiezan por 9. */
+const PERU_MOBILE_SHAPE = /^9[0-9]{8}$/u;
+
+export function validatePhone(raw: string): PhoneValidation {
+  const value = raw.replace(/[\s().-]/gu, "");
+  if (value === "") return { ok: true, value: null };
+  if (E164_SHAPE.test(value)) return { ok: true, value };
+  if (PERU_MOBILE_SHAPE.test(value)) return { ok: true, value: `+51${value}` };
+  return { ok: false, error: AUTH_MESSAGES.invalidPhone };
+}
+
+/** Con qué se identifica la persona al entrar con contraseña. */
+export type LoginIdentifier =
+  | { ok: true; kind: "email"; email: string }
+  | { ok: true; kind: "username"; username: string }
+  | { ok: false; error: string };
+
+/**
+ * Un `@` después del primer carácter significa correo; si no, es un `@usuario` (con o
+ * sin la `@` inicial).
+ */
+export function parseLoginIdentifier(raw: string): LoginIdentifier {
+  const value = raw.trim();
+  if (value === "")
+    return { ok: false, error: AUTH_MESSAGES.missingIdentifier };
+  if (value.indexOf("@", 1) > 0) {
+    const email = validateEmail(value);
+    return email.ok
+      ? { ok: true, kind: "email", email: email.value }
+      : { ok: false, error: email.error };
+  }
+  const username = validateUsername(value);
+  return username.ok
+    ? { ok: true, kind: "username", username: username.value }
+    : { ok: false, error: AUTH_MESSAGES.invalidIdentifier };
+}
+
 /** Lo que importa de un error de Supabase Auth para elegir el mensaje. */
 export interface AuthErrorInfo {
   code: string | undefined;
@@ -68,6 +143,16 @@ export const AUTH_MESSAGES = {
   notAuthorized: "Por ahora el acceso está limitado. Vuelve pronto.",
   invalidEmail: "Revisa el correo: falta algo.",
   unknown: "No pudimos completar el acceso. Inténtalo de nuevo.",
+  invalidUsername: "Usa de 3 a 30 letras minúsculas, números o _.",
+  usernameTaken: "Ese @usuario ya existe. Prueba con otro.",
+  weakPassword: "Usa al menos 8 caracteres, con una letra y un número.",
+  passwordTooLong: "La contraseña es demasiado larga: usa hasta 72 caracteres.",
+  samePassword: "La contraseña nueva debe ser distinta de la actual.",
+  invalidPhone: "Revisa el número: 9 dígitos o con el código de país (+51…).",
+  missingIdentifier: "Escribe tu @usuario o tu correo.",
+  invalidIdentifier: "Revisa el @usuario o el correo.",
+  invalidCredentials: "El @usuario, el correo o la contraseña no coinciden.",
+  emailNotConfirmed: "Confirma tu cuenta con el código que te enviamos.",
 } as const;
 
 /**
@@ -87,6 +172,14 @@ export function authErrorMessage(error: AuthErrorInfo): string {
     case "email_address_invalid":
     case "validation_failed":
       return AUTH_MESSAGES.invalidEmail;
+    case "invalid_credentials":
+      return AUTH_MESSAGES.invalidCredentials;
+    case "email_not_confirmed":
+      return AUTH_MESSAGES.emailNotConfirmed;
+    case "weak_password":
+      return AUTH_MESSAGES.weakPassword;
+    case "same_password":
+      return AUTH_MESSAGES.samePassword;
     default:
       return error.status === 429
         ? AUTH_MESSAGES.rateLimited

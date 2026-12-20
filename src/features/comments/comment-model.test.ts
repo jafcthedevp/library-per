@@ -228,6 +228,7 @@ describe("commentPermissions", () => {
     initials: "A",
     isAuthor: false,
     hasChosenName: true,
+    username: null,
   } as const;
   const author = { ...reader, id: "autor", isAuthor: true } as const;
 
@@ -318,6 +319,7 @@ describe("threadPermissions", () => {
     initials: "A",
     isAuthor: false,
     hasChosenName: true,
+    username: null,
   } as const;
 
   it("el dueño edita y borra; nunca se fija", () => {

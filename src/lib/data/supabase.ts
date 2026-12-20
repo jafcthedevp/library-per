@@ -107,6 +107,24 @@ export function readSupabasePublicEnv(env: Env): SupabasePublicEnv {
   };
 }
 
+/**
+ * Valida la clave secreta (spec 0008). Solo la lee el servidor (`secret-client.ts`) y
+ * nunca va en una variable `NEXT_PUBLIC_*`. Salta RLS, así que una clave publicable aquí
+ * sería un error de configuración, no una forma de bajar permisos.
+ */
+export function readSupabaseSecretKey(env: Env): string {
+  const value = env.SUPABASE_SECRET_KEY;
+  if (value === undefined || value.trim() === "") {
+    throw new SupabaseEnvError("Falta SUPABASE_SECRET_KEY (ver .env.example)");
+  }
+  const key = value.trim();
+  if (key.startsWith("sb_secret_")) return key;
+  if (legacyJwtRole(key) === "service_role") return key;
+  throw new SupabaseEnvError(
+    "SUPABASE_SECRET_KEY no es una clave secreta de Supabase (sb_secret_…)",
+  );
+}
+
 export interface AnonClientOptions {
   /** Para contar las peticiones en las pruebas contra la base (sin N+1). */
   fetch?: typeof fetch;

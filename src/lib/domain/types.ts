@@ -220,6 +220,8 @@ export type Viewer =
       isAuthor: boolean;
       /** false hasta que elige su nombre público. */
       hasChosenName: boolean;
+      /** `@usuario` sin la `@`; null en las cuentas anteriores a la spec 0008 hasta completarlas. */
+      username: string | null;
     };
 
 /**

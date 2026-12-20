@@ -38,6 +38,7 @@ export function member(
     initials: "AP",
     isAuthor: false,
     hasChosenName: true,
+    username: "ana_p",
     ...overrides,
   };
 }

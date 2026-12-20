@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { readSupabasePublicEnv, SupabaseEnvError } from "@/lib/data/supabase";
+import {
+  readSupabasePublicEnv,
+  readSupabaseSecretKey,
+  SupabaseEnvError,
+} from "@/lib/data/supabase";
 
 const URL_OK = "https://abcdefghijklmnop.supabase.co";
 const KEY_OK = "sb_publishable_abc123";
@@ -64,5 +68,30 @@ describe("readSupabasePublicEnv", () => {
     expect(() => read(URL_OK, "cualquier-cosa")).toThrow(
       "no parece una clave publicable",
     );
+  });
+});
+
+describe("readSupabaseSecretKey", () => {
+  it("acepta una clave secreta o la antigua con rol service_role", () => {
+    expect(
+      readSupabaseSecretKey({ SUPABASE_SECRET_KEY: " sb_secret_abc123 " }),
+    ).toBe("sb_secret_abc123");
+    const key = legacyKey("service_role");
+    expect(readSupabaseSecretKey({ SUPABASE_SECRET_KEY: key })).toBe(key);
+  });
+
+  it("falla si falta", () => {
+    expect(() => readSupabaseSecretKey({})).toThrow(SupabaseEnvError);
+    expect(() => readSupabaseSecretKey({ SUPABASE_SECRET_KEY: " " })).toThrow(
+      "Falta SUPABASE_SECRET_KEY",
+    );
+  });
+
+  it("rechaza una clave publicable, la anónima antigua o cualquier otra cosa", () => {
+    for (const value of [KEY_OK, legacyKey("anon"), "cualquier-cosa"]) {
+      expect(() =>
+        readSupabaseSecretKey({ SUPABASE_SECRET_KEY: value }),
+      ).toThrow("no es una clave secreta");
+    }
   });
 });
