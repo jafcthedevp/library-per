@@ -129,6 +129,53 @@ export interface Reader {
   isAuthor: boolean;
 }
 
+/** Una persona con perfil público (tiene `@usuario`), como se ve en listas y cabeceras. */
+export interface ProfilePerson {
+  id: string;
+  username: string;
+  displayName: string;
+  initials: string;
+  isAuthor: boolean;
+}
+
+/** El perfil público de `/@usuario` (spec 0006). */
+export interface PublicProfile extends ProfilePerson {
+  /** `null` si no escribió ninguna. */
+  bio: string | null;
+  followerCount: number;
+  followingCount: number;
+}
+
+/** Una persona en la lista de seguidores o de seguidos, con cuándo empezó a seguir. */
+export interface FollowEntry {
+  person: ProfilePerson;
+  followedAt: IsoDate;
+}
+
+/** Dónde sigue una lista de seguidores o seguidos: la última entrada mostrada. */
+export interface FollowCursor {
+  followedAt: IsoDate;
+  personId: string;
+}
+
+/** Una página de seguidores o seguidos; `next` es `null` si no hay más. */
+export interface FollowPage {
+  items: readonly FollowEntry[];
+  next: FollowCursor | null;
+}
+
+/** Qué lista de un perfil: quienes lo siguen o a quienes sigue. */
+export type FollowListKind = "followers" | "following";
+
+/** El perfil propio para editarlo (`/cuenta/perfil`). */
+export interface OwnProfileSettings {
+  /** `null` en cuentas anteriores a la spec 0008 que aún no lo eligieron. */
+  username: string | null;
+  bio: string | null;
+  /** Cuándo se eligió o cambió el `@usuario`; `null` si nunca o antes de la spec 0006. */
+  usernameChangedAt: IsoDate | null;
+}
+
 /** De dónde viene una cita: libro (posición en el estante) y capítulo. */
 export interface CitationSource {
   bookNumber: number;

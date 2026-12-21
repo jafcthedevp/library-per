@@ -31,3 +31,19 @@ export function threadsTag(bookSlug: string): string {
 export function reactionsTag(bookSlug: string): string {
   return `reactions:${bookSlug}`;
 }
+
+/**
+ * Un perfil público: su cabecera (biografía y conteos) y sus listas de seguidores y
+ * seguidos. Seguir o dejar de seguir refresca la de los dos perfiles.
+ */
+export function profileTag(profileId: string): string {
+  return `profile:${profileId}`;
+}
+
+/**
+ * La búsqueda de un `@usuario`, exista o no: elegir o cambiar un `@usuario` refresca la
+ * del nombre nuevo, que pudo quedar guardada como "no existe".
+ */
+export function usernameTag(username: string): string {
+  return `username:${username}`;
+}

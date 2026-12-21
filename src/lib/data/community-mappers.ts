@@ -60,7 +60,7 @@ export interface ReactionCountRow {
   total: number;
 }
 
-function isoDate(value: string, path: string): string {
+export function isoDate(value: string, path: string): string {
   if (Number.isNaN(Date.parse(value))) {
     throw new CatalogRowError(path, `fecha inválida: ${value}`);
   }

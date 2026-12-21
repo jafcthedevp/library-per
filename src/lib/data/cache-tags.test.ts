@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { commentsTag, reactionsTag, threadsTag } from "@/lib/data/cache-tags";
+import {
+  commentsTag,
+  profileTag,
+  reactionsTag,
+  threadsTag,
+  usernameTag,
+} from "@/lib/data/cache-tags";
 
 describe("etiquetas de caché de la comunidad", () => {
   it("separa los comentarios por destino", () => {
@@ -37,5 +43,14 @@ describe("etiquetas de caché de la comunidad", () => {
   it("hilos y reacciones van por libro", () => {
     expect(threadsTag("tradiciones")).toBe("threads:tradiciones");
     expect(reactionsTag("tradiciones")).toBe("reactions:tradiciones");
+  });
+});
+
+describe("etiquetas de caché de los perfiles", () => {
+  it("separan el perfil por id y la búsqueda por @usuario", () => {
+    expect(profileTag("0b6c9a52-3f4e-4f1a-9a39-6c2a1f0e7d11")).toBe(
+      "profile:0b6c9a52-3f4e-4f1a-9a39-6c2a1f0e7d11",
+    );
+    expect(usernameTag("lucia")).toBe("username:lucia");
   });
 });
