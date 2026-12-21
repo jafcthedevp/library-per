@@ -16,7 +16,11 @@ import {
   reportCountLabel,
   writerLabel,
 } from "@/features/moderation/moderation-model";
-import { moderationComment, moderationThread } from "@/test/moderation";
+import {
+  moderationComment,
+  moderationQuote,
+  moderationThread,
+} from "@/test/moderation";
 
 const ID = "0b6f6c1e-7a4b-4c1d-9a51-3f0c2b9d1a01";
 const QUOTE_ID = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c03";
@@ -29,6 +33,9 @@ describe("readModerationRequest", () => {
         { action, target: { kind: "thread", id: ID } },
       );
     }
+    expect(
+      readModerationRequest({ action: "unhide", kind: "quote", id: ID }),
+    ).toEqual({ action: "unhide", target: { kind: "quote", id: ID } });
   });
 
   it("rechaza lo que no tiene forma de petición", () => {
@@ -44,7 +51,7 @@ describe("readModerationRequest", () => {
       readModerationRequest({ action: "hide", kind: "comment", id: ID }),
     ).toBeNull();
     expect(
-      readModerationRequest({ action: "delete", kind: "quote", id: ID }),
+      readModerationRequest({ action: "delete", kind: "profile", id: ID }),
     ).toBeNull();
     expect(
       readModerationRequest({ action: "delete", kind: "comment", id: "x" }),
@@ -89,6 +96,12 @@ describe("itemHeading e itemHref", () => {
       "Comentario en el hilo «El final» de Amor en Lima",
     );
     expect(itemHref(item)).toBe(`/libros/amor-en-lima/hilos/${THREAD_ID}`);
+  });
+
+  it("un Quote lleva al capítulo que cita", () => {
+    const item = moderationQuote({ chapterNumber: 2 });
+    expect(itemHeading(item)).toBe("Quote de Amor en Lima · Capítulo 2");
+    expect(itemHref(item)).toBe("/libros/amor-en-lima/leer/2");
   });
 
   it("un hilo lleva a su página", () => {
@@ -153,6 +166,15 @@ describe("acciones", () => {
     expect(actionLabel("delete", moderationComment({ isReply: true }))).toBe(
       "Borrar la respuesta de Ana Pérez",
     );
+    expect(actionLabel("unhide", moderationQuote())).toBe(
+      "Volver a mostrar el Quote de Carla",
+    );
+    expect(actionLabel("dismiss", moderationQuote())).toBe(
+      "Descartar reportes del Quote de Carla",
+    );
+    expect(actionLabel("delete", moderationQuote())).toBe(
+      "Borrar el Quote de Carla",
+    );
   });
 
   it("pregunta antes de borrar", () => {
@@ -164,6 +186,9 @@ describe("acciones", () => {
     );
     expect(deleteQuestion(moderationThread())).toBe(
       "¿Borrar este hilo? También se borran sus respuestas.",
+    );
+    expect(deleteQuestion(moderationQuote())).toBe(
+      "¿Borrar este Quote? También se borran sus Me gusta y comentarios.",
     );
   });
 
@@ -181,6 +206,7 @@ describe("acciones", () => {
       "Respuesta borrada.",
     );
     expect(doneMessage("delete", moderationThread())).toBe("Hilo borrado.");
+    expect(doneMessage("delete", moderationQuote())).toBe("Quote borrado.");
   });
 });
 

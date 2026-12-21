@@ -80,29 +80,54 @@ export function readModerationRequest(
   return target === null ? null : { action, target };
 }
 
-/** "Comentario", "Respuesta" o "Hilo". */
-function itemNoun(item: ModerationItem): string {
-  if (item.kind === "thread") return "Hilo";
-  return item.isReply ? "Respuesta" : "Comentario";
+/** Cómo se nombra lo que hay en una tarjeta, en cada forma que usan los textos. */
+interface ItemNoun {
+  title: string;
+  withArticle: string;
+  /** Con "de" delante. */
+  of: string;
 }
 
-/** El mismo nombre en minúsculas y con su artículo: "el comentario", "la respuesta". */
-function itemNounWithArticle(item: ModerationItem): string {
-  if (item.kind === "thread") return "el hilo";
-  return item.isReply ? "la respuesta" : "el comentario";
-}
+const COMMENT_NOUN: ItemNoun = {
+  title: "Comentario",
+  withArticle: "el comentario",
+  of: "del comentario",
+};
+const REPLY_NOUN: ItemNoun = {
+  title: "Respuesta",
+  withArticle: "la respuesta",
+  of: "de la respuesta",
+};
+const THREAD_NOUN: ItemNoun = {
+  title: "Hilo",
+  withArticle: "el hilo",
+  of: "del hilo",
+};
+const QUOTE_NOUN: ItemNoun = {
+  title: "Quote",
+  withArticle: "el Quote",
+  of: "del Quote",
+};
 
-/** Con "de" delante: "del comentario", "del hilo", "de la respuesta". */
-function ofItemNoun(item: ModerationItem): string {
-  if (item.kind === "thread") return "del hilo";
-  return item.isReply ? "de la respuesta" : "del comentario";
+function itemNoun(item: ModerationItem): ItemNoun {
+  switch (item.kind) {
+    case "comment":
+      return item.isReply ? REPLY_NOUN : COMMENT_NOUN;
+    case "thread":
+      return THREAD_NOUN;
+    case "quote":
+      return QUOTE_NOUN;
+  }
 }
 
 /** Título de la tarjeta: qué es y dónde está. */
 export function itemHeading(item: ModerationItem): string {
-  const noun = itemNoun(item);
+  const noun = itemNoun(item).title;
   const title = item.book.title;
   if (item.kind === "thread") return `${noun} en ${title}`;
+  if (item.kind === "quote") {
+    return `${noun} de ${title} · Capítulo ${item.chapterNumber}`;
+  }
   switch (item.place.kind) {
     case "book":
       return `${noun} en ${title}`;
@@ -119,6 +144,7 @@ export function itemHeading(item: ModerationItem): string {
 export function itemHref(item: ModerationItem): string {
   const slug = item.book.slug;
   if (item.kind === "thread") return routes.thread(slug, item.id);
+  if (item.kind === "quote") return routes.chapter(slug, item.chapterNumber);
   switch (item.place.kind) {
     case "book":
       return routes.book(slug);
@@ -162,14 +188,15 @@ export function actionLabel(
   action: ModerationAction,
   item: ModerationItem,
 ): string {
+  const noun = itemNoun(item);
   const writer = item.writer.displayName;
   switch (action) {
     case "unhide":
-      return `Volver a mostrar ${itemNounWithArticle(item)} de ${writer}`;
+      return `Volver a mostrar ${noun.withArticle} de ${writer}`;
     case "dismiss":
-      return `Descartar reportes ${ofItemNoun(item)} de ${writer}`;
+      return `Descartar reportes ${noun.of} de ${writer}`;
     case "delete":
-      return `Borrar ${itemNounWithArticle(item)} de ${writer}`;
+      return `Borrar ${noun.withArticle} de ${writer}`;
   }
 }
 
@@ -184,6 +211,9 @@ export function availableActions(
 export function deleteQuestion(item: ModerationItem): string {
   if (item.kind === "thread") {
     return "¿Borrar este hilo? También se borran sus respuestas.";
+  }
+  if (item.kind === "quote") {
+    return "¿Borrar este Quote? También se borran sus Me gusta y comentarios.";
   }
   return item.isReply
     ? "¿Borrar esta respuesta?"
@@ -201,7 +231,7 @@ export function doneMessage(
     case "dismiss":
       return MODERATION_MESSAGES.dismissed;
     case "delete":
-      return `${itemNoun(item)} ${item.kind === "comment" && item.isReply ? "borrada" : "borrado"}.`;
+      return `${itemNoun(item).title} ${item.kind === "comment" && item.isReply ? "borrada" : "borrado"}.`;
   }
 }
 

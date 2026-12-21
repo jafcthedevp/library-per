@@ -37,8 +37,8 @@ describe("la cola como anónimo", () => {
 });
 
 describe("resolver como anónimo", () => {
-  it("no puede descartar reportes de comentarios ni de hilos", async () => {
-    for (const kind of ["comment", "thread"] as const) {
+  it("no puede descartar reportes de comentarios, hilos ni Quotes", async () => {
+    for (const kind of ["comment", "thread", "quote"] as const) {
       const result = await dismissReports(client, { kind, id: MISSING });
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.code).toBe(PERMISSION_DENIED);

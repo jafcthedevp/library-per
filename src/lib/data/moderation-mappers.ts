@@ -9,7 +9,7 @@ import type { ModerationItem, ModerationPlace } from "@/lib/domain/types";
 
 /** Columnas que pide la cola (sin `is_hidden`: solo sirve para ordenar). */
 export const MODERATION_COLUMNS =
-  "kind, id, body, topic, citation_text, is_reply, place, writer_name, writer_username, created_at, hidden_at, report_count, last_reported_at, book_slug, book_title, chapter_number, quote_id, thread_id, thread_topic" as const;
+  "kind, id, body, topic, citation_text, is_reply, place, writer_name, writer_username, created_at, hidden_at, report_count, last_reported_at, book_slug, book_title, chapter_number, quote_id, thread_id, thread_topic, note" as const;
 
 export type ModerationRow = Pick<
   Tables<"moderation_queue">,
@@ -32,6 +32,7 @@ export type ModerationRow = Pick<
   | "quote_id"
   | "thread_id"
   | "thread_topic"
+  | "note"
 >;
 
 function reportCount(value: number | null, path: string): number {
@@ -119,6 +120,13 @@ export function toModerationItem(
         ...base,
         kind: "thread",
         topic: required(row.topic, `${path}.topic`),
+      };
+    case "quote":
+      return {
+        ...base,
+        kind: "quote",
+        chapterNumber: required(row.chapter_number, `${path}.chapter_number`),
+        note: row.note,
       };
     default:
       throw new CatalogRowError(

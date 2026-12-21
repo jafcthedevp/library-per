@@ -31,6 +31,7 @@ function row(overrides: Partial<ModerationRow> = {}): ModerationRow {
     quote_id: null,
     thread_id: null,
     thread_topic: null,
+    note: null,
     ...overrides,
   };
 }
@@ -114,6 +115,42 @@ describe("toModerationItem", () => {
     });
   });
 
+  it("convierte un Quote oculto con su nota y su capítulo", () => {
+    expect(
+      toModerationItem(
+        row({
+          kind: "quote",
+          id: QUOTE_ID,
+          body: "Era muy tarde",
+          place: "chapter",
+          chapter_number: 3,
+          quote_id: QUOTE_ID,
+          note: "Me encantó.",
+          hidden_at: "2026-12-20T10:00:00+00:00",
+          report_count: 3,
+        }),
+      ),
+    ).toEqual({
+      kind: "quote",
+      id: QUOTE_ID,
+      writer: { displayName: "Ana Pérez", username: "ana_p" },
+      book: { slug: "amor-en-lima", title: "Amor en Lima" },
+      body: "Era muy tarde",
+      chapterNumber: 3,
+      note: "Me encantó.",
+      createdAt: "2026-12-19T10:00:00+00:00",
+      hiddenAt: "2026-12-20T10:00:00+00:00",
+      reportCount: 3,
+      lastReportedAt: "2026-12-20T09:00:00+00:00",
+    });
+  });
+
+  it("rechaza un Quote sin capítulo", () => {
+    expect(() => toModerationItem(row({ kind: "quote" }))).toThrow(
+      "moderation_queue.chapter_number",
+    );
+  });
+
   it("rechaza un lugar sin sus datos", () => {
     expect(() => toModerationItem(row({ place: "chapter" }))).toThrow(
       "moderation_queue.chapter_number",
@@ -127,8 +164,8 @@ describe("toModerationItem", () => {
   });
 
   it("rechaza tipos y lugares desconocidos", () => {
-    expect(() => toModerationItem(row({ kind: "quote" }))).toThrow(
-      "tipo desconocido: quote",
+    expect(() => toModerationItem(row({ kind: "review" }))).toThrow(
+      "tipo desconocido: review",
     );
     expect(() => toModerationItem(row({ kind: null }))).toThrow(
       "tipo desconocido: null",

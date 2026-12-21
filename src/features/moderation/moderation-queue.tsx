@@ -273,9 +273,20 @@ function ModerationCard({
           {item.kind === "thread" && (
             <p className="font-serif text-lg">{item.topic}</p>
           )}
-          <p className="text-[15px] leading-relaxed whitespace-pre-line">
-            {item.body}
-          </p>
+          {item.kind === "quote" ? (
+            <blockquote className="font-serif text-lg whitespace-pre-line">
+              “{item.body}”
+            </blockquote>
+          ) : (
+            <p className="text-[15px] leading-relaxed whitespace-pre-line">
+              {item.body}
+            </p>
+          )}
+          {item.kind === "quote" && item.note !== null && (
+            <p className="text-[15px] leading-relaxed whitespace-pre-line">
+              <span className="text-ink-muted">Nota:</span> {item.note}
+            </p>
+          )}
           <p className="text-sm text-ink-muted">
             {reportCountLabel(item)}
             {item.lastReportedAt !== null && (

@@ -19,6 +19,11 @@ import {
 } from "@/lib/data/community-writes";
 import { dismissReports } from "@/lib/data/moderation-writes";
 import {
+  deleteQuote,
+  unhideQuote,
+  type QuoteChange,
+} from "@/lib/data/quote-writes";
+import {
   deleteThread,
   unhideThread,
   type ThreadChange,
@@ -32,6 +37,7 @@ import {
   type ModerationAction,
   type ModerationResult,
 } from "@/features/moderation/moderation-model";
+import { refreshQuote } from "@/features/quotes/quote-cache";
 import type { StudioOperation } from "@/features/studio/studio-errors";
 import {
   readAuthorSession,
@@ -44,13 +50,15 @@ const OPERATIONS: Record<ModerationAction, StudioOperation> = {
   delete: "delete-reported",
 };
 
-type TargetChange = CommentChange | ThreadChange;
+type TargetChange = CommentChange | ThreadChange | QuoteChange;
 
 /** Invalida la caché pública del lugar de lo que cambió. */
 function refreshPlace(change: TargetChange): void {
   if (change.kind === "missing") return;
   if ("bookSlug" in change) {
     updateTag(threadsTag(change.bookSlug));
+  } else if ("ownerId" in change) {
+    refreshQuote(change);
   } else if (change.target !== null) {
     refreshComments(change.target);
   }
@@ -60,21 +68,31 @@ function unhide(
   client: CatalogClient,
   target: ModerationTarget,
 ): Promise<WriteResult<TargetChange>> {
-  return target.kind === "comment"
-    ? unhideComment(client, target.id)
-    : unhideThread(client, target.id);
+  switch (target.kind) {
+    case "comment":
+      return unhideComment(client, target.id);
+    case "thread":
+      return unhideThread(client, target.id);
+    case "quote":
+      return unhideQuote(client, target.id);
+  }
 }
 
 function remove(
   client: CatalogClient,
   target: ModerationTarget,
 ): Promise<WriteResult<TargetChange>> {
-  return target.kind === "comment"
-    ? deleteComment(client, target.id)
-    : deleteThread(client, target.id);
+  switch (target.kind) {
+    case "comment":
+      return deleteComment(client, target.id);
+    case "thread":
+      return deleteThread(client, target.id);
+    case "quote":
+      return deleteQuote(client, target.id);
+  }
 }
 
-/** Vuelve a mostrar, descarta los reportes o borra un comentario o hilo de la cola. */
+/** Vuelve a mostrar, descarta los reportes o borra un comentario, hilo o Quote de la cola. */
 export async function moderateItem(input: unknown): Promise<ModerationResult> {
   const request = readModerationRequest(input);
   if (request === null) {

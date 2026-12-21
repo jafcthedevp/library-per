@@ -8,7 +8,11 @@ import {
   ModerationQueueView,
   type ModerateAction,
 } from "@/features/moderation/moderation-queue";
-import { moderationComment, moderationThread } from "@/test/moderation";
+import {
+  moderationComment,
+  moderationQuote,
+  moderationThread,
+} from "@/test/moderation";
 
 const HIDDEN_ID = "0b6f6c1e-7a4b-4c1d-9a51-3f0c2b9d1a01";
 const REPORTED_ID = "1c7a7d2f-8b5c-4d2e-8b62-4a1d3c0e2b11";
@@ -118,6 +122,42 @@ describe("ModerationQueueView", () => {
     expect(
       within(thread).getByRole("button", { name: "Borrar el hilo de Beto" }),
     ).toBeInTheDocument();
+  });
+
+  it("un Quote muestra el fragmento, su nota y su lugar, y se puede borrar", async () => {
+    const user = userEvent.setup();
+    const quote = moderationQuote({ note: "Me quedé pensando." });
+    const moderate = moderateWith({ status: "done" });
+    renderQueue({ hidden: [], reported: [quote], hasMore: false }, moderate);
+
+    const card = screen.getByRole("article", {
+      name: "Quote de Amor en Lima · Capítulo 2",
+    });
+    expect(
+      within(card).getByText("“Era muy tarde y nadie llamó.”"),
+    ).toBeInTheDocument();
+    expect(within(card).getByText(/Me quedé pensando\./u)).toHaveTextContent(
+      "Nota: Me quedé pensando.",
+    );
+
+    await user.click(
+      within(card).getByRole("button", { name: "Borrar el Quote de Carla" }),
+    );
+    await user.click(within(card).getByRole("button", { name: "Borrar" }));
+    expect(moderate).toHaveBeenCalledWith({
+      action: "delete",
+      kind: "quote",
+      id: quote.id,
+    });
+    expect(await screen.findByText("Quote borrado.")).toBeInTheDocument();
+  });
+
+  it("un Quote sin nota no la anuncia", () => {
+    renderQueue(
+      { hidden: [], reported: [moderationQuote()], hasMore: false },
+      moderateWith({ status: "done" }),
+    );
+    expect(screen.queryByText(/Nota:/u)).not.toBeInTheDocument();
   });
 
   it("sin pendientes dice que no hay nada que revisar", () => {

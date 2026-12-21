@@ -355,7 +355,7 @@ interface ModerationItemBase {
   lastReportedAt: IsoDate | null;
 }
 
-/** Un comentario o hilo pendiente de revisar: oculto, reportado o las dos cosas. */
+/** Un comentario, hilo o Quote pendiente de revisar: oculto, reportado o las dos cosas. */
 export type ModerationItem =
   | (ModerationItemBase & {
       kind: "comment";
@@ -363,9 +363,15 @@ export type ModerationItem =
       isReply: boolean;
       place: ModerationPlace;
     })
-  | (ModerationItemBase & { kind: "thread"; topic: string });
+  | (ModerationItemBase & { kind: "thread"; topic: string })
+  /** `body` es el fragmento citado. */
+  | (ModerationItemBase & {
+      kind: "quote";
+      chapterNumber: number;
+      note: string | null;
+    });
 
-/** Qué se modera: un comentario o un hilo, por su id. */
+/** Qué se modera: un comentario, un hilo o un Quote, por su id. */
 export interface ModerationTarget {
   kind: ModerationItem["kind"];
   id: string;

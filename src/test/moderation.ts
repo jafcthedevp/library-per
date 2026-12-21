@@ -3,6 +3,7 @@ import type { ModerationItem } from "@/lib/domain/types";
 
 type CommentItem = Extract<ModerationItem, { kind: "comment" }>;
 type ThreadItem = Extract<ModerationItem, { kind: "thread" }>;
+type QuoteItem = Extract<ModerationItem, { kind: "quote" }>;
 
 export function moderationComment(
   overrides: Partial<CommentItem> = {},
@@ -38,6 +39,23 @@ export function moderationThread(
     hiddenAt: null,
     reportCount: 2,
     lastReportedAt: "2026-12-20T08:00:00Z",
+    ...overrides,
+  };
+}
+
+export function moderationQuote(overrides: Partial<QuoteItem> = {}): QuoteItem {
+  return {
+    kind: "quote",
+    id: "7c1f0a2b-3d4e-4f5a-8b6c-9d0e1f2a3b04",
+    writer: { displayName: "Carla", username: "carla_lee" },
+    book: { slug: "amor-en-lima", title: "Amor en Lima" },
+    body: "Era muy tarde y nadie llamó.",
+    chapterNumber: 2,
+    note: null,
+    createdAt: "2026-12-18T10:00:00Z",
+    hiddenAt: null,
+    reportCount: 1,
+    lastReportedAt: "2026-12-20T07:00:00Z",
     ...overrides,
   };
 }

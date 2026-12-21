@@ -25,13 +25,15 @@ export function splitModerationQueue(
 
 /**
  * Lee el destino de una acción de moderación desde el formulario (`kind` e `id`).
- * Devuelve `null` si no es un comentario o un hilo con un UUID válido.
+ * Devuelve `null` si no es un comentario, un hilo o un Quote con un UUID válido.
  */
 export function parseModerationTarget(
   kind: string,
   id: string,
 ): ModerationTarget | null {
   if (!isUuid(id)) return null;
-  if (kind === "comment" || kind === "thread") return { kind, id };
+  if (kind === "comment" || kind === "thread" || kind === "quote") {
+    return { kind, id };
+  }
   return null;
 }

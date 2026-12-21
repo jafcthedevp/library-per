@@ -57,7 +57,7 @@ describe("splitModerationQueue", () => {
 });
 
 describe("parseModerationTarget", () => {
-  it("acepta un comentario o un hilo con UUID", () => {
+  it("acepta un comentario, un hilo o un Quote con UUID", () => {
     expect(parseModerationTarget("comment", ID)).toEqual({
       kind: "comment",
       id: ID,
@@ -66,10 +66,14 @@ describe("parseModerationTarget", () => {
       kind: "thread",
       id: ID,
     });
+    expect(parseModerationTarget("quote", ID)).toEqual({
+      kind: "quote",
+      id: ID,
+    });
   });
 
   it("rechaza otros tipos", () => {
-    expect(parseModerationTarget("quote", ID)).toBeNull();
+    expect(parseModerationTarget("profile", ID)).toBeNull();
     expect(parseModerationTarget("", ID)).toBeNull();
     expect(parseModerationTarget("Comment", ID)).toBeNull();
   });
