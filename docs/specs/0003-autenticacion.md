@@ -119,6 +119,10 @@ Nunca lleva el correo: lo que llega al cliente es el nombre y las iniciales.
   Components no pueden poner cookies; las refresca `proxy.ts`). No recibe `setAll`: si
   alguna vez necesitara escribir, `@supabase/ssr` deja un aviso en el registro del servidor,
   y ese aviso señala un fallo de `proxy.ts` (mejor que un `setAll` vacío que lo callaría).
+  Espera a `io()` antes de crear el cliente: con una sesión guardada, Supabase lee la hora
+  al crearlo, y con `partialPrefetching` Next también prepara páginas por adelantado con las
+  cookies disponibles, donde leer la hora es un error ("unstable value `Date.now()`"). Así,
+  además, nada de la sesión entra en una página precargada.
 - `createActionClient()` para Server Actions y Route Handlers: lee y escribe cookies.
 - `getViewer()`: llama a `getClaims()` y, con sesión, lee el perfil propio (id, nombre,
   iniciales, rol, `name_chosen`) en una petición; devuelve `Viewer`. Sin cookie de sesión no
