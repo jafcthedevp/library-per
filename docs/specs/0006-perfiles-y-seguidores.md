@@ -1,6 +1,6 @@
 # 0006 · Perfiles y seguidores
 
-- **Estado:** En curso (bloques 1 y 2 hechos, 2026-12-20)
+- **Estado:** En curso (bloques 1, 2 y 3 hechos, 2026-12-20)
 - **Fecha:** 2026-12-16
 - **Fase:** 2 · Comunidad
 - **Depende de:** 0002 (esquema), 0003 (sesión), 0004 (Quotes del Estudio,
@@ -174,9 +174,11 @@ Estudio), la pantalla Citar tiene "Publicar" deshabilitado y no hay perfiles pú
 - La migración rellena `owner_id` con un `update`: se aplica con `pnpm db:run` y se
   registra en `schema_migrations` (el MCP rechaza `update`).
 - RLS de `quotes`: leer si el capítulo es visible y (`hidden_at is null` o es el dueño o el
-  autor); borrar el dueño o el autor (además de `can_manage_chapter`, como hoy);
-  `update (hidden_at)` solo el autor (trigger `jf_author_only`). Insertar, solo por las
+  autor); borrar el dueño, quien gestiona el libro (`can_manage_chapter`, como hoy) y, si
+  no está destacado, el autor; `update (hidden_at)` solo el autor. Insertar, solo por las
   funciones.
+- `public.following_quotes(p_limit, p_before, p_before_id)` (migración 3,
+  `quotes_de_seguidos`): las filas del feed Siguiendo (ver "Consultas").
 - `moderation_queue` (0009) suma los Quotes: `kind = 'quote'`, `body` = fragmento, nueva
   columna `note`, lugar `chapter`.
 
@@ -191,9 +193,10 @@ Estudio), la pantalla Citar tiene "Publicar" deshabilitado y no hay perfiles pú
   comparación de filas, así que el cursor va como `created_at <= x and (created_at < x or
 (created_at = x and persona < y))`: el `<=` es redundante, pero es lo que Postgres usa como
   condición del índice (un `or` solo queda como filtro y recorrería desde lo más nuevo).
-- **Siguiendo** (`viewer-state`, sin caché): Quotes con
-  `owner_id in (select followee_id from follows where follower_id = auth.uid())`, `order by
-created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain analyze`.
+- **Siguiendo** (`viewer-state`, sin caché): la función `following_quotes` toma los más
+  nuevos de cada persona seguida con `quotes (owner_id, created_at desc)` y ordena solo
+  esos, con keyset `(created_at, id)`. PostgREST embebe el dueño, el libro y los Me gusta
+  sobre su resultado.
 - **Quién mira:** si sigue al perfil (una fila por clave primaria) y sus Me gusta, fuera de
   la caché, como `CommunityViewerState`.
 - **Caché:** seguir o dejar de seguir invalida `profile:<id>` de los dos (cabecera y
@@ -240,15 +243,15 @@ created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain an
 - [ ] Cambiar el `@usuario` se permite a los 30 días del anterior y no antes; un nombre
       reservado se rechaza (prueba SQL y de la app).
 - [x] Nadie puede seguirse a sí mismo ni seguir dos veces a la misma persona.
-- [ ] Seguir actualiza el botón y el número de seguidores; sin sesión lleva a entrar.
-- [ ] Un Quote cuyo texto no está en el capítulo publicado es rechazado por la base.
-- [ ] Dos personas pueden publicar la misma frase; la misma persona no puede repetirla.
+- [x] Seguir actualiza el botón y el número de seguidores; sin sesión lleva a entrar.
+- [x] Un Quote cuyo texto no está en el capítulo publicado es rechazado por la base.
+- [x] Dos personas pueden publicar la misma frase; la misma persona no puede repetirla.
 - [ ] Un Quote publicado aparece en el perfil de su dueño y en Siguiendo de sus seguidores,
       no en el de otros ni en Para ti.
-- [ ] Un Quote con 3 reportes se oculta y aparece en la cola de moderación.
+- [x] Un Quote con 3 reportes se oculta y aparece en la cola de moderación.
 - [ ] Sin sesión, Seguir y Publicar llevan a entrar y no envían nada.
 - [ ] Los nombres de comentarios, hilos y Quotes enlazan al perfil. (Comentarios e hilos: hecho.)
-- [ ] Las consultas del perfil, las listas y Siguiendo usan índices (`explain analyze`).
+- [x] Las consultas del perfil, las listas y Siguiendo usan índices (`explain analyze`).
 
 ## Pruebas
 
@@ -337,8 +340,44 @@ created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain an
 - Una cuenta registrada tiene perfil público desde que se crea, aunque aún no confirme el
   correo: el perfil nace en el registro (0008).
 - Revisado sin sesión en el servidor de producción local a 1440 y 390 px: sin errores de
-  consola ni de hidratación, sin desborde, áreas de 44 px y orden de Tab. **Pendiente, con
-  sesión:** seguir, "Ver más" con datos y editar el perfil (prueba manual del autor).
+  consola ni de hidratación, sin desborde, áreas de 44 px y orden de Tab. Con sesión (seguir,
+  "Ver más" con datos y editar el perfil) lo probó el autor.
+
+## Resultado del bloque 3 (2026-12-20)
+
+- Migraciones `20261221021037_quotes_de_lectores` y `20261221021323_quotes_de_seguidos`
+  aplicadas. `quotes` estaba vacía: no hubo filas que rellenar.
+  `supabase/tests/0006_quotes_de_lectores.sql` (56 casos) pasa, igual que el resto de las
+  pruebas SQL.
+- **Espacios:** quien lee cita lo que selecciona en pantalla, y ahí los saltos entre versos
+  llegan como espacios. `fragment_in_blocks` y `quoteAnchors` cuentan ahora los espacios y
+  saltos seguidos como uno; si no, ninguna estrofa de un poema se podría citar.
+- **Destacar lo ya publicado:** si el autor marca en el Estudio un fragmento que ya había
+  publicado como lector, ese Quote pasa al feed en vez de responder "Ese fragmento ya es un
+  Quote" sin que aparezca en la lista del Estudio.
+- **Sin trigger para `hidden_at`:** la política de `update` ya es solo del autor, así que un
+  lector no cambia ninguna fila; `jf_author_only` nunca se lanzaría. En los comentarios el
+  trigger hace falta porque su dueño sí puede editarlos.
+- **Borrar:** un Quote destacado de un libro ajeno solo lo quita quien gestiona ese libro
+  (regla de 0004); el autor borra los de lectores.
+- **Siguiendo con una función** en vez del `in (select …)` previsto: el embebido de
+  PostgREST recorría los Quotes de todo el sitio. Medido con datos sintéticos (40 000
+  Quotes, 200 personas seguidas, deshechos): 115 ms frente a unos 17 ms.
+- El feed, el lector y el Estudio piden solo Quotes con `feed_position`: los de lectores no
+  entran en Para ti, en Este libro ni en las anclas.
+- Capa de datos lista para el bloque 4 (aún sin pantalla): `publishQuote`, `deleteQuote`
+  (también la usa el Estudio), `unhideQuote`, `insertQuoteReport`, `getProfileQuotes` y
+  `getFollowingQuotes`. `refreshQuote` refresca la página del Quote, el perfil del dueño y,
+  si está destacado, el catálogo.
+- Cola de moderación: "Quote de {libro} · Capítulo N" con el fragmento y la nota; el título
+  enlaza al capítulo, porque la página de un Quote oculto da 404.
+- Asesores: seguridad sin avisos nuevos; rendimiento, solo índices nuevos sin usar
+  (`quotes` y `reports` no tienen filas).
+- `explain analyze` con los mismos datos sintéticos: los Quotes de un perfil usan
+  `quotes_owner_created_idx` con `owner_id` y `created_at <=` como condición.
+- **Pendiente para el bloque 4:** una selección que abarca dos párrafos o pasa de 280
+  caracteres (Citar la corta con "…") no está tal cual en el capítulo y la base la rechaza:
+  Citar debe avisarlo antes de publicar.
 
 ## Decisiones y desviaciones
 
