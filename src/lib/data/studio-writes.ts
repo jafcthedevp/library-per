@@ -200,20 +200,3 @@ export async function createQuotes(
   }
   return { ok: true, value: data };
 }
-
-/**
- * Quita un Quote (RLS: solo el dueño del libro); la base borra en cascada sus Me gusta y
- * comentarios. `false` si no se borró nada (ya no existe o no es del autor).
- */
-export async function deleteQuote(
-  client: CatalogClient,
-  quoteId: string,
-): Promise<WriteResult<boolean>> {
-  const { data, error } = await client
-    .from("quotes")
-    .delete()
-    .eq("id", quoteId)
-    .select("id");
-  if (error) return { ok: false, error };
-  return { ok: true, value: data.length > 0 };
-}

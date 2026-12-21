@@ -159,6 +159,16 @@ describe("catálogo en Supabase (anónimo)", () => {
     ).resolves.toBeNull();
   });
 
+  it("el feed deja fuera los Quotes de lectores (sin posición)", async () => {
+    const { count, error } = await client
+      .from("quotes")
+      .select("id", { count: "exact" })
+      .not("feed_position", "is", null)
+      .limit(0);
+    expect(error).toBeNull();
+    await expect(queryQuoteFeed(client)).resolves.toHaveLength(count ?? 0);
+  });
+
   it("word_count coincide con countWords en todos los capítulos publicados", async () => {
     const { data, error } = await client
       .from("chapters")

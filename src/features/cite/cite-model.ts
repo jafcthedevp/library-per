@@ -1,13 +1,15 @@
-import type { HexColor } from "@/lib/domain/types";
+import type { HexColor, QuoteColor } from "@/lib/domain/types";
 import { normalizeSelection } from "@/features/reader/reader-model";
 
 export const QUOTE_CARD_COLORS = [
   { id: "vino", name: "Vino", color: "#5A1F27" },
   { id: "verde-azulado", name: "Verde azulado", color: "#1F3F43" },
   { id: "indigo", name: "Índigo", color: "#272A5E" },
-] as const satisfies readonly { id: string; name: string; color: HexColor }[];
-
-export type QuoteCardColorId = (typeof QUOTE_CARD_COLORS)[number]["id"];
+] as const satisfies readonly {
+  id: QuoteColor;
+  name: string;
+  color: HexColor;
+}[];
 
 /**
  * Lee el texto a citar desde el parámetro de búsqueda. Si llega varias veces se

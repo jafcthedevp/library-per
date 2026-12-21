@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   commentsTag,
   profileTag,
+  quoteTag,
   reactionsTag,
   threadsTag,
   usernameTag,
@@ -43,6 +44,14 @@ describe("etiquetas de caché de la comunidad", () => {
   it("hilos y reacciones van por libro", () => {
     expect(threadsTag("tradiciones")).toBe("threads:tradiciones");
     expect(reactionsTag("tradiciones")).toBe("reactions:tradiciones");
+  });
+});
+
+describe("etiqueta de caché de un Quote", () => {
+  it("es distinta de la de sus comentarios", () => {
+    const quoteId = "0b6c9a52-3f4e-4f1a-9a39-6c2a1f0e7d11";
+    expect(quoteTag(quoteId)).toBe(`quote:${quoteId}`);
+    expect(quoteTag(quoteId)).not.toBe(commentsTag({ kind: "quote", quoteId }));
   });
 });
 

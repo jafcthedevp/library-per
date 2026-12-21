@@ -6,11 +6,11 @@ import { useId, useState } from "react";
 import { cn } from "@/lib/cn";
 import { CITE_TEXT_PARAM } from "@/lib/routes";
 import { SITE_NAME } from "@/lib/site";
+import type { QuoteColor } from "@/lib/domain/types";
 import { QUOTE_MAX_LENGTH } from "@/features/reader/reader-model";
 import {
   QUOTE_CARD_COLORS,
   citeTextFromParam,
-  type QuoteCardColorId,
 } from "@/features/cite/cite-model";
 
 interface QuoteComposerProps {
@@ -27,7 +27,7 @@ export function QuoteComposer({
 }: QuoteComposerProps) {
   const searchParams = useSearchParams();
   const text = citeTextFromParam(searchParams.get(CITE_TEXT_PARAM));
-  const [colorId, setColorId] = useState<QuoteCardColorId>("vino");
+  const [colorId, setColorId] = useState<QuoteColor>("vino");
   const commentId = useId();
   const cardColor =
     QUOTE_CARD_COLORS.find((option) => option.id === colorId) ??

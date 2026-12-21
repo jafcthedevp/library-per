@@ -12,7 +12,6 @@ import {
   createOwnChapter,
   createQuotes,
   deleteLastChapter,
-  deleteQuote,
   discardChapterChanges,
   publishChapter,
   saveChapter,
@@ -70,11 +69,6 @@ describe("escrituras del Estudio (anónimo)", () => {
 
   it("el anónimo no puede crear Quotes", async () => {
     const result = await createQuotes(client, NO_CHAPTER, ["Un fragmento."]);
-    expect(result).toMatchObject({ ok: false, error: { code: "42501" } });
-  });
-
-  it("el anónimo no puede quitar Quotes", async () => {
-    const result = await deleteQuote(client, NO_CHAPTER);
     expect(result).toMatchObject({ ok: false, error: { code: "42501" } });
   });
 });

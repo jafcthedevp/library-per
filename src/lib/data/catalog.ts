@@ -31,6 +31,7 @@ import type {
 import {
   CATALOG_TAG,
   commentsTag,
+  quoteTag,
   reactionsTag,
   threadsTag,
 } from "@/lib/data/cache-tags";
@@ -104,7 +105,7 @@ export async function getPublishedChapter(
   return cachedPublishedChapter(slug, chapterNumber);
 }
 
-/** Quotes cuyo capítulo está publicado, en el orden del feed. */
+/** Los Quotes que el autor destaca, con el capítulo publicado y en el orden del feed. */
 export async function getQuoteFeed(): Promise<readonly QuoteContext[]> {
   "use cache";
   cacheCatalog();
@@ -114,6 +115,7 @@ export async function getQuoteFeed(): Promise<readonly QuoteContext[]> {
 async function cachedQuoteById(id: string): Promise<QuoteContext | null> {
   "use cache";
   cacheCatalog();
+  cacheTag(quoteTag(id));
   return queryQuoteById(anonClient(), id);
 }
 

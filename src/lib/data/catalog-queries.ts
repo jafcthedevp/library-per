@@ -27,14 +27,14 @@ export const BOOK_WITH_CHAPTERS =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY})` as const;
 /**
  * Lo mismo más el capítulo pedido con su texto, bajo el alias `current`, y sus Quotes
- * (el lector ancla cada uno en su párrafo).
+ * del feed (el lector ancla cada uno en su párrafo).
  */
 const BOOK_WITH_READER_CHAPTER =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks, quotes(id, text))` as const;
 /**
  * Lo mismo para el editor del Estudio: el capítulo pedido trae además su id, su versión
  * (`updated_at`), sus cambios sin publicar (`chapter_drafts`, uno a uno) y todos sus
- * Quotes, también los que ya no se encuentran.
+ * Quotes del feed, también los que ya no se encuentran.
  */
 export const BOOK_WITH_STUDIO_CHAPTER =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks, id, updated_at, pending:chapter_drafts(title, blocks, updated_at), quotes(id, text, missing_since))` as const;
@@ -64,7 +64,7 @@ export interface ChapterContext {
   position: number;
 }
 
-/** El capítulo del lector: además, sus Quotes cuyo fragmento sigue en el texto. */
+/** El capítulo del lector: además, sus Quotes del feed cuyo fragmento sigue en el texto. */
 export interface PublishedChapterContext extends ChapterContext {
   /** En el orden del feed. */
   quotes: readonly ChapterQuote[];
@@ -116,8 +116,9 @@ export async function queryBookBySlug(
 
 /**
  * Un libro con la lista de sus capítulos publicados y el texto SOLO del capítulo
- * pedido (embebido con alias y filtro), con sus Quotes encontrados. `null` si no existe
- * o no está publicado.
+ * pedido (embebido con alias y filtro), con sus Quotes del feed encontrados: los de
+ * lectores (sin `feed_position`) enlazan con un fragmento de texto (spec 0006) y no se
+ * anclan. `null` si no existe o no está publicado.
  */
 export async function queryPublishedChapter(
   client: CatalogClient,
@@ -132,6 +133,7 @@ export async function queryPublishedChapter(
     .eq("current.status", PUBLISHED)
     .eq("current.number", chapterNumber)
     .is("current.quotes.missing_since", null)
+    .not("current.quotes.feed_position", "is", null)
     .order("number", { referencedTable: "chapters" })
     .order("feed_position", { referencedTable: "current.quotes" })
     .maybeSingle();
@@ -192,7 +194,10 @@ export function toChapterContext(
   };
 }
 
-/** Quotes cuyo capítulo está publicado, en el orden del feed. */
+/**
+ * Los Quotes que el autor destaca (con `feed_position`) cuyo capítulo está publicado, en
+ * el orden del feed. Los de lectores van en su perfil y en Siguiendo (spec 0006).
+ */
 export async function queryQuoteFeed(
   client: CatalogClient,
 ): Promise<QuoteContext[]> {
@@ -200,11 +205,13 @@ export async function queryQuoteFeed(
     .from("quotes")
     .select(QUOTE_WITH_CONTEXT)
     .eq("chapter.status", PUBLISHED)
+    .not("feed_position", "is", null)
     .order("feed_position");
   if (error) throw new CatalogQueryError("queryQuoteFeed", error);
   return data.map((row, index) => toQuoteContext(row, `quotes[${index}]`));
 }
 
+/** Un Quote visible de un capítulo publicado, sea del feed o de un lector. */
 export async function queryQuoteById(
   client: CatalogClient,
   id: string,

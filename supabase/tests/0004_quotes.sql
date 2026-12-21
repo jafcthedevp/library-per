@@ -139,7 +139,7 @@ begin
     end;
 
     begin
-      insert into public.quotes (chapter_id, text, feed_position) values (cap, 'Directo', 999999);
+      insert into public.quotes (owner_id, chapter_id, text, feed_position) values (autor, cap, 'Directo', 999999);
       casos := array_append(casos, 'autor: no inserta Quotes directamente'); oks := oks || false; detalles := array_append(detalles, 'se guardó');
     exception when insufficient_privilege then
       casos := array_append(casos, 'autor: no inserta Quotes directamente'); oks := oks || true; detalles := array_append(detalles, sqlerrm);

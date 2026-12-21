@@ -12,6 +12,7 @@ import type {
   PublicProfile,
   ReactionCounts,
   Reader,
+  ReaderQuote,
   Thread,
   ThreadDetail,
 } from "@/lib/domain/types";
@@ -105,6 +106,28 @@ export function followEntry(id: string): FollowEntry {
   return {
     person: { ...reader(id), username: `usuario_${id}` },
     followedAt: "2026-12-14T20:00:00.123456+00:00",
+  };
+}
+
+/** Un Quote publicado por un lector (o por el autor) en su perfil. */
+export function readerQuote(
+  id: string,
+  overrides: Partial<ReaderQuote> = {},
+): ReaderQuote {
+  return {
+    id,
+    bookSlug: "amor-en-lima",
+    bookTitle: "Amor en Lima",
+    chapterNumber: 1,
+    text: `Fragmento ${id}`,
+    owner: { ...reader(`dueno-de-${id}`), username: "lucia" },
+    color: "vino",
+    note: null,
+    createdAt: "2026-12-14T20:00:00.123456+00:00",
+    likeCount: 0,
+    fragmentMissing: false,
+    isHidden: false,
+    ...overrides,
   };
 }
 

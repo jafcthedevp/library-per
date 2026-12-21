@@ -19,7 +19,7 @@ import {
 } from "@/features/studio/studio-errors";
 
 export type AuthorSession =
-  | { status: "author"; client: CatalogClient }
+  | { status: "author"; client: CatalogClient; userId: string }
   | { status: "denied"; message: string };
 
 /** Cliente con la sesión del autor, o el mensaje para quien no puede escribir aquí. */
@@ -35,7 +35,7 @@ export async function readAuthorSession(
     if (!(await queryIsAuthor(client, userId))) {
       return { status: "denied", message: STUDIO_MESSAGES.notAllowed };
     }
-    return { status: "author", client };
+    return { status: "author", client, userId };
   } catch (error) {
     if (!(
       error instanceof SessionReadError || error instanceof CatalogQueryError

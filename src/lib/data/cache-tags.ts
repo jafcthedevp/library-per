@@ -5,7 +5,7 @@
  */
 import type { CommentTarget } from "@/lib/domain/types";
 
-/** Libros, capítulos y Quotes: cambian poco y solo los escribe el autor. */
+/** Libros, capítulos y los Quotes del feed: cambian poco y solo los escribe el autor. */
 export const CATALOG_TAG = "catalog";
 
 /** Comentarios de un destino (libro, capítulo, Quote o hilo). */
@@ -32,9 +32,14 @@ export function reactionsTag(bookSlug: string): string {
   return `reactions:${bookSlug}`;
 }
 
+/** La página de un Quote: se refresca al borrarlo, ocultarlo o volver a mostrarlo. */
+export function quoteTag(quoteId: string): string {
+  return `quote:${quoteId}`;
+}
+
 /**
- * Un perfil público: su cabecera (biografía y conteos) y sus listas de seguidores y
- * seguidos. Seguir o dejar de seguir refresca la de los dos perfiles.
+ * Un perfil público: su cabecera (biografía y conteos), sus listas de seguidores y
+ * seguidos y sus Quotes. Seguir o dejar de seguir refresca la de los dos perfiles.
  */
 export function profileTag(profileId: string): string {
   return `profile:${profileId}`;

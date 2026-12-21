@@ -6,6 +6,7 @@
  */
 import { CatalogQueryError } from "@/lib/data/catalog-queries";
 import { READER_COLUMNS } from "@/lib/data/community-mappers";
+import { keysetAfter } from "@/lib/data/keyset";
 import {
   toFollowEntry,
   toOwnProfileSettings,
@@ -63,12 +64,6 @@ function assertFollowCursor(cursor: FollowCursor): void {
   }
 }
 
-/** Filtro keyset: lo anterior a la última entrada mostrada en `(created_at, persona)`. */
-function afterCursor(cursor: FollowCursor, personColumn: string): string {
-  const at = `"${cursor.followedAt}"`;
-  return `created_at.lt.${at},and(created_at.eq.${at},${personColumn}.lt.${cursor.personId})`;
-}
-
 /**
  * Una página de seguidores (`followers`) o seguidos (`following`) de un perfil, de lo
  * más reciente a lo más antiguo, con keyset `(created_at, id de la persona)` sobre los
@@ -88,11 +83,9 @@ export async function queryFollowPage(
 
   let query = client.from("follows").select(columns).eq(ownerColumn, profileId);
   if (cursor !== null) {
-    // `created_at <= cursor` es redundante con el `or`, pero Postgres no usa un `or` como
-    // condición del índice: así el recorrido empieza en el cursor y no en lo más nuevo.
     query = query
       .lte("created_at", cursor.followedAt)
-      .or(afterCursor(cursor, personColumn));
+      .or(keysetAfter(cursor.followedAt, personColumn, cursor.personId));
   }
   const { data, error } = await query
     .order("created_at", { ascending: false })

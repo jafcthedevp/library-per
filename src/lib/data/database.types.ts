@@ -441,27 +441,39 @@ export type Database = {
       quotes: {
         Row: {
           chapter_id: string
+          color: string
           created_at: string
-          feed_position: number
+          feed_position: number | null
+          hidden_at: string | null
           id: string
           missing_since: string | null
+          note: string | null
+          owner_id: string
           text: string
         }
         ComputedFields: never
         Insert: {
           chapter_id: string
+          color?: string
           created_at?: string
-          feed_position: number
+          feed_position?: number | null
+          hidden_at?: string | null
           id?: string
           missing_since?: string | null
+          note?: string | null
+          owner_id: string
           text: string
         }
         Update: {
           chapter_id?: string
+          color?: string
           created_at?: string
-          feed_position?: number
+          feed_position?: number | null
+          hidden_at?: string | null
           id?: string
           missing_since?: string | null
+          note?: string | null
+          owner_id?: string
           text?: string
         }
         Relationships: [
@@ -470,6 +482,13 @@ export type Database = {
             columns: ["chapter_id"]
             isOneToOne: false
             referencedRelation: "chapters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -529,6 +548,7 @@ export type Database = {
           comment_id: string | null
           created_at: string
           id: string
+          quote_id: string | null
           reason: string | null
           reporter_id: string
           thread_id: string | null
@@ -538,6 +558,7 @@ export type Database = {
           comment_id?: string | null
           created_at?: string
           id?: string
+          quote_id?: string | null
           reason?: string | null
           reporter_id?: string
           thread_id?: string | null
@@ -546,6 +567,7 @@ export type Database = {
           comment_id?: string | null
           created_at?: string
           id?: string
+          quote_id?: string | null
           reason?: string | null
           reporter_id?: string
           thread_id?: string | null
@@ -556,6 +578,13 @@ export type Database = {
             columns: ["comment_id"]
             isOneToOne: false
             referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
             referencedColumns: ["id"]
           },
           {
@@ -639,6 +668,7 @@ export type Database = {
           is_reply: boolean | null
           kind: string | null
           last_reported_at: string | null
+          note: string | null
           place: string | null
           quote_id: string | null
           report_count: number | null
@@ -669,9 +699,39 @@ export type Database = {
         Args: { p_chapter_id: string; p_texts: string[] }
         Returns: string[]
       }
+      following_quotes: {
+        Args: { p_before?: string; p_before_id?: string; p_limit: number }
+        Returns: {
+          chapter_id: string
+          color: string
+          created_at: string
+          feed_position: number | null
+          hidden_at: string | null
+          id: string
+          missing_since: string | null
+          note: string | null
+          owner_id: string
+          text: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "quotes"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       login_email: { Args: { p_username: string }; Returns: string }
       publish_chapter: {
         Args: { p_chapter_id: string; p_expected_updated_at?: string }
+        Returns: string
+      }
+      publish_quote: {
+        Args: {
+          p_chapter_id: string
+          p_color: string
+          p_note?: string
+          p_text: string
+        }
         Returns: string
       }
       reaction_counts: {

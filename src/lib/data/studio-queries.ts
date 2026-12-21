@@ -40,7 +40,7 @@ export interface StudioChapter {
   updatedAt: string;
   /** Cambios sin publicar (solo un capítulo publicado puede tenerlos). */
   pending: PendingChapterChanges | null;
-  /** Quotes del capítulo, en el orden del feed. */
+  /** Quotes del capítulo que el autor destaca, en el orden del feed (no los de lectores). */
   quotes: readonly StudioQuote[];
 }
 
@@ -106,6 +106,7 @@ export async function queryStudioChapter(
     .eq("slug", slug)
     .eq("owner_id", ownerId)
     .eq("current.number", chapterNumber)
+    .not("current.quotes.feed_position", "is", null)
     .order("number", { referencedTable: "chapters" })
     .order("feed_position", { referencedTable: "current.quotes" })
     .maybeSingle();

@@ -11,6 +11,7 @@ import {
   queryIsFollowing,
   queryOwnProfileSettings,
 } from "@/lib/data/profile-queries";
+import { queryFollowingQuotes } from "@/lib/data/quote-queries";
 import {
   queryOwnCommentLikes,
   queryOwnQuoteLikes,
@@ -26,10 +27,12 @@ import type {
   CommunityViewerState,
   FollowViewerState,
   OwnProfileSettings,
+  QuoteCursor,
   QuoteLikesViewerState,
   ReactionKind,
   ReactionTarget,
   ReactionViewerState,
+  ReaderQuotePage,
 } from "@/lib/domain/types";
 
 /** Id del usuario con sesión, o `null` si mira como anónimo. */
@@ -69,6 +72,14 @@ export async function getFollowViewerState(
     profileId,
   );
   return { viewer, isFollowing };
+}
+
+/** Una página de los Quotes de quienes sigue quien mira, o null sin sesión. */
+export async function getFollowingQuotes(
+  cursor: QuoteCursor | null,
+): Promise<ReaderQuotePage | null> {
+  if ((await viewerId()) === null) return null;
+  return queryFollowingQuotes(await createSessionClient(), cursor);
 }
 
 export async function getOwnReaction(

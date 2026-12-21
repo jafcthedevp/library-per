@@ -50,7 +50,7 @@ begin
     returning id into libro;
     insert into public.chapters (book_id, number, title, status, published_at, blocks)
     values (libro, 1, 'Publicado', 'publicado', now(), '[]') returning id into cap;
-    insert into public.quotes (chapter_id, text, feed_position) values (cap, 'Una frase', 9101) returning id into cita;
+    insert into public.quotes (owner_id, chapter_id, text, feed_position) values (autor, cap, 'Una frase', 9101) returning id into cita;
     insert into public.threads (book_id, opened_by, topic, body)
     values (libro, ana, 'Tema del hilo', 'Cuerpo del hilo') returning id into hilo;
 

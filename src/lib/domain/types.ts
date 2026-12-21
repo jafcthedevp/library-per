@@ -235,6 +235,37 @@ export interface Quote {
 /** Un Quote del capítulo que se está leyendo, cuyo fragmento sigue en el texto publicado. */
 export type ChapterQuote = Pick<Quote, "id" | "text">;
 
+/** Colores de la tarjeta de un Quote (el `check` de `quotes.color`). */
+export const QUOTE_COLORS = ["vino", "verde-azulado", "indigo"] as const;
+export type QuoteColor = (typeof QUOTE_COLORS)[number];
+
+/** Un Quote con quién lo publicó, como se ve en un perfil y en Siguiendo (spec 0006). */
+export interface ReaderQuote extends Quote {
+  owner: Reader;
+  bookTitle: string;
+  color: QuoteColor;
+  /** Comentario de quien lo publicó; `null` si no escribió ninguno. */
+  note: string | null;
+  createdAt: IsoDate;
+  likeCount: number;
+  /** El fragmento ya no está en el capítulo publicado. */
+  fragmentMissing: boolean;
+  /** Oculto por reportes: solo llega a su dueño y al autor. */
+  isHidden: boolean;
+}
+
+/** Dónde sigue una lista de Quotes: el último mostrado. */
+export interface QuoteCursor {
+  createdAt: IsoDate;
+  quoteId: string;
+}
+
+/** Una página de Quotes, de lo más nuevo a lo más antiguo; `next` es `null` si no hay más. */
+export interface ReaderQuotePage {
+  items: readonly ReaderQuote[];
+  next: QuoteCursor | null;
+}
+
 /**
  * Sobre qué se está comentando: el libro, un Quote del feed, un capítulo o un hilo (sus
  * respuestas). El hilo lleva el slug de su libro: la lista de hilos del libro muestra el

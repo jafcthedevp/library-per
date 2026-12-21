@@ -1,5 +1,5 @@
 /**
- * Perfiles públicos y sus listas (spec 0006), leídos como anónimo y en caché de minutos:
+ * Perfiles públicos, sus listas y sus Quotes (spec 0006), leídos como anónimo y en caché de minutos:
  * son públicos y los refrescan las escrituras con `profileTag` y `usernameTag`. Lo que
  * depende de quien mira (si sigue al perfil, editar el propio) va en `viewer-state.ts`.
  */
@@ -8,11 +8,12 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { normalizeUsername } from "@/lib/auth/auth-model";
-import { profileTag, usernameTag } from "@/lib/data/cache-tags";
+import { CATALOG_TAG, profileTag, usernameTag } from "@/lib/data/cache-tags";
 import {
   queryFollowPage,
   queryPublicProfile,
 } from "@/lib/data/profile-queries";
+import { queryProfileQuotes } from "@/lib/data/quote-queries";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
 import { isUuid } from "@/lib/domain/identifiers";
 import type {
@@ -20,6 +21,8 @@ import type {
   FollowListKind,
   FollowPage,
   PublicProfile,
+  QuoteCursor,
+  ReaderQuotePage,
 } from "@/lib/domain/types";
 
 function anonClient() {
@@ -67,4 +70,29 @@ export async function getFollowPage(
     throw new RangeError(`Id de perfil inválido: ${profileId}`);
   }
   return cachedFollowPage(profileId, kind, cursor);
+}
+
+/**
+ * Lleva también la etiqueta del catálogo: publicar cambios de un capítulo puede quitar el
+ * fragmento de un Quote, y el libro puede cambiar de título.
+ */
+async function cachedProfileQuotes(
+  profileId: string,
+  cursor: QuoteCursor | null,
+): Promise<ReaderQuotePage> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(profileTag(profileId), CATALOG_TAG);
+  return queryProfileQuotes(anonClient(), profileId, cursor);
+}
+
+/** Una página de los Quotes visibles de un perfil ya encontrado. */
+export async function getProfileQuotes(
+  profileId: string,
+  cursor: QuoteCursor | null,
+): Promise<ReaderQuotePage> {
+  if (!isUuid(profileId)) {
+    throw new RangeError(`Id de perfil inválido: ${profileId}`);
+  }
+  return cachedProfileQuotes(profileId, cursor);
 }

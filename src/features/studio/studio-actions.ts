@@ -11,8 +11,9 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { CATALOG_TAG } from "@/lib/data/cache-tags";
+import { CATALOG_TAG, profileTag } from "@/lib/data/cache-tags";
 import type { DatabaseErrorInfo } from "@/lib/data/community-writes";
+import { deleteQuote } from "@/lib/data/quote-writes";
 import {
   queryChapterText,
   queryChapterVersion,
@@ -24,7 +25,6 @@ import {
   createOwnChapter,
   createQuotes,
   deleteLastChapter,
-  deleteQuote,
   discardChapterChanges,
   publishChapter,
   saveChapter,
@@ -32,6 +32,7 @@ import {
 import { isBookSlug } from "@/lib/domain/identifiers";
 import { formText } from "@/lib/form-data";
 import { routes } from "@/lib/routes";
+import { refreshQuote } from "@/features/quotes/quote-cache";
 import {
   readChapterRef,
   type ChapterActionFailure,
@@ -319,7 +320,8 @@ export async function deleteChapterDraft(
 
 /**
  * Crea los Quotes marcados de un capítulo publicado, todos o ninguno, al final del feed.
- * Invalida la caché del catálogo: el feed y el lector los muestran al momento.
+ * Invalida la caché del catálogo (el feed y el lector los muestran al momento) y la del
+ * perfil del autor, que también los lista.
  */
 export async function createChapterQuotes(
   input: unknown,
@@ -344,6 +346,7 @@ export async function createChapterQuotes(
     };
   }
   updateTag(CATALOG_TAG);
+  updateTag(profileTag(session.userId));
   refresh();
   return { status: "created", count: result.value.length };
 }
@@ -368,9 +371,9 @@ export async function removeChapterQuote(
     };
   }
   refresh();
-  if (!result.value) {
+  if (result.value.kind === "missing") {
     return { status: "failed", message: STUDIO_MESSAGES.quoteGone };
   }
-  updateTag(CATALOG_TAG);
+  refreshQuote(result.value);
   return { status: "deleted" };
 }

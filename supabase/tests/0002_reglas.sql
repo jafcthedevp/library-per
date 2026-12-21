@@ -76,8 +76,8 @@ begin
     insert into public.chapters (book_id, number, title, status, blocks)
     values (libro, 2, 'Borrador', 'borrador', '[]') returning id into cap_borr;
 
-    insert into public.quotes (chapter_id, text, feed_position) values (cap_pub, 'Visible', 9001) returning id into quote_pub;
-    insert into public.quotes (chapter_id, text, feed_position) values (cap_borr, 'Oculto', 9002) returning id into quote_borr;
+    insert into public.quotes (owner_id, chapter_id, text, feed_position) values (autor, cap_pub, 'Visible', 9001) returning id into quote_pub;
+    insert into public.quotes (owner_id, chapter_id, text, feed_position) values (autor, cap_borr, 'Oculto', 9002) returning id into quote_borr;
 
     -- Clásico sin fuente: la base lo rechaza.
     begin

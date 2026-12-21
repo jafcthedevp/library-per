@@ -110,7 +110,7 @@ begin
     -- ---------------- Reacciones y Me gusta de Quotes ----------------
     perform set_config('role', 'postgres', true);
     insert into public.reactions (user_id, book_id, kind) values (beto, libro, 'Me hizo reír');
-    insert into public.quotes (chapter_id, text, feed_position) values (cap, 'Frase', 9101) returning id into frase;
+    insert into public.quotes (owner_id, chapter_id, text, feed_position) values (autor, cap, 'Frase', 9101) returning id into frase;
     insert into public.quote_likes (user_id, quote_id) values (beto, frase);
     perform set_config('role', 'authenticated', true);
 
