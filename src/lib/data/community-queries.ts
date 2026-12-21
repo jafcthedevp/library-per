@@ -6,6 +6,7 @@
  */
 import { CatalogQueryError } from "@/lib/data/catalog-queries";
 import {
+  READER_COLUMNS,
   toComment,
   toReactionCounts,
   toThread,
@@ -23,10 +24,9 @@ import type {
   ThreadDetail,
 } from "@/lib/domain/types";
 
-const READER = "id, display_name, initials, role";
-
 /** Lo que se muestra de un comentario, sin sus respuestas. */
-const COMMENT_FIELDS = `id, body, created_at, edited_at, pinned, citation_text, author:profiles!comments_author_id_fkey(${READER}), citation_chapter:chapters!comments_citation_chapter_id_fkey(number, book:books!chapters_book_id_fkey(position)), likes:comment_likes(count)`;
+const COMMENT_FIELDS =
+  `id, body, created_at, edited_at, pinned, citation_text, author:profiles!comments_author_id_fkey(${READER_COLUMNS}), citation_chapter:chapters!comments_citation_chapter_id_fkey(number, book:books!chapters_book_id_fkey(position)), likes:comment_likes(count)` as const;
 
 /** Un comentario raíz con sus respuestas (comentarios cuyo `parent_id` es este). */
 const ROOT_COMMENT =
@@ -38,10 +38,10 @@ const ROOT_COMMENT_OF_CHAPTER =
   `${ROOT_COMMENT}, target_chapter:chapters!comments_chapter_id_fkey!inner(number, book:books!chapters_book_id_fkey!inner(slug))` as const;
 
 const THREAD_SUMMARY =
-  `id, topic, opened_by:profiles!threads_opened_by_fkey(${READER}), replies:comments(count), book:books!threads_book_id_fkey!inner(slug)` as const;
+  `id, topic, opened_by:profiles!threads_opened_by_fkey(${READER_COLUMNS}), replies:comments(count), book:books!threads_book_id_fkey!inner(slug)` as const;
 
 const THREAD_DETAIL =
-  `id, topic, body, created_at, edited_at, opened_by:profiles!threads_opened_by_fkey(${READER}), replies:comments(count), book:books!threads_book_id_fkey!inner(slug)` as const;
+  `id, topic, body, created_at, edited_at, opened_by:profiles!threads_opened_by_fkey(${READER_COLUMNS}), replies:comments(count), book:books!threads_book_id_fkey!inner(slug)` as const;
 
 /** Se pide una fila de más para saber si hay más de las que se muestran. */
 const ROWS_TO_FETCH = COMMUNITY_LIST_LIMIT + 1;

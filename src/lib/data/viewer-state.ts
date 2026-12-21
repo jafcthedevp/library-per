@@ -8,17 +8,24 @@ import { createSessionClient } from "@/lib/auth/session-client";
 import { getViewer } from "@/lib/auth/viewer";
 import { queryOwnPhone } from "@/lib/data/account-queries";
 import {
+  queryIsFollowing,
+  queryOwnProfileSettings,
+} from "@/lib/data/profile-queries";
+import {
   queryOwnCommentLikes,
   queryOwnQuoteLikes,
   queryOwnReaction,
 } from "@/lib/data/viewer-queries";
 import {
+  isUuid,
   isValidCommentTarget,
   isValidReactionTarget,
 } from "@/lib/domain/identifiers";
 import type {
   CommentTarget,
   CommunityViewerState,
+  FollowViewerState,
+  OwnProfileSettings,
   QuoteLikesViewerState,
   ReactionKind,
   ReactionTarget,
@@ -36,6 +43,32 @@ export async function getOwnPhone(): Promise<string | null> {
   const userId = await viewerId();
   if (userId === null) return null;
   return queryOwnPhone(await createSessionClient(), userId);
+}
+
+/** Lo que se edita del perfil propio (spec 0006), o null sin sesión. */
+export async function getOwnProfileSettings(): Promise<OwnProfileSettings | null> {
+  const userId = await viewerId();
+  if (userId === null) return null;
+  return queryOwnProfileSettings(await createSessionClient(), userId);
+}
+
+/** Quién mira un perfil y si lo sigue. En el propio y sin sesión no hay consulta. */
+export async function getFollowViewerState(
+  profileId: string,
+): Promise<FollowViewerState> {
+  if (!isUuid(profileId)) {
+    throw new RangeError(`Id de perfil inválido: ${profileId}`);
+  }
+  const viewer = await getViewer();
+  if (viewer.kind === "anonymous" || viewer.id === profileId) {
+    return { viewer, isFollowing: false };
+  }
+  const isFollowing = await queryIsFollowing(
+    await createSessionClient(),
+    viewer.id,
+    profileId,
+  );
+  return { viewer, isFollowing };
 }
 
 export async function getOwnReaction(

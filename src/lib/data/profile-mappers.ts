@@ -3,11 +3,13 @@
  * puras; una fila inválida lanza `CatalogRowError` con su ruta, nunca se descarta en
  * silencio.
  */
-import { CatalogRowError, required } from "@/lib/data/catalog-mappers";
+import { CatalogRowError } from "@/lib/data/catalog-mappers";
 import {
   isoDate,
   toEmbeddedCount,
+  toReader,
   type EmbeddedCount,
+  type ReaderRow,
 } from "@/lib/data/community-mappers";
 import type { Tables } from "@/lib/data/database.types";
 import type {
@@ -17,23 +19,14 @@ import type {
   PublicProfile,
 } from "@/lib/domain/types";
 
-/** Columnas de una persona con perfil (las de `ProfilePersonRow`). */
-export const PROFILE_PERSON_COLUMNS =
-  "id, username, display_name, initials, role" as const;
-
-export type ProfilePersonRow = Pick<
-  Tables<"profiles">,
-  "id" | "username" | "display_name" | "initials" | "role"
->;
-
 export interface PublicProfileRow
-  extends ProfilePersonRow, Pick<Tables<"profiles">, "bio"> {
+  extends ReaderRow, Pick<Tables<"profiles">, "bio"> {
   followers: EmbeddedCount;
   following: EmbeddedCount;
 }
 
 export interface FollowEntryRow extends Pick<Tables<"follows">, "created_at"> {
-  person: ProfilePersonRow | null;
+  person: ReaderRow | null;
 }
 
 export type OwnProfileSettingsRow = Pick<
@@ -42,23 +35,17 @@ export type OwnProfileSettingsRow = Pick<
 >;
 
 export function toProfilePerson(
-  row: ProfilePersonRow | null,
+  row: ReaderRow | null,
   path: string,
 ): ProfilePerson {
-  const person = required(row, path);
+  const person = toReader(row, path);
   if (person.username === null) {
     throw new CatalogRowError(
       `${path}.username`,
       "una persona con perfil necesita @usuario",
     );
   }
-  return {
-    id: person.id,
-    username: person.username,
-    displayName: person.display_name,
-    initials: person.initials,
-    isAuthor: person.role === "author",
-  };
+  return { ...person, username: person.username };
 }
 
 export function toPublicProfile(

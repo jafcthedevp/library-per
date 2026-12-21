@@ -4,6 +4,7 @@ import {
   BIO_MAX_LENGTH,
   nextUsernameChange,
   normalizeBio,
+  parseFollowCursor,
   toFollowPage,
 } from "@/lib/domain/profiles";
 import type { FollowEntry } from "@/lib/domain/types";
@@ -132,5 +133,33 @@ describe("toFollowPage", () => {
 
   it("una lista vacía es una página vacía", () => {
     expect(toFollowPage([])).toEqual({ items: [], next: null });
+  });
+});
+
+describe("parseFollowCursor", () => {
+  const personId = "00000000-0000-4000-8000-000000000002";
+
+  it("acepta la fecha tal como la devuelve la base, con microsegundos", () => {
+    const cursor = { followedAt: "2026-12-02T10:00:00.123456+00:00", personId };
+    expect(parseFollowCursor(cursor)).toEqual(cursor);
+  });
+
+  it("rechaza lo que no es un cursor", () => {
+    expect(parseFollowCursor(null)).toBeNull();
+    expect(parseFollowCursor("2026")).toBeNull();
+    expect(parseFollowCursor({ personId })).toBeNull();
+    expect(parseFollowCursor({ followedAt: 1, personId: personId })).toBeNull();
+    expect(
+      parseFollowCursor({ followedAt: "2026-12-02T10:00:00Z", personId: "x" }),
+    ).toBeNull();
+    expect(
+      parseFollowCursor({ followedAt: "2026-13-45T10:00:00Z", personId }),
+    ).toBeNull();
+  });
+
+  it("rechaza una fecha que JavaScript acepta pero trae texto para el filtro", () => {
+    const followedAt = 'Jan 1 2026 (",id.gt.0)';
+    expect(Number.isNaN(Date.parse(followedAt))).toBe(false);
+    expect(parseFollowCursor({ followedAt, personId })).toBeNull();
   });
 });

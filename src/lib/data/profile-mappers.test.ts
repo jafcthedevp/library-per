@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { CatalogRowError } from "@/lib/data/catalog-mappers";
+import type { ReaderRow } from "@/lib/data/community-mappers";
 import {
   toFollowEntry,
   toOwnProfileSettings,
   toProfilePerson,
   toPublicProfile,
-  type ProfilePersonRow,
   type PublicProfileRow,
 } from "@/lib/data/profile-mappers";
 
 const PROFILE_ID = "3c1f2a9b-8d4e-4b6a-9f0c-2e7d1a5b8c01";
 
-function person(overrides: Partial<ProfilePersonRow> = {}): ProfilePersonRow {
+function person(overrides: Partial<ReaderRow> = {}): ReaderRow {
   return {
     id: PROFILE_ID,
     username: "lucia",

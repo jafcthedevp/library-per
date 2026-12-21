@@ -124,18 +124,16 @@ export type ReactionCounts = Readonly<Record<ReactionKind, number>>;
 
 export interface Reader {
   id: string;
+  /** `@usuario` sin la `@`; `null` si aún no lo eligió (no tiene perfil). */
+  username: string | null;
   displayName: string;
   initials: string;
   isAuthor: boolean;
 }
 
 /** Una persona con perfil público (tiene `@usuario`), como se ve en listas y cabeceras. */
-export interface ProfilePerson {
-  id: string;
+export interface ProfilePerson extends Reader {
   username: string;
-  displayName: string;
-  initials: string;
-  isAuthor: boolean;
 }
 
 /** El perfil público de `/@usuario` (spec 0006). */
@@ -270,6 +268,12 @@ export type Viewer =
       /** `@usuario` sin la `@`; null en las cuentas anteriores a la spec 0008 hasta completarlas. */
       username: string | null;
     };
+
+/** Quién mira un perfil y si ya lo sigue (spec 0006). */
+export interface FollowViewerState {
+  viewer: Viewer;
+  isFollowing: boolean;
+}
 
 /**
  * Lo que la comunidad necesita saber de quien mira (spec 0003, paso 2): si puede

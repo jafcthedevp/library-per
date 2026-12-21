@@ -3,9 +3,11 @@
  * `@usuario` y el tamaño de las listas de seguidores. La base repite las mismas reglas
  * (trigger `profiles_before_update`); aquí se validan antes para dar el mensaje justo.
  */
+import { isUuid } from "@/lib/domain/identifiers";
 import { takeLimited } from "@/lib/domain/limited-list";
 import { characterCount } from "@/lib/domain/text";
 import type {
+  FollowCursor,
   FollowEntry,
   FollowPage,
   OwnProfileSettings,
@@ -33,6 +35,27 @@ export function normalizeBio(raw: string): BioResult {
     return { ok: false, reason: "too-long" };
   }
   return { ok: true, bio };
+}
+
+/** Fecha con hora y zona como la devuelve PostgREST (`2026-12-20T10:00:00.123456+00:00`). */
+const TIMESTAMP =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/u;
+
+/**
+ * Lee un cursor que llega del navegador, o `null` si no lo es. El formato es estricto
+ * porque la fecha acaba dentro del texto de un filtro de PostgREST.
+ */
+export function parseFollowCursor(raw: unknown): FollowCursor | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  if (!("followedAt" in raw) || !("personId" in raw)) return null;
+  const { followedAt, personId } = raw;
+  if (typeof followedAt !== "string" || typeof personId !== "string") {
+    return null;
+  }
+  if (!TIMESTAMP.test(followedAt) || Number.isNaN(Date.parse(followedAt))) {
+    return null;
+  }
+  return isUuid(personId) ? { followedAt, personId } : null;
 }
 
 /**

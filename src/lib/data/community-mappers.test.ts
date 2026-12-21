@@ -13,6 +13,7 @@ import {
 
 const readerRow: ReaderRow = {
   id: "11111111-1111-4111-8111-111111111111",
+  username: "ana_p",
   display_name: "Ana Pérez",
   initials: "AP",
   role: "reader",
@@ -41,10 +42,15 @@ describe("toReader", () => {
   it("convierte un perfil de lector", () => {
     expect(toReader(readerRow)).toEqual({
       id: readerRow.id,
+      username: "ana_p",
       displayName: "Ana Pérez",
       initials: "AP",
       isAuthor: false,
     });
+  });
+
+  it("conserva una cuenta que aún no eligió su @usuario", () => {
+    expect(toReader({ ...readerRow, username: null }).username).toBeNull();
   });
 
   it("reconoce al autor por su rol", () => {

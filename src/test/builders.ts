@@ -6,8 +6,10 @@ import type {
   ChapterSummary,
   ClassicBook,
   Comment,
+  FollowEntry,
   LimitedList,
   OwnBook,
+  PublicProfile,
   ReactionCounts,
   Reader,
   Thread,
@@ -76,10 +78,33 @@ export function classicBook(
 export function reader(id: string, overrides: Partial<Reader> = {}): Reader {
   return {
     id,
+    username: null,
     displayName: `Lector ${id}`,
     initials: "LE",
     isAuthor: false,
     ...overrides,
+  };
+}
+
+export function publicProfile(
+  id: string,
+  overrides: Partial<PublicProfile> = {},
+): PublicProfile {
+  return {
+    ...reader(id),
+    username: `usuario_${id}`,
+    bio: null,
+    followerCount: 0,
+    followingCount: 0,
+    ...overrides,
+  };
+}
+
+/** Una persona de una lista de seguidores o seguidos. */
+export function followEntry(id: string): FollowEntry {
+  return {
+    person: { ...reader(id), username: `usuario_${id}` },
+    followedAt: "2026-12-14T20:00:00.123456+00:00",
   };
 }
 

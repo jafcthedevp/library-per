@@ -5,15 +5,18 @@
  * `queryIsFollowing` se usan con la sesión de quien mira.
  */
 import { CatalogQueryError } from "@/lib/data/catalog-queries";
+import { READER_COLUMNS } from "@/lib/data/community-mappers";
 import {
-  PROFILE_PERSON_COLUMNS,
   toFollowEntry,
   toOwnProfileSettings,
   toPublicProfile,
 } from "@/lib/data/profile-mappers";
 import type { CatalogClient } from "@/lib/data/supabase";
-import { isUuid } from "@/lib/domain/identifiers";
-import { FOLLOW_PAGE_SIZE, toFollowPage } from "@/lib/domain/profiles";
+import {
+  FOLLOW_PAGE_SIZE,
+  parseFollowCursor,
+  toFollowPage,
+} from "@/lib/domain/profiles";
 import type {
   FollowCursor,
   FollowListKind,
@@ -24,12 +27,12 @@ import type {
 
 /** El perfil con sus conteos embebidos: una sola petición. */
 const PUBLIC_PROFILE =
-  `${PROFILE_PERSON_COLUMNS}, bio, followers:follows!follows_followee_id_fkey(count), following:follows!follows_follower_id_fkey(count)` as const;
+  `${READER_COLUMNS}, bio, followers:follows!follows_followee_id_fkey(count), following:follows!follows_follower_id_fkey(count)` as const;
 
 const FOLLOWER_ENTRY =
-  `created_at, person:profiles!follows_follower_id_fkey(${PROFILE_PERSON_COLUMNS})` as const;
+  `created_at, person:profiles!follows_follower_id_fkey(${READER_COLUMNS})` as const;
 const FOLLOWING_ENTRY =
-  `created_at, person:profiles!follows_followee_id_fkey(${PROFILE_PERSON_COLUMNS})` as const;
+  `created_at, person:profiles!follows_followee_id_fkey(${READER_COLUMNS})` as const;
 
 /**
  * El perfil público de un `@usuario` (ya normalizado), o `null` si no existe. Usa el
@@ -53,7 +56,7 @@ export async function queryPublicProfile(
  * filtro `or` de PostgREST, que es texto.
  */
 function assertFollowCursor(cursor: FollowCursor): void {
-  if (!isUuid(cursor.personId) || Number.isNaN(Date.parse(cursor.followedAt))) {
+  if (parseFollowCursor(cursor) === null) {
     throw new RangeError(
       `Cursor de seguidores inválido: ${JSON.stringify(cursor)}`,
     );

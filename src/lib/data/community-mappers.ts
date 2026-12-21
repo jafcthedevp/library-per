@@ -20,9 +20,13 @@ import {
   type ThreadDetail,
 } from "@/lib/domain/types";
 
+/** Columnas de una persona (las de `ReaderRow`), para embeber su perfil. */
+export const READER_COLUMNS =
+  "id, username, display_name, initials, role" as const;
+
 export type ReaderRow = Pick<
   Tables<"profiles">,
-  "id" | "display_name" | "initials" | "role"
+  "id" | "username" | "display_name" | "initials" | "role"
 >;
 
 /** Resultado de un `tabla(count)` embebido de PostgREST: una fila con el total. */
@@ -93,6 +97,7 @@ export function toReader(row: ReaderRow | null, path = "reader"): Reader {
   const reader = required(row, path);
   return {
     id: reader.id,
+    username: reader.username,
     displayName: reader.display_name,
     initials: reader.initials,
     isAuthor: reader.role === "author",
