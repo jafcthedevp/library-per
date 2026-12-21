@@ -16,6 +16,8 @@ describe("communityErrorMessage", () => {
     ["jf_too_many_links", COMMUNITY_MESSAGES.tooManyLinks],
     ["jf_links_new_account", COMMUNITY_MESSAGES.linksNewAccount],
     ["jf_name_required", COMMUNITY_MESSAGES.nameRequired],
+    ["jf_username_required", COMMUNITY_MESSAGES.usernameRequired],
+    ["jf_cannot_follow_self", COMMUNITY_MESSAGES.notAllowed],
     ["jf_auth_required", COMMUNITY_MESSAGES.sessionEnded],
     ["jf_target_unavailable", COMMUNITY_MESSAGES.unavailable],
     ["jf_reply_depth", COMMUNITY_MESSAGES.unavailable],

@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { routes } from "@/lib/routes";
+import { publicPathname, routes } from "@/lib/routes";
 
 /** "Entrar" en la cabecera: al terminar se vuelve a la página actual. */
 export function SignInLink() {
-  const pathname = usePathname();
+  const pathname = publicPathname(usePathname());
   return (
     <Link
       href={routes.signIn(pathname)}

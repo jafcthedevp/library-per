@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { useDisclosure } from "@/components/ui/use-disclosure";
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
-import { routes } from "@/lib/routes";
+import { publicPathname, routes } from "@/lib/routes";
 
 interface UserMenuProps {
   displayName: string;
@@ -31,7 +31,7 @@ export function UserMenu({
   signOut,
 }: UserMenuProps) {
   const { close, containerProps, buttonProps, panelProps } = useDisclosure();
-  const pathname = usePathname();
+  const pathname = publicPathname(usePathname());
 
   return (
     <div {...containerProps} className="relative">
@@ -66,7 +66,17 @@ export function UserMenu({
                 Completa tu cuenta
               </Link>
             </li>
-          ) : null}
+          ) : (
+            <li>
+              <Link
+                href={routes.profile(username)}
+                onClick={close}
+                className={itemClassName}
+              >
+                Tu perfil
+              </Link>
+            </li>
+          )}
           <li>
             <Link
               href={routes.accountName(pathname)}

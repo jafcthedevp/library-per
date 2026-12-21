@@ -20,6 +20,7 @@ interface FieldProps {
 interface TextFieldProps extends FieldProps {
   type?: "text" | "email" | "tel";
   inputMode?: "text" | "email" | "tel";
+  disabled?: boolean;
 }
 
 /** Campo de texto controlado con etiqueta visible, ayuda y error junto al campo. */
@@ -34,6 +35,7 @@ export function TextField({
   inputRef,
   type = "text",
   inputMode,
+  disabled = false,
 }: TextFieldProps) {
   const inputId = useId();
   const hintId = useId();
@@ -49,6 +51,7 @@ export function TextField({
         name={name}
         type={type}
         inputMode={inputMode}
+        disabled={disabled}
         autoComplete={autoComplete}
         autoCapitalize="off"
         spellCheck={false}

@@ -4,6 +4,7 @@
  * Server Actions del acceso (specs 0003 y 0008). Cada una valida su entrada en el servidor y
  * vuelve a leer la sesión: nunca confía en el cliente ni solo en `proxy.ts`.
  */
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
@@ -18,6 +19,7 @@ import { NEXT_PATH_PARAM, parseNextPath } from "@/lib/auth/next-path";
 import { createActionClient } from "@/lib/auth/session-client";
 import { readSessionUserId } from "@/lib/auth/session-user";
 import { isStudioPath } from "@/lib/auth/studio-path";
+import { profileTag } from "@/lib/data/cache-tags";
 import { formText } from "@/lib/form-data";
 import { routes } from "@/lib/routes";
 import { logAuthFailure } from "@/features/auth/auth-log";
@@ -156,6 +158,8 @@ export async function saveDisplayName(
       value: rawName,
     };
   }
+  // El perfil público muestra el nombre (spec 0006).
+  updateTag(profileTag(userId));
   redirect(next);
 }
 

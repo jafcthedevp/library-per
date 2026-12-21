@@ -9,7 +9,8 @@ export default function NotFound() {
       </p>
       <h1 className="font-serif text-5xl font-normal">Esta página no existe</h1>
       <p className="max-w-md text-zinc-400">
-        Puede que el libro o el capítulo ya no esté publicado.
+        Puede que el libro o el capítulo ya no esté publicado, o que ese perfil
+        haya cambiado de @usuario.
       </p>
       <Link
         href={routes.gallery()}

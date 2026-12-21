@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseNextPath } from "@/lib/auth/next-path";
-import { routes } from "@/lib/routes";
+import { publicPathname, routes } from "@/lib/routes";
 
 describe("routes.signIn y routes.accountName", () => {
   it("sin vuelta o con vuelta a la galería no añaden parámetro", () => {
@@ -36,5 +36,36 @@ describe("routes.chapterComments", () => {
     expect(routes.chapterComments("a", 2, "Era de noche")).toBe(
       "/libros/a/leer/2/comentarios?cita=Era+de+noche",
     );
+  });
+});
+
+describe("rutas del perfil", () => {
+  it("usan la dirección pública con @", () => {
+    expect(routes.profile("ana_p")).toBe("/@ana_p");
+    expect(routes.profileFollowers("ana_p")).toBe("/@ana_p/seguidores");
+    expect(routes.profileFollowing("ana_p")).toBe("/@ana_p/siguiendo");
+  });
+
+  it("entrar desde un perfil vuelve a él", () => {
+    const url = new URL(
+      routes.signIn(routes.profile("ana_p")),
+      "https://ejemplo.invalid",
+    );
+    expect(parseNextPath(url.searchParams.get("siguiente"))).toBe("/@ana_p");
+  });
+});
+
+describe("publicPathname", () => {
+  it("convierte la ruta interna del perfil en la pública", () => {
+    expect(publicPathname("/perfil/ana_p")).toBe("/@ana_p");
+    expect(publicPathname("/perfil/ana_p/seguidores")).toBe(
+      "/@ana_p/seguidores",
+    );
+  });
+
+  it("deja igual las demás", () => {
+    expect(publicPathname("/@ana_p")).toBe("/@ana_p");
+    expect(publicPathname("/")).toBe("/");
+    expect(publicPathname("/cuenta/perfil")).toBe("/cuenta/perfil");
   });
 });

@@ -1,13 +1,18 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SignInLink } from "@/features/auth/sign-in-link";
 import { UserMenu } from "@/features/auth/user-menu";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/libros/mi-libro",
+  usePathname: () => pathname,
 }));
+
+let pathname = "/libros/mi-libro";
+beforeEach(() => {
+  pathname = "/libros/mi-libro";
+});
 
 const signOut = vi.fn<(formData: FormData) => Promise<void>>();
 
@@ -52,6 +57,16 @@ describe("Menú de usuario", () => {
       "href",
       "/cuenta/completar?siguiente=%2Flibros%2Fmi-libro",
     );
+    expect(screen.queryByRole("link", { name: "Tu perfil" })).toBeNull();
+  });
+
+  it("enlaza el perfil propio", async () => {
+    const user = userEvent.setup();
+    await user.click(renderMenu());
+    expect(screen.getByRole("link", { name: "Tu perfil" })).toHaveAttribute(
+      "href",
+      "/@ana_p",
+    );
   });
 
   it("muestra el @usuario y enlaza la contraseña y el teléfono", async () => {
@@ -81,7 +96,7 @@ describe("Menú de usuario", () => {
     const trigger = renderMenu();
     await user.click(trigger);
     await user.tab();
-    expect(screen.getByRole("link", { name: "Cambiar nombre" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Tu perfil" })).toHaveFocus();
 
     await user.keyboard("{Escape}");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -96,6 +111,7 @@ describe("Menú de usuario", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     await user.click(trigger);
+    await user.tab(); // Tu perfil
     await user.tab(); // Cambiar nombre
     await user.tab(); // Contraseña
     await user.tab(); // Teléfono
@@ -133,6 +149,15 @@ describe("Menú de usuario", () => {
 });
 
 describe("Enlace Entrar", () => {
+  it("en un perfil vuelve a la dirección pública, no a la interna", () => {
+    pathname = "/perfil/beto";
+    render(<SignInLink />);
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+      "href",
+      "/entrar?siguiente=%2F%40beto",
+    );
+  });
+
   it("lleva a /entrar con la página actual como vuelta", () => {
     render(<SignInLink />);
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(

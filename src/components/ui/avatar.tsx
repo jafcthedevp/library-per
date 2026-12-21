@@ -1,12 +1,13 @@
 import { cn } from "@/lib/cn";
 import type { Reader } from "@/lib/domain/types";
 
-type AvatarSize = "sm" | "md" | "lg";
+type AvatarSize = "sm" | "md" | "lg" | "xl";
 
 const sizeClasses: Record<AvatarSize, string> = {
   sm: "size-7 text-[11px]",
   md: "size-[34px] text-xs",
   lg: "size-9 text-[13px]",
+  xl: "size-20 text-2xl",
 };
 
 interface AvatarProps {

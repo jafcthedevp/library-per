@@ -17,6 +17,8 @@ const ALLOWED_FIRST_SEGMENTS = new Set([
   "cuenta",
   "estudio",
 ]);
+/** Un perfil público, `/@usuario` (spec 0006). */
+const PROFILE_SEGMENT = /^@[a-z0-9_]{3,30}$/u;
 /** Origen ficticio solo para interpretar la ruta; nunca se navega a él. */
 const PARSE_BASE = "https://interno.invalid";
 
@@ -42,6 +44,11 @@ export function parseNextPath(
   if (url.origin !== PARSE_BASE) return FALLBACK;
 
   const firstSegment = url.pathname.split("/")[1] ?? "";
-  if (!ALLOWED_FIRST_SEGMENTS.has(firstSegment)) return FALLBACK;
+  if (
+    !ALLOWED_FIRST_SEGMENTS.has(firstSegment) &&
+    !PROFILE_SEGMENT.test(firstSegment)
+  ) {
+    return FALLBACK;
+  }
   return `${url.pathname}${url.search}${url.hash}`;
 }

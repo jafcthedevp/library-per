@@ -5,6 +5,7 @@
  * reenviarlo. Validan todo en el servidor; la base vuelve a validar el `@usuario` y el
  * nombre al crear el perfil.
  */
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
@@ -20,6 +21,7 @@ import { NEXT_PATH_PARAM, parseNextPath } from "@/lib/auth/next-path";
 import { createActionClient } from "@/lib/auth/session-client";
 import { queryUsernameTaken } from "@/lib/data/account-queries";
 import { saveOwnPhone } from "@/lib/data/account-writes";
+import { usernameTag } from "@/lib/data/cache-tags";
 import type { CatalogClient } from "@/lib/data/supabase";
 import { formText } from "@/lib/form-data";
 import { logAuthFailure } from "@/features/auth/auth-log";
@@ -127,6 +129,8 @@ export async function register(
     }
     return generalError(authErrorMessage(error));
   }
+  // El perfil ya existe: su búsqueda pudo quedar en caché como "no existe" (spec 0006).
+  updateTag(usernameTag(username));
 
   // Con "Confirm email" desactivado en Supabase, la cuenta llega ya abierta.
   const userId = data.session?.user.id;

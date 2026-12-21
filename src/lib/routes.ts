@@ -37,12 +37,29 @@ export const routes = {
   passwordReset: (next?: string) => withNextPath("/recuperar", next),
   accountPassword: (next?: string) => withNextPath("/cuenta/contrasena", next),
   accountPhone: () => "/cuenta/telefono",
+  accountProfile: () => "/cuenta/perfil",
+  profile: (username: string) => `/@${username}`,
+  profileFollowers: (username: string) => `/@${username}/seguidores`,
+  profileFollowing: (username: string) => `/@${username}/siguiendo`,
   studio: () => "/estudio",
   studioNewBook: () => "/estudio/nuevo",
   studioModeration: () => "/estudio/moderacion",
   studioChapter: (slug: string, chapter: number) =>
     `/estudio/${slug}/${chapter}`,
 } as const;
+
+const INTERNAL_PROFILE_PREFIX = "/perfil/";
+
+/**
+ * La ruta que ve el navegador. `/@usuario` se reescribe a `/perfil/usuario`
+ * (`next.config.ts`) y `usePathname` puede dar una en el servidor y otra en el navegador:
+ * con esto las dos dan la pública y la hidratación coincide.
+ */
+export function publicPathname(pathname: string): string {
+  return pathname.startsWith(INTERNAL_PROFILE_PREFIX)
+    ? `/@${pathname.slice(INTERNAL_PROFILE_PREFIX.length)}`
+    : pathname;
+}
 
 /** Id del ancla de un Quote dentro del capítulo (permite resaltarlo con :target). */
 export function quoteAnchorId(quoteId: string): string {

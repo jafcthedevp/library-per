@@ -16,6 +16,7 @@ export const COMMUNITY_MESSAGES = {
   linksNewAccount:
     "Las cuentas nuevas pueden publicar enlaces después de 24 horas.",
   nameRequired: "Elige tu nombre público antes de comentar.",
+  usernameRequired: "Completa tu cuenta: elige tu @usuario.",
   sessionEnded: "Tu sesión terminó. Entra de nuevo.",
   unavailable: "Este contenido ya no está disponible.",
   notAllowed: "No puedes hacer esto.",
@@ -34,12 +35,14 @@ const RULE_MESSAGES: Readonly<Record<string, CommunityMessage>> = {
   jf_too_many_links: COMMUNITY_MESSAGES.tooManyLinks,
   jf_links_new_account: COMMUNITY_MESSAGES.linksNewAccount,
   jf_name_required: COMMUNITY_MESSAGES.nameRequired,
+  jf_username_required: COMMUNITY_MESSAGES.usernameRequired,
   jf_auth_required: COMMUNITY_MESSAGES.sessionEnded,
   jf_target_unavailable: COMMUNITY_MESSAGES.unavailable,
   jf_reply_depth: COMMUNITY_MESSAGES.unavailable,
   jf_reply_target_mismatch: COMMUNITY_MESSAGES.unavailable,
   jf_not_owner: COMMUNITY_MESSAGES.notAllowed,
   jf_author_only: COMMUNITY_MESSAGES.notAllowed,
+  jf_cannot_follow_self: COMMUNITY_MESSAGES.notAllowed,
   jf_cannot_report_own: COMMUNITY_MESSAGES.notAllowed,
 };
 

@@ -15,6 +15,14 @@ describe("parseNextPath", () => {
     expect(parseNextPath("/cuenta/nombre")).toBe("/cuenta/nombre");
   });
 
+  it("acepta los perfiles y sus listas, pero no cualquier cosa con @", () => {
+    expect(parseNextPath("/@ana_p")).toBe("/@ana_p");
+    expect(parseNextPath("/@ana_p/seguidores")).toBe("/@ana_p/seguidores");
+    expect(parseNextPath("/@malo.example")).toBe("/");
+    expect(parseNextPath("/@")).toBe("/");
+    expect(parseNextPath("//ana@malo.example")).toBe("/");
+  });
+
   it("conserva la búsqueda y el ancla", () => {
     expect(parseNextPath("/libros/a/leer/2#quote-x")).toBe(
       "/libros/a/leer/2#quote-x",

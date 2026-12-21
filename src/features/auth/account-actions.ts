@@ -6,6 +6,7 @@
  * normaliza y bloquea el `@usuario` una vez elegido). Teléfono: guardarlo o quitarlo.
  * Validan en el servidor y vuelven a leer la sesión.
  */
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
@@ -22,6 +23,7 @@ import {
   deleteOwnPhone,
   saveOwnPhone,
 } from "@/lib/data/account-writes";
+import { profileTag, usernameTag } from "@/lib/data/cache-tags";
 import { formText } from "@/lib/form-data";
 import { routes } from "@/lib/routes";
 import type {
@@ -109,6 +111,9 @@ export async function completeAccount(
     console.error("[auth] completar la cuenta no cambió ninguna fila");
     return fail({}, AUTH_MESSAGES.unknown);
   }
+  // Su perfil pudo quedar en caché como "no existe" (spec 0006).
+  updateTag(usernameTag(username.value));
+  updateTag(profileTag(userId));
   redirect(next);
 }
 
