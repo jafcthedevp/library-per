@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import {
@@ -37,6 +38,7 @@ import {
   removeChapterQuote,
 } from "@/features/studio/studio-actions";
 import { StudioHeader } from "@/features/studio/studio-header";
+import { StudioLoading } from "@/features/studio/studio-loading";
 import {
   chapterHeaderStatus,
   chapterStatusLabel,
@@ -81,9 +83,19 @@ const selectionActions = [
  * de Quotes (toma la selección del editor). Un capítulo con bloques que el editor no
  * admite se muestra sin editar ni publicar. El asistente Claude queda para más adelante.
  */
-export default async function StudioPage({
+export default function StudioPage({
   params,
 }: PageProps<"/estudio/[slug]/[capitulo]">) {
+  return (
+    <Suspense fallback={<StudioLoading />}>
+      <ChapterStudio params={params} />
+    </Suspense>
+  );
+}
+
+async function ChapterStudio({
+  params,
+}: Pick<PageProps<"/estudio/[slug]/[capitulo]">, "params">) {
   const { slug, capitulo } = await params;
   const chapterNumber = parseChapterParam(capitulo);
   if (chapterNumber === null) notFound();

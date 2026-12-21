@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
+import { LoadingText } from "@/components/ui/loading-text";
 import { getModerationQueue } from "@/lib/data/moderation";
 import { routes } from "@/lib/routes";
 import { moderateItem } from "@/features/moderation/moderation-actions";
@@ -21,8 +23,7 @@ export const metadata: Metadata = {
  * y lo reportado, con volver a mostrar, descartar reportes y borrar. Solo llega aquí el
  * autor (proxy.ts y el layout); la vista de la base, además, solo le devuelve filas a él.
  */
-export default async function ModerationPage() {
-  const queue = await getModerationQueue();
+export default function ModerationPage() {
   return (
     <div className="flex min-h-screen flex-col bg-paper-studio font-sans text-ink">
       <StudioHeader>
@@ -42,9 +43,16 @@ export default async function ModerationPage() {
           >
             {MODERATION_MESSAGES.title}
           </h1>
-          <ModerationQueueView queue={queue} moderate={moderateItem} />
+          <Suspense fallback={<LoadingText className="text-ink-muted" />}>
+            <PendingItems />
+          </Suspense>
         </div>
       </main>
     </div>
   );
+}
+
+async function PendingItems() {
+  const queue = await getModerationQueue();
+  return <ModerationQueueView queue={queue} moderate={moderateItem} />;
 }
