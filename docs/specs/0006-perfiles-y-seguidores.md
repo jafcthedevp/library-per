@@ -1,6 +1,6 @@
 # 0006 · Perfiles y seguidores
 
-- **Estado:** Aprobada (2026-12-20)
+- **Estado:** En curso (bloque 1 hecho, 2026-12-20)
 - **Fecha:** 2026-12-16
 - **Fase:** 2 · Comunidad
 - **Depende de:** 0002 (esquema), 0003 (sesión), 0004 (Quotes del Estudio,
@@ -147,12 +147,15 @@ Estudio), la pantalla Citar tiene "Publicar" deshabilitado y no hay perfiles pú
   (también en el registro). Las cuentas que ya tienen un nombre reservado lo conservan.
 - El nombre del sitio no va en la base (la regla de `SITE_NAME`): lo rechaza
   `validateUsername` en la app, derivado de `SITE_NAME`.
-- Permisos: `select (bio)` para `anon` y `authenticated`; `update (bio)` para
-  `authenticated`; `select (username_changed_at)` para `authenticated` (la página de editar
-  muestra cuándo se podrá cambiar; es un dato de poco riesgo).
+- Permisos: `update (bio)` para `authenticated`. La lectura no cambia: `profiles` ya se
+  concede entera a `anon` y `authenticated`, así que `bio` y `username_changed_at` son
+  públicas (la segunda es un dato de poco riesgo: la página de editar muestra cuándo se
+  podrá cambiar).
 - `follows`: RLS de lectura pública; insertar solo `follower_id = auth.uid()`; borrar solo
-  el `follower_id`. Trigger: quien sigue debe tener `@usuario` (`jf_username_required`) y el
-  seguido también (`jf_target_unavailable`); límite de 100 por hora (`jf_rate_limit`).
+  el `follower_id`. Trigger: nadie se sigue a sí mismo (`jf_cannot_follow_self`, además del
+  `check`), quien sigue debe tener `@usuario` (`jf_username_required`) y el seguido también
+  (`jf_target_unavailable`); límite de 100 por hora (`jf_rate_limited`, el código de los
+  comentarios). Una biografía de más de 160 caracteres da `jf_invalid_bio`.
 
 ### Migración 2 · Quotes de lectores
 
@@ -184,16 +187,21 @@ Estudio), la pantalla Citar tiene "Publicar" deshabilitado y no hay perfiles pú
   `following:follows!follower_id(count)` embebidos (una petición) y la primera página de
   sus Quotes con keyset `(created_at, id)` sobre `quotes (owner_id, created_at desc)`.
 - **Listas:** `follows` por `followee_id` o `follower_id` con el perfil embebido, keyset
-  `(created_at, follower_id/followee_id)` con sus índices.
+  `(created_at, follower_id/followee_id)` con sus índices. PostgREST no expresa la
+  comparación de filas, así que el cursor va como `created_at <= x and (created_at < x or
+(created_at = x and persona < y))`: el `<=` es redundante, pero es lo que Postgres usa como
+  condición del índice (un `or` solo queda como filtro y recorrería desde lo más nuevo).
 - **Siguiendo** (`viewer-state`, sin caché): Quotes con
   `owner_id in (select followee_id from follows where follower_id = auth.uid())`, `order by
 created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain analyze`.
 - **Quién mira:** si sigue al perfil (una fila por clave primaria) y sus Me gusta, fuera de
   la caché, como `CommunityViewerState`.
-- **Caché:** seguir o dejar de seguir invalida `profile:<id>` de los dos; publicar, borrar,
-  ocultar o volver a mostrar un Quote invalida `profile:<dueño>` y `quote:<id>`; cambiar la
-  biografía o el `@usuario` invalida `profile:<id>` (que también cubre la entrada del
-  nombre viejo).
+- **Caché:** seguir o dejar de seguir invalida `profile:<id>` de los dos (cabecera y
+  listas); publicar, borrar, ocultar o volver a mostrar un Quote invalida `profile:<dueño>`
+  y `quote:<id>`; cambiar la biografía o el `@usuario` invalida `profile:<id>` (que también
+  cubre la entrada del nombre viejo). La búsqueda por `@usuario` lleva además
+  `username:<nombre>`, también cuando no existe: elegir o cambiar un `@usuario` (completar
+  la cuenta incluido) invalida la del nombre nuevo, que pudo quedar guardada como 404.
 
 ### Dominio
 
@@ -271,6 +279,35 @@ created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain an
 
 - ¿Mostrar en el perfil qué está leyendo la persona? Requiere guardar el progreso de
   lectura (hoy no se guarda).
+
+## Resultado del bloque 1 (2026-12-20)
+
+- Migración `20261221000335_perfiles_y_seguir` aplicada; `supabase/tests/0006_perfiles.sql`
+  (27 casos) pasa, igual que el resto de las pruebas SQL.
+- `supabase/tests/0008_cuenta.sql`: el caso de completar la cuenta que cambiaba un
+  `@usuario` recién elegido ahora espera `jf_username_recent` (antes la 0008 lo bloqueaba
+  para siempre).
+- App: `validateUsername` rechaza los reservados y el nombre del sitio
+  (`siteUsername()`, derivado de `SITE_NAME`); entrar con `@usuario` usa
+  `normalizeUsername` (solo la forma), para que una cuenta que ya tenía un nombre reservado
+  pueda seguir entrando. `account-actions` traduce `jf_username_reserved` (error del campo)
+  y `jf_username_recent`.
+- Datos: tipos de dominio (`ProfilePerson`, `PublicProfile`, `FollowEntry`, `FollowPage`,
+  `FollowCursor`, `OwnProfileSettings`), reglas puras en `lib/domain/profiles.ts`
+  (`normalizeBio`, `nextUsernameChange`, `toFollowPage`), `profile-mappers.ts`,
+  `profile-queries.ts`, `profile-writes.ts` y `profiles.ts` (perfil y listas en caché como
+  anónimo), con pruebas unitarias y `profile-queries.db.test.ts` como anónimo.
+- `followProfile` trata la clave repetida (`23505`) como éxito: seguir a quien ya se sigue
+  deja el estado pedido.
+- `Reader.username` pasa al bloque 2, junto con los nombres que enlazan (cambia las
+  consultas de comentarios e hilos).
+- Asesores: seguridad suma un INFO "RLS sin políticas" en `private.reserved_usernames`; se
+  acepta: no tiene políticas a propósito (solo la lee `private.is_reserved_username`,
+  `security definer`) y está fuera del esquema expuesto. Rendimiento: solo los índices
+  nuevos sin usar (`follows` aún no tiene filas).
+- `explain` (con `enable_seqscan = off`, la tabla está vacía): la lista de seguidores usa
+  `follows_followee_created_idx` con `followee_id` y `created_at <=` como condición del
+  índice. Con datos reales se repite con `explain analyze`.
 
 ## Decisiones y desviaciones
 
