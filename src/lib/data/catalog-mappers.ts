@@ -70,6 +70,19 @@ export interface QuoteContext {
   fragmentMissing: boolean;
 }
 
+export interface QuotePageRow
+  extends QuoteRow, Pick<Tables<"quotes">, "feed_position" | "hidden_at"> {
+  owner: Pick<Tables<"profiles">, "id" | "username"> | null;
+}
+
+/** Un Quote en su propia página, sea del feed o de un lector (spec 0006). */
+export interface QuotePageContext extends QuoteContext {
+  owner: { id: string; username: string | null };
+  isFeatured: boolean;
+  /** Oculto por reportes: solo llega a su dueño y al autor. */
+  isHidden: boolean;
+}
+
 export class CatalogRowError extends Error {
   constructor(
     readonly path: string,
@@ -224,5 +237,20 @@ export function toQuoteContext(row: QuoteRow, path = "quote"): QuoteContext {
     book,
     chapter,
     fragmentMissing: row.missing_since !== null,
+  };
+}
+
+export function toQuotePageContext(
+  row: QuotePageRow,
+  path = "quote",
+): QuotePageContext {
+  if (row.owner === null) {
+    throw new CatalogRowError(`${path}.owner`, "falta el dueño del Quote");
+  }
+  return {
+    ...toQuoteContext(row, path),
+    owner: row.owner,
+    isFeatured: row.feed_position !== null,
+    isHidden: row.hidden_at !== null,
   };
 }

@@ -13,6 +13,12 @@ export const routes = {
   chapter: (slug: string, chapter: number) => `/libros/${slug}/leer/${chapter}`,
   chapterAtQuote: (slug: string, chapter: number, quoteId: string) =>
     `/libros/${slug}/leer/${chapter}#${quoteAnchorId(quoteId)}`,
+  /**
+   * El capítulo con un fragmento de texto del navegador: baja hasta la frase y la resalta.
+   * Solo funciona con un `<a>` (una carga completa), no con `<Link>`.
+   */
+  chapterAtText: (slug: string, chapter: number, text: string) =>
+    `/libros/${slug}/leer/${chapter}#:~:text=${encodeTextFragment(text)}`,
   chapterComments: (slug: string, chapter: number, citation?: string) => {
     const base = `/libros/${slug}/leer/${chapter}/comentarios`;
     if (!citation) return base;
@@ -28,6 +34,7 @@ export const routes = {
   thread: (slug: string, threadId: string) =>
     `/libros/${slug}/hilos/${threadId}`,
   quotes: () => "/quotes",
+  quotesFollowing: () => "/quotes/siguiendo",
   quoteComments: (quoteId: string) => `/quotes/${quoteId}/comentarios`,
   signIn: (next?: string) => withNextPath("/entrar", next),
   accountName: (next?: string) => withNextPath("/cuenta/nombre", next),
@@ -64,6 +71,11 @@ export function publicPathname(pathname: string): string {
 /** Id del ancla de un Quote dentro del capítulo (permite resaltarlo con :target). */
 export function quoteAnchorId(quoteId: string): string {
   return `quote-${quoteId}`;
+}
+
+/** El guion y la coma separan las partes de un fragmento de texto: van codificados. */
+function encodeTextFragment(text: string): string {
+  return encodeURIComponent(text).replaceAll("-", "%2D");
 }
 
 /** Añade `?siguiente=` salvo que la vuelta sea la galería (el valor por defecto). */

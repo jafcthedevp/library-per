@@ -150,9 +150,9 @@ describe("catálogo en Supabase (anónimo)", () => {
     }
     const [first] = feed;
     if (first) {
-      await expect(queryQuoteById(client, first.quote.id)).resolves.toEqual(
-        first,
-      );
+      await expect(
+        queryQuoteById(client, first.quote.id),
+      ).resolves.toMatchObject({ ...first, isFeatured: true, isHidden: false });
     }
     await expect(
       queryQuoteById(client, "00000000-0000-4000-8000-000000000000"),

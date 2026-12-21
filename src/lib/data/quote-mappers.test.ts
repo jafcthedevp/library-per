@@ -15,6 +15,7 @@ function row(overrides: Partial<ReaderQuoteRow> = {}): ReaderQuoteRow {
     created_at: "2026-12-20T10:00:00.123456+00:00",
     missing_since: null,
     hidden_at: null,
+    feed_position: null,
     owner: {
       id: OWNER_ID,
       username: "lucia",
@@ -52,15 +53,17 @@ describe("toReaderQuote", () => {
       likeCount: 4,
       fragmentMissing: false,
       isHidden: false,
+      isFeatured: false,
     });
   });
 
-  it("dice si el fragmento ya no está o si está oculto", () => {
+  it("dice si el fragmento ya no está, si está oculto o si el autor lo destaca", () => {
     const at = "2026-12-20T11:00:00+00:00";
     expect(toReaderQuote(row({ missing_since: at })).fragmentMissing).toBe(
       true,
     );
     expect(toReaderQuote(row({ hidden_at: at })).isHidden).toBe(true);
+    expect(toReaderQuote(row({ feed_position: 1 })).isFeatured).toBe(true);
   });
 
   it("rechaza filas inválidas con su ruta", () => {

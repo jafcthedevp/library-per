@@ -55,7 +55,7 @@ describe("parseNextPath", () => {
   it("rechaza caracteres de control y rutas demasiado largas", () => {
     expect(parseNextPath("/libros/\na")).toBe("/");
     expect(parseNextPath("/libros/\ta")).toBe("/");
-    expect(parseNextPath(`/libros/${"a".repeat(600)}`)).toBe("/");
+    expect(parseNextPath(`/libros/${"a".repeat(5000)}`)).toBe("/");
   });
 
   it("rechaza rutas fuera de la lista, también tras normalizar", () => {

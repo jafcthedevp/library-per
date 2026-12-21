@@ -7,6 +7,7 @@ import {
   toChapter,
   toChapterSummary,
   toQuoteContext,
+  toQuotePageContext,
   type BookRow,
   type ChapterSummaryRow,
 } from "@/lib/data/catalog-mappers";
@@ -189,5 +190,39 @@ describe("toQuoteContext", () => {
       chapter: { ...chapterRow, book: classicRow },
     });
     expect(context.fragmentMissing).toBe(true);
+  });
+});
+
+describe("toQuotePageContext", () => {
+  const row = {
+    id: "q1",
+    text: "Una frase",
+    missing_since: null,
+    feed_position: null,
+    hidden_at: null,
+    owner: { id: "p1", username: "lucia" },
+    chapter: { ...chapterRow, book: classicRow },
+  };
+
+  it("añade de quién es y si está destacado u oculto", () => {
+    const context = toQuotePageContext(row);
+    expect(context.quote.id).toBe("q1");
+    expect(context.owner).toEqual({ id: "p1", username: "lucia" });
+    expect(context.isFeatured).toBe(false);
+    expect(context.isHidden).toBe(false);
+
+    const other = toQuotePageContext({
+      ...row,
+      feed_position: 1,
+      hidden_at: "2026-12-20T15:00:00+00:00",
+    });
+    expect(other.isFeatured).toBe(true);
+    expect(other.isHidden).toBe(true);
+  });
+
+  it("un Quote sin dueño es una fila inválida", () => {
+    expect(() => toQuotePageContext({ ...row, owner: null })).toThrow(
+      "quote.owner",
+    );
   });
 });

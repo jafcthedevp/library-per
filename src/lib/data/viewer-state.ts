@@ -7,17 +7,25 @@ import "server-only";
 import { createSessionClient } from "@/lib/auth/session-client";
 import { getViewer } from "@/lib/auth/viewer";
 import { queryOwnPhone } from "@/lib/data/account-queries";
+import type { QuotePageContext } from "@/lib/data/catalog-mappers";
+import { queryQuoteById } from "@/lib/data/catalog-queries";
 import {
+  queryFollowsAnyone,
   queryIsFollowing,
   queryOwnProfileSettings,
 } from "@/lib/data/profile-queries";
-import { queryFollowingQuotes } from "@/lib/data/quote-queries";
+import {
+  queryFollowingQuotes,
+  queryHiddenQuotes,
+} from "@/lib/data/quote-queries";
 import {
   queryOwnCommentLikes,
+  queryOwnFeedLikes,
   queryOwnQuoteLikes,
   queryOwnReaction,
 } from "@/lib/data/viewer-queries";
 import {
+  isQuoteId,
   isUuid,
   isValidCommentTarget,
   isValidReactionTarget,
@@ -25,14 +33,15 @@ import {
 import type {
   CommentTarget,
   CommunityViewerState,
+  FollowingFeed,
   FollowViewerState,
+  LimitedList,
   OwnProfileSettings,
-  QuoteCursor,
   QuoteLikesViewerState,
   ReactionKind,
   ReactionTarget,
   ReactionViewerState,
-  ReaderQuotePage,
+  ReaderQuote,
 } from "@/lib/domain/types";
 
 /** Id del usuario con sesión, o `null` si mira como anónimo. */
@@ -74,12 +83,47 @@ export async function getFollowViewerState(
   return { viewer, isFollowing };
 }
 
-/** Una página de los Quotes de quienes sigue quien mira, o null sin sesión. */
-export async function getFollowingQuotes(
-  cursor: QuoteCursor | null,
-): Promise<ReaderQuotePage | null> {
-  if ((await viewerId()) === null) return null;
-  return queryFollowingQuotes(await createSessionClient(), cursor);
+/** Lo primero que muestra Siguiendo: los Quotes de quienes sigue quien mira. */
+export async function getFollowingFeed(): Promise<FollowingFeed> {
+  const userId = await viewerId();
+  if (userId === null) return { kind: "anonymous" };
+  const client = await createSessionClient();
+  const page = await queryFollowingQuotes(client, null);
+  if (page.items.length === 0 && !(await queryFollowsAnyone(client, userId))) {
+    return { kind: "follows-nobody" };
+  }
+  return { kind: "quotes", page };
+}
+
+/**
+ * Los Quotes de un perfil ocultos por reportes: solo los ven su dueño y el autor. Para los
+ * demás no hay consulta.
+ */
+export async function getHiddenQuotes(
+  profileId: string,
+): Promise<LimitedList<ReaderQuote>> {
+  if (!isUuid(profileId)) {
+    throw new RangeError(`Id de perfil inválido: ${profileId}`);
+  }
+  const viewer = await getViewer();
+  if (
+    viewer.kind === "anonymous" ||
+    (viewer.id !== profileId && !viewer.isAuthor)
+  ) {
+    return { items: [], hasMore: false };
+  }
+  return queryHiddenQuotes(await createSessionClient(), profileId);
+}
+
+/**
+ * Un Quote que el anónimo no encuentra, leído con la sesión: su dueño y el autor siguen
+ * viendo el oculto por reportes. `null` para los demás.
+ */
+export async function getHiddenQuote(
+  id: string,
+): Promise<QuotePageContext | null> {
+  if (!isQuoteId(id) || (await viewerId()) === null) return null;
+  return queryQuoteById(await createSessionClient(), id);
 }
 
 export async function getOwnReaction(
@@ -108,10 +152,18 @@ export async function getOwnCommentLikes(
   return queryOwnCommentLikes(await createSessionClient(), userId, target);
 }
 
-export async function getOwnQuoteLikes(): Promise<readonly string[]> {
+async function getOwnFeedLikes(): Promise<readonly string[]> {
   const userId = await viewerId();
   if (userId === null) return [];
-  return queryOwnQuoteLikes(await createSessionClient(), userId);
+  return queryOwnFeedLikes(await createSessionClient(), userId);
+}
+
+async function getOwnQuoteLikes(
+  quoteIds: readonly string[],
+): Promise<readonly string[]> {
+  const userId = await viewerId();
+  if (userId === null) return [];
+  return queryOwnQuoteLikes(await createSessionClient(), userId, quoteIds);
 }
 
 /** Quién mira y sus Me gusta en los comentarios del destino, en paralelo. */
@@ -136,11 +188,22 @@ export async function getReactionViewerState(
   return { viewer, reaction };
 }
 
-/** Quién mira el feed y sus Me gusta en los Quotes, en paralelo. */
-export async function getQuoteLikesViewerState(): Promise<QuoteLikesViewerState> {
+/** Quién mira el feed y sus Me gusta en los Quotes destacados, en paralelo. */
+export async function getFeedLikesViewerState(): Promise<QuoteLikesViewerState> {
   const [viewer, likedQuoteIds] = await Promise.all([
     getViewer(),
-    getOwnQuoteLikes(),
+    getOwnFeedLikes(),
+  ]);
+  return { viewer, likedQuoteIds };
+}
+
+/** Quién mira una página de Quotes de lectores y sus Me gusta en ellos. */
+export async function getQuoteLikesViewerState(
+  quoteIds: readonly string[],
+): Promise<QuoteLikesViewerState> {
+  const [viewer, likedQuoteIds] = await Promise.all([
+    getViewer(),
+    getOwnQuoteLikes(quoteIds),
   ]);
   return { viewer, likedQuoteIds };
 }

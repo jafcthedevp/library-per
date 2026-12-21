@@ -127,6 +127,7 @@ export function readerQuote(
     likeCount: 0,
     fragmentMissing: false,
     isHidden: false,
+    isFeatured: false,
     ...overrides,
   };
 }

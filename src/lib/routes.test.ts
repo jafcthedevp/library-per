@@ -69,3 +69,23 @@ describe("publicPathname", () => {
     expect(publicPathname("/cuenta/perfil")).toBe("/cuenta/perfil");
   });
 });
+
+describe("rutas de los Quotes de lectores", () => {
+  it("chapterAtText codifica la frase, también el guion y la coma", () => {
+    expect(routes.chapterAtText("a", 2, "Bien-amado, ¿sí?")).toBe(
+      "/libros/a/leer/2#:~:text=Bien%2Damado%2C%20%C2%BFs%C3%AD%3F",
+    );
+  });
+
+  it("Siguiendo es una ruta propia a la que se puede volver tras entrar", () => {
+    expect(routes.quotesFollowing()).toBe("/quotes/siguiendo");
+    expect(parseNextPath(routes.quotesFollowing())).toBe("/quotes/siguiendo");
+  });
+
+  it("entrar desde Citar conserva la cita más larga posible", () => {
+    // 280 comillas: cada una ocupa nueve caracteres codificada.
+    const cite = routes.chapterCite("mi-libro", 12, "“".repeat(280));
+    const url = new URL(routes.signIn(cite), "https://ejemplo.invalid");
+    expect(parseNextPath(url.searchParams.get("siguiente"))).toBe(cite);
+  });
+});

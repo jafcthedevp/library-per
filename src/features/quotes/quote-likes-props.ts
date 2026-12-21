@@ -4,10 +4,10 @@
  */
 import "server-only";
 
-import { getQuoteLikesViewerState } from "@/lib/data/viewer-state";
+import { getFeedLikesViewerState } from "@/lib/data/viewer-state";
 import { toggleQuoteLike } from "@/features/quotes/quote-actions";
 import type { QuoteLikesValue } from "@/features/quotes/quote-like-button";
 
 export function quoteLikesFor(): QuoteLikesValue {
-  return { viewerState: getQuoteLikesViewerState(), toggleQuoteLike };
+  return { viewerState: getFeedLikesViewerState(), toggleQuoteLike };
 }

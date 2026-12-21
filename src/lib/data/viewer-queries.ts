@@ -108,15 +108,32 @@ export async function queryOwnCommentLikes(
   }
 }
 
-/** Ids de los Quotes a los que el usuario dio Me gusta (el feed los muestra todos). */
-export async function queryOwnQuoteLikes(
+/** Ids de los Quotes del feed a los que el usuario dio Me gusta. */
+export async function queryOwnFeedLikes(
   client: CatalogClient,
   userId: string,
 ): Promise<readonly string[]> {
   const { data, error } = await client
     .from("quote_likes")
+    .select("quote_id, quote:quotes!inner(feed_position)")
+    .eq("user_id", userId)
+    .not("quote.feed_position", "is", null);
+  if (error) throw new CatalogQueryError("queryOwnFeedLikes", error);
+  return data.map((row) => row.quote_id);
+}
+
+/** De los Quotes de una página, a cuáles dio Me gusta. Sin Quotes no hay petición. */
+export async function queryOwnQuoteLikes(
+  client: CatalogClient,
+  userId: string,
+  quoteIds: readonly string[],
+): Promise<readonly string[]> {
+  if (quoteIds.length === 0) return [];
+  const { data, error } = await client
+    .from("quote_likes")
     .select("quote_id")
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .in("quote_id", quoteIds);
   if (error) throw new CatalogQueryError("queryOwnQuoteLikes", error);
   return data.map((row) => row.quote_id);
 }

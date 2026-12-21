@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { CatalogQueryError } from "@/lib/data/catalog-queries";
 import {
   queryFollowingQuotes,
+  queryHiddenQuotes,
   queryProfileQuotes,
 } from "@/lib/data/quote-queries";
 import {
@@ -67,6 +68,13 @@ describe("Quotes de un perfil como anónimo", () => {
     await expect(
       queryProfileQuotes(client, await authorId(), CURSOR),
     ).resolves.toEqual({ items: [], next: null });
+  });
+
+  it("no puede leer los ocultos", async () => {
+    await expect(queryHiddenQuotes(client, await authorId())).resolves.toEqual({
+      items: [],
+      hasMore: false,
+    });
   });
 
   it("rechaza un cursor inválido antes de consultar", async () => {

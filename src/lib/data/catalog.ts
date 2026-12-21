@@ -31,11 +31,15 @@ import type {
 import {
   CATALOG_TAG,
   commentsTag,
+  profileTag,
   quoteTag,
   reactionsTag,
   threadsTag,
 } from "@/lib/data/cache-tags";
-import type { QuoteContext } from "@/lib/data/catalog-mappers";
+import type {
+  QuoteContext,
+  QuotePageContext,
+} from "@/lib/data/catalog-mappers";
 import {
   queryAllBooks,
   queryBookBySlug,
@@ -53,7 +57,7 @@ import {
 } from "@/lib/data/community-queries";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
 
-export type { PublishedChapterContext, QuoteContext };
+export type { PublishedChapterContext, QuoteContext, QuotePageContext };
 
 function anonClient() {
   return createAnonClient(readSupabasePublicEnv(process.env));
@@ -112,14 +116,19 @@ export async function getQuoteFeed(): Promise<readonly QuoteContext[]> {
   return queryQuoteFeed(anonClient());
 }
 
-async function cachedQuoteById(id: string): Promise<QuoteContext | null> {
+async function cachedQuoteById(id: string): Promise<QuotePageContext | null> {
   "use cache";
   cacheCatalog();
   cacheTag(quoteTag(id));
-  return queryQuoteById(anonClient(), id);
+  const context = await queryQuoteById(anonClient(), id);
+  // Enlaza al perfil de su dueño: si cambia de `@usuario`, el enlace también.
+  if (context !== null) cacheTag(profileTag(context.owner.id));
+  return context;
 }
 
-export async function getQuoteById(id: string): Promise<QuoteContext | null> {
+export async function getQuoteById(
+  id: string,
+): Promise<QuotePageContext | null> {
   if (!isQuoteId(id)) return null;
   return cachedQuoteById(id);
 }

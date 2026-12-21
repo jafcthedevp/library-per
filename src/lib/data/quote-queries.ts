@@ -17,7 +17,13 @@ import {
   QUOTE_PAGE_SIZE,
   toReaderQuotePage,
 } from "@/lib/domain/quotes";
-import type { QuoteCursor, ReaderQuotePage } from "@/lib/domain/types";
+import { COMMUNITY_LIST_LIMIT, takeLimited } from "@/lib/domain/limited-list";
+import type {
+  LimitedList,
+  QuoteCursor,
+  ReaderQuote,
+  ReaderQuotePage,
+} from "@/lib/domain/types";
 
 function assertQuoteCursor(cursor: QuoteCursor): void {
   if (parseQuoteCursor(cursor) === null) {
@@ -27,10 +33,8 @@ function assertQuoteCursor(cursor: QuoteCursor): void {
   }
 }
 
-function toPage(rows: readonly ReaderQuoteRow[]): ReaderQuotePage {
-  return toReaderQuotePage(
-    rows.map((row, index) => toReaderQuote(row, `quotes[${index}]`)),
-  );
+function toReaderQuotes(rows: readonly ReaderQuoteRow[]): ReaderQuote[] {
+  return rows.map((row, index) => toReaderQuote(row, `quotes[${index}]`));
 }
 
 /** Una página de los Quotes de un perfil, del más nuevo al más antiguo. */
@@ -54,7 +58,27 @@ export async function queryProfileQuotes(
     .order("id", { ascending: false })
     .limit(QUOTE_PAGE_SIZE + 1);
   if (error) throw new CatalogQueryError("queryProfileQuotes", error);
-  return toPage(data);
+  return toReaderQuotePage(toReaderQuotes(data));
+}
+
+/**
+ * Los Quotes de un perfil ocultos por reportes, del más nuevo al más antiguo. RLS solo los
+ * da a su dueño y al autor: a los demás les llega una lista vacía.
+ */
+export async function queryHiddenQuotes(
+  client: CatalogClient,
+  ownerId: string,
+): Promise<LimitedList<ReaderQuote>> {
+  const { data, error } = await client
+    .from("quotes")
+    .select(READER_QUOTE_COLUMNS)
+    .eq("owner_id", ownerId)
+    .not("hidden_at", "is", null)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(COMMUNITY_LIST_LIMIT + 1);
+  if (error) throw new CatalogQueryError("queryHiddenQuotes", error);
+  return takeLimited(toReaderQuotes(data), COMMUNITY_LIST_LIMIT);
 }
 
 /**
@@ -78,5 +102,5 @@ export async function queryFollowingQuotes(
     .order("created_at", { ascending: false })
     .order("id", { ascending: false });
   if (error) throw new CatalogQueryError("queryFollowingQuotes", error);
-  return toPage(data);
+  return toReaderQuotePage(toReaderQuotes(data));
 }

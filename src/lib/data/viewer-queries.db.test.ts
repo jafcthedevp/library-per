@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createAnonClient, readSupabasePublicEnv } from "@/lib/data/supabase";
 import {
   queryOwnCommentLikes,
+  queryOwnFeedLikes,
   queryOwnQuoteLikes,
   queryOwnReaction,
 } from "@/lib/data/viewer-queries";
@@ -66,9 +67,23 @@ describe("queryOwnCommentLikes", () => {
   });
 });
 
+describe("queryOwnFeedLikes", () => {
+  it("lista vacía en una petición", async () => {
+    await expect(queryOwnFeedLikes(client, NOBODY)).resolves.toEqual([]);
+    expect(requests).toBe(1);
+  });
+});
+
 describe("queryOwnQuoteLikes", () => {
   it("lista vacía en una petición", async () => {
-    await expect(queryOwnQuoteLikes(client, NOBODY)).resolves.toEqual([]);
+    await expect(
+      queryOwnQuoteLikes(client, NOBODY, [QUOTE_ID, NOBODY]),
+    ).resolves.toEqual([]);
     expect(requests).toBe(1);
+  });
+
+  it("sin Quotes no pide nada", async () => {
+    await expect(queryOwnQuoteLikes(client, NOBODY, [])).resolves.toEqual([]);
+    expect(requests).toBe(0);
   });
 });

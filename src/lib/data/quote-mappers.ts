@@ -22,7 +22,7 @@ import type { QuoteColor, ReaderQuote } from "@/lib/domain/types";
  * dice cuál.
  */
 export const READER_QUOTE_COLUMNS =
-  `id, text, color, note, created_at, missing_since, hidden_at, owner:profiles!quotes_owner_id_fkey(${READER_COLUMNS}), chapter:chapters!inner(number, book:books!inner(slug, title)), likes:quote_likes(count)` as const;
+  `id, text, color, note, created_at, missing_since, hidden_at, feed_position, owner:profiles!quotes_owner_id_fkey(${READER_COLUMNS}), chapter:chapters!inner(number, book:books!inner(slug, title)), likes:quote_likes(count)` as const;
 
 export interface ReaderQuoteRow extends Pick<
   Tables<"quotes">,
@@ -33,6 +33,7 @@ export interface ReaderQuoteRow extends Pick<
   | "created_at"
   | "missing_since"
   | "hidden_at"
+  | "feed_position"
 > {
   owner: ReaderRow | null;
   chapter: { number: number; book: { slug: string; title: string } };
@@ -66,5 +67,6 @@ export function toReaderQuote(
     likeCount: toEmbeddedCount(row.likes, `${path}.likes`),
     fragmentMissing: row.missing_since !== null,
     isHidden: row.hidden_at !== null,
+    isFeatured: row.feed_position !== null,
   };
 }

@@ -252,6 +252,8 @@ export interface ReaderQuote extends Quote {
   fragmentMissing: boolean;
   /** Oculto por reportes: solo llega a su dueño y al autor. */
   isHidden: boolean;
+  /** El autor lo destaca en el feed: tiene ancla en el lector. */
+  isFeatured: boolean;
 }
 
 /** Dónde sigue una lista de Quotes: el último mostrado. */
@@ -265,6 +267,13 @@ export interface ReaderQuotePage {
   items: readonly ReaderQuote[];
   next: QuoteCursor | null;
 }
+
+/** Lo que muestra Siguiendo según quién mira (spec 0006). */
+export type FollowingFeed =
+  | { kind: "anonymous" }
+  /** No sigue a nadie: no es lo mismo que seguir a personas sin Quotes. */
+  | { kind: "follows-nobody" }
+  | { kind: "quotes"; page: ReaderQuotePage };
 
 /**
  * Sobre qué se está comentando: el libro, un Quote del feed, un capítulo o un hilo (sus
@@ -321,7 +330,7 @@ export interface ReactionViewerState {
   reaction: ReactionKind | null;
 }
 
-/** Quién mira el feed y a qué Quotes dio Me gusta. */
+/** Quién mira y a cuáles de los Quotes que se muestran dio Me gusta. */
 export interface QuoteLikesViewerState {
   viewer: Viewer;
   likedQuoteIds: readonly string[];

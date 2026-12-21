@@ -113,6 +113,20 @@ export async function queryIsFollowing(
   return data !== null;
 }
 
+/** Si la persona sigue a alguien (basta una fila). */
+export async function queryFollowsAnyone(
+  client: CatalogClient,
+  followerId: string,
+): Promise<boolean> {
+  const { data, error } = await client
+    .from("follows")
+    .select("followee_id")
+    .eq("follower_id", followerId)
+    .limit(1);
+  if (error) throw new CatalogQueryError("queryFollowsAnyone", error);
+  return data.length > 0;
+}
+
 /** Lo que se edita del perfil propio, o `null` si el perfil ya no existe. */
 export async function queryOwnProfileSettings(
   client: CatalogClient,

@@ -96,30 +96,47 @@ export async function writeReaction(
   return retried.ok ? { ok: true, value: null } : retried;
 }
 
+/** De quién es el Quote del Me gusta escrito. */
+const LIKED_QUOTE_OWNER = "quote:quotes(owner_id)";
+
+/** `quote` llega `null` si RLS ya no lo muestra (oculto por reportes). */
+interface LikedQuoteRow {
+  quote: { owner_id: string } | null;
+}
+
+function likedQuoteOwner(row: LikedQuoteRow | null): string | null {
+  return row?.quote?.owner_id ?? null;
+}
+
 /**
  * Marca o quita el Me gusta del usuario en un Quote. Si ya estaba así (otro clic llegó
- * antes) no es un error. El feed no muestra el número: no hay caché que invalidar.
+ * antes) no es un error. Devuelve de quién es el Quote, para refrescar el número en su
+ * perfil, o `null` si no cambió nada.
  */
 export async function writeQuoteLike(
   client: CatalogClient,
   userId: string,
   quoteId: string,
   liked: boolean,
-): Promise<WriteResult<null>> {
+): Promise<WriteResult<string | null>> {
   if (liked) {
-    const { error } = await client
+    const { data, error } = await client
       .from("quote_likes")
-      .insert({ quote_id: quoteId });
-    if (error !== null && error.code !== UNIQUE_VIOLATION) {
-      return { ok: false, error };
-    }
-    return { ok: true, value: null };
+      .insert({ quote_id: quoteId })
+      .select(LIKED_QUOTE_OWNER)
+      .single();
+    if (error === null) return { ok: true, value: likedQuoteOwner(data) };
+    return error.code === UNIQUE_VIOLATION
+      ? { ok: true, value: null }
+      : { ok: false, error };
   }
-  const { error } = await client
+  const { data, error } = await client
     .from("quote_likes")
     .delete()
     .eq("user_id", userId)
-    .eq("quote_id", quoteId);
+    .eq("quote_id", quoteId)
+    .select(LIKED_QUOTE_OWNER)
+    .maybeSingle();
   if (error) return { ok: false, error };
-  return { ok: true, value: null };
+  return { ok: true, value: likedQuoteOwner(data) };
 }

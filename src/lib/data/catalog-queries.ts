@@ -11,9 +11,11 @@ import {
   toChapter,
   toChapterSummary,
   toQuoteContext,
+  toQuotePageContext,
   type BookWithChaptersRow,
   type ChapterRow,
   type QuoteContext,
+  type QuotePageContext,
 } from "@/lib/data/catalog-mappers";
 import type { CatalogClient } from "@/lib/data/supabase";
 import type { Chapter, ChapterQuote, ChapterSummary } from "@/lib/domain/types";
@@ -40,6 +42,9 @@ export const BOOK_WITH_STUDIO_CHAPTER =
   `${BOOK_INFO}, chapters(${CHAPTER_SUMMARY}), current:chapters(${CHAPTER_SUMMARY}, blocks, id, updated_at, pending:chapter_drafts(title, blocks, updated_at), quotes(id, text, missing_since))` as const;
 const QUOTE_WITH_CONTEXT =
   `id, text, missing_since, chapter:chapters!inner(${CHAPTER_SUMMARY}, book:books!inner(${BOOK_INFO}))` as const;
+/** `quotes` llega a `profiles` también por los Me gusta: la clave foránea dice cuál. */
+const QUOTE_PAGE =
+  `${QUOTE_WITH_CONTEXT}, feed_position, hidden_at, owner:profiles!quotes_owner_id_fkey(id, username)` as const;
 
 /** Lo que el lector ve como "publicado"; RLS ya oculta los borradores al anónimo. */
 const PUBLISHED = "publicado";
@@ -211,17 +216,20 @@ export async function queryQuoteFeed(
   return data.map((row, index) => toQuoteContext(row, `quotes[${index}]`));
 }
 
-/** Un Quote visible de un capítulo publicado, sea del feed o de un lector. */
+/**
+ * Un Quote visible de un capítulo publicado, sea del feed o de un lector. Con la sesión de
+ * su dueño o del autor, también si está oculto.
+ */
 export async function queryQuoteById(
   client: CatalogClient,
   id: string,
-): Promise<QuoteContext | null> {
+): Promise<QuotePageContext | null> {
   const { data, error } = await client
     .from("quotes")
-    .select(QUOTE_WITH_CONTEXT)
+    .select(QUOTE_PAGE)
     .eq("id", id)
     .eq("chapter.status", PUBLISHED)
     .maybeSingle();
   if (error) throw new CatalogQueryError("queryQuoteById", error);
-  return data ? toQuoteContext(data) : null;
+  return data ? toQuotePageContext(data) : null;
 }

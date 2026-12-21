@@ -8,7 +8,10 @@
 export const NEXT_PATH_PARAM = "siguiente";
 
 const FALLBACK = "/";
-const MAX_LENGTH = 512;
+/**
+ * Deja pasar Citar con la cita más larga: 280 caracteres, hasta 9 codificados cada uno.
+ */
+const MAX_LENGTH = 4096;
 /** Primer segmento de las rutas a las que se puede volver ("" es la galería). */
 const ALLOWED_FIRST_SEGMENTS = new Set([
   "",
