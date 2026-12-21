@@ -46,7 +46,7 @@ leer la guía en `node_modules/next/dist/docs/`. Puntos que ya nos afectan:
 ```
 src/
   app/                 Rutas. Solo componen: piden datos y renderizan features.
-  features/<dominio>/  UI y lógica de una funcionalidad (gallery, book, reader, quotes, comments, cite, studio, auth)
+  features/<dominio>/  UI y lógica de una funcionalidad (gallery, book, reader, quotes, comments, cite, profile, moderation, studio, auth)
     *-model.ts         Lógica pura (sin React) → siempre con pruebas unitarias
     *.tsx              Componentes
   components/ui/       Piezas reutilizables sin lógica de dominio (icons, avatar, pill-tabs, confirm-strip, use-disclosure)

@@ -35,7 +35,7 @@ reportes pasa desapercibido hasta que llega el tercero.
 - Avisar al autor por correo o en el sitio cuando llega un reporte.
 - Mostrarle a quien escribió un comentario oculto que está "oculto mientras se revisa": hoy
   lo oculto no aparece en las listas públicas para nadie (se leen con caché como anónimo).
-  Queda para cuando haya perfiles (spec 0006).
+  La spec 0006 lo hizo solo para los Quotes; para los comentarios sigue pendiente.
 - Ocultar a mano desde la pantalla, sin reportes (el autor ya puede borrar desde la lista).
 - Saber quién reportó: la pantalla solo muestra el número.
 - La moderación por dueño del libro (fase 3): por ahora la cola es del rol `author`.

@@ -1,6 +1,6 @@
 # 0006 · Perfiles y seguidores
 
-- **Estado:** En curso (bloques 1, 2 y 3 hechos, 2026-12-20)
+- **Estado:** Implementada (2026-12-21)
 - **Fecha:** 2026-12-16
 - **Fase:** 2 · Comunidad
 - **Depende de:** 0002 (esquema), 0003 (sesión), 0004 (Quotes del Estudio,
@@ -240,17 +240,17 @@ Estudio), la pantalla Citar tiene "Publicar" deshabilitado y no hay perfiles pú
 ## Criterios de aceptación
 
 - [x] `/@usuario` muestra el perfil; un `@usuario` inexistente o una cuenta sin él da 404.
-- [ ] Cambiar el `@usuario` se permite a los 30 días del anterior y no antes; un nombre
+- [x] Cambiar el `@usuario` se permite a los 30 días del anterior y no antes; un nombre
       reservado se rechaza (prueba SQL y de la app).
 - [x] Nadie puede seguirse a sí mismo ni seguir dos veces a la misma persona.
 - [x] Seguir actualiza el botón y el número de seguidores; sin sesión lleva a entrar.
 - [x] Un Quote cuyo texto no está en el capítulo publicado es rechazado por la base.
 - [x] Dos personas pueden publicar la misma frase; la misma persona no puede repetirla.
-- [ ] Un Quote publicado aparece en el perfil de su dueño y en Siguiendo de sus seguidores,
+- [x] Un Quote publicado aparece en el perfil de su dueño y en Siguiendo de sus seguidores,
       no en el de otros ni en Para ti.
 - [x] Un Quote con 3 reportes se oculta y aparece en la cola de moderación.
-- [ ] Sin sesión, Seguir y Publicar llevan a entrar y no envían nada.
-- [ ] Los nombres de comentarios, hilos y Quotes enlazan al perfil. (Comentarios e hilos: hecho.)
+- [x] Sin sesión, Seguir y Publicar llevan a entrar y no envían nada.
+- [x] Los nombres de comentarios, hilos y Quotes enlazan al perfil.
 - [x] Las consultas del perfil, las listas y Siguiendo usan índices (`explain analyze`).
 
 ## Pruebas
@@ -378,6 +378,55 @@ Estudio), la pantalla Citar tiene "Publicar" deshabilitado y no hay perfiles pú
 - **Pendiente para el bloque 4:** una selección que abarca dos párrafos o pasa de 280
   caracteres (Citar la corta con "…") no está tal cual en el capítulo y la base la rechaza:
   Citar debe avisarlo antes de publicar.
+
+## Resultado del bloque 4 (2026-12-21)
+
+Sin migraciones: la base ya estaba lista en el bloque 3.
+
+- **Citar:** el servidor comprueba la frase con la misma regla que la base (`citeSelection`,
+  que comparte `fragmentFinder` con las anclas del lector). Si la selección se cortó a los 280
+  caracteres o no está en un solo párrafo, dice por qué, enlaza al capítulo y "Publicar"
+  queda deshabilitado. El comentario muestra su contador ("12/280"). Al publicar, el foco va a
+  "Quote publicado. Ver en tu perfil".
+- Sin sesión el botón es "Entra para publicar en {SITE_NAME}" y sin `@usuario`, "Completa tu
+  cuenta para publicar"; los dos vuelven a Citar con la misma frase. Para que quepa la más
+  larga, `parseNextPath` acepta ahora rutas de hasta 4096 caracteres (antes 512).
+- **Perfil:** los Quotes con "Ver más", Me gusta con su número, Comentarios y el menú ⋯
+  (Borrar o Reportar). Los ocultos van en una sección aparte, "Ocultos por reportes", que solo
+  ven su dueño y el autor: la lista principal está en caché y es igual para todos.
+- **Siguiendo** (`/quotes/siguiendo`): distingue sin sesión, sin seguir a nadie y seguir a
+  personas sin Quotes ("Las personas que sigues todavía no publicaron ningún Quote.").
+- **Comentarios de un Quote:** el oculto lo siguen viendo su dueño y el autor, con un aviso. Al
+  cerrar, los de un Quote destacado vuelven al feed y los de un lector, al perfil de quien lo
+  publicó.
+- **Me gusta:** marcarlo refresca el perfil del dueño, que ahora muestra el número. El feed
+  pide solo los Me gusta de los Quotes destacados y las listas, los de los Quotes que muestran.
+- `explain`: las consultas nuevas usan índices (`quotes_hidden_idx`, los de `quote_likes` y
+  `follows_follower_created_idx`); las tablas están casi vacías.
+
+**Desviaciones:**
+
+- En `/quotes/siguiendo` no está la pestaña "Este libro": filtra por el libro del fragmento
+  que se está viendo y ahí no hay uno.
+- En el perfil del autor, sus Quotes destacados enlazan a su ancla del lector (como en el
+  feed) y no con un fragmento de texto. Borrarlos avisa de que también salen del feed.
+- **Estrofas:** el navegador no busca un fragmento de texto que cruza de un verso a otro
+  (comprobado en Edge). Un Quote de varios versos abre el capítulo desde el inicio, sin
+  resaltar.
+- La página de comentarios de un Quote que no existe responde siempre `200` con `noindex` (hay
+  que leer la sesión para saber si es uno oculto), como ya se aceptó en 0002 para la primera
+  visita.
+
+**Revisado:** sin sesión, en producción local a 1440 y 390 px, sin errores de consola ni
+desborde y con el orden de Tab; sin avisos de Next en desarrollo, también con una sesión falsa.
+Con sesión lo probó el autor.
+
+**Pendiente:**
+
+- Las pruebas E2E, cuando se instale Playwright.
+- Repetir `explain analyze` cuando `quotes`, `quote_likes` y `follows` tengan datos.
+- Mostrarle a quien escribió un comentario oculto que está en revisión: la 0009 lo dejaba para
+  cuando hubiera perfiles, pero esta spec solo lo hace con los Quotes.
 
 ## Decisiones y desviaciones
 

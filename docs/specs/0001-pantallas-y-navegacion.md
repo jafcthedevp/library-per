@@ -59,7 +59,8 @@ Las URLs se construyen con `src/lib/routes.ts`.
 ### 3. Quotes (feed)
 
 - Un fragmento a pantalla completa sobre el color profundo de la portada.
-- "Para ti" muestra todo; "Este libro" filtra por el libro del fragmento actual.
+- "Para ti" muestra todo; "Este libro" filtra por el libro del fragmento actual. "Siguiendo"
+  es otra página, `/quotes/siguiendo` (spec 0006).
 - Me gusta (por fragmento, guardado con sesión; sin ella lleva a entrar), Comentar, Citar (lleva el texto) y Compartir (Web Share API o copia del enlace).
 - "Leer este capítulo" abre el lector en el fragmento (`#quote-<id>`).
 - Sin Quotes publicados: "Todavía no hay Quotes publicados." con un enlace a la galería.
@@ -83,6 +84,8 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 - Muestra la frase seleccionada (normalizada, máximo 280 caracteres), la vista previa de la tarjeta y tres colores.
 - Sin frase: invita a volver al capítulo.
+- Publicar la cita con un comentario opcional; si la frase no se puede publicar, dice por qué
+  (spec 0006, bloque 4).
 
 ### 7. Estudio
 
@@ -113,7 +116,8 @@ Las URLs se construyen con `src/lib/routes.ts`.
 | Comentar, responder y Me gusta en comentarios | Hecho                  | 0003 |
 | Reaccionar y Me gusta en Quotes               | Hecho                  | 0003 |
 | Abrir y crear hilos                           | Hecho                  | 0003 |
-| Publicar una cita / compartirla como imagen   | Deshabilitado          | 0006 |
+| Publicar una cita                             | Hecho                  | 0006 |
+| Compartir una cita como imagen                | Deshabilitado          | —    |
 | Entrar (iniciar sesión)                       | Deshabilitado          | 0003 |
 | Editar, guardar y publicar en el Estudio      | Deshabilitado          | 0004 |
 | Asistente Claude del Estudio                  | Deshabilitado          | —    |
