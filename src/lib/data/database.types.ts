@@ -306,6 +306,40 @@ export type Database = {
           },
         ]
       }
+      follows: {
+        Row: {
+          created_at: string
+          followee_id: string
+          follower_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          followee_id: string
+          follower_id?: string
+        }
+        Update: {
+          created_at?: string
+          followee_id?: string
+          follower_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_followee_id_fkey"
+            columns: ["followee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_contacts: {
         Row: {
           phone: string
@@ -335,6 +369,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          bio: string | null
           created_at: string
           display_name: string
           id: string
@@ -342,9 +377,11 @@ export type Database = {
           name_chosen: boolean
           role: Database["public"]["Enums"]["user_role"]
           username: string | null
+          username_changed_at: string | null
         }
         ComputedFields: never
         Insert: {
+          bio?: string | null
           created_at?: string
           display_name: string
           id: string
@@ -352,8 +389,10 @@ export type Database = {
           name_chosen?: boolean
           role?: Database["public"]["Enums"]["user_role"]
           username?: string | null
+          username_changed_at?: string | null
         }
         Update: {
+          bio?: string | null
           created_at?: string
           display_name?: string
           id?: string
@@ -361,6 +400,7 @@ export type Database = {
           name_chosen?: boolean
           role?: Database["public"]["Enums"]["user_role"]
           username?: string | null
+          username_changed_at?: string | null
         }
         Relationships: []
       }

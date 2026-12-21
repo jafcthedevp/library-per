@@ -93,9 +93,9 @@ begin
 
     begin
       update public.profiles set username = 'otra_vez' where id = vieja;
-      casos := array_append(casos, 'completar: no se cambia una vez elegido'); oks := oks || false; detalles := array_append(detalles, 'se guardó');
+      casos := array_append(casos, 'completar: recién elegido no se cambia (spec 0006: 30 días)'); oks := oks || false; detalles := array_append(detalles, 'se guardó');
     exception when others then
-      casos := array_append(casos, 'completar: no se cambia una vez elegido'); oks := oks || (sqlerrm = 'jf_username_locked'); detalles := array_append(detalles, sqlerrm);
+      casos := array_append(casos, 'completar: recién elegido no se cambia (spec 0006: 30 días)'); oks := oks || (sqlerrm = 'jf_username_recent'); detalles := array_append(detalles, sqlerrm);
     end;
 
     update public.profiles set username = 'ajeno' where id = ana;
