@@ -4,6 +4,7 @@ import {
   QUOTE_MAX_LENGTH,
   adjacentChapters,
   chapterNavItems,
+  isCutSelection,
   nextFontSize,
   normalizeSelection,
   parseChapterParam,
@@ -74,6 +75,22 @@ describe("normalizeSelection", () => {
     const result = normalizeSelection("a".repeat(QUOTE_MAX_LENGTH + 50));
     expect(result).toHaveLength(QUOTE_MAX_LENGTH);
     expect(result?.endsWith("…")).toBe(true);
+  });
+});
+
+describe("isCutSelection", () => {
+  it("reconoce lo que cortó normalizeSelection, también tras un espacio", () => {
+    const cut = normalizeSelection("a".repeat(400));
+    const cutAtSpace = normalizeSelection(
+      `${"a".repeat(QUOTE_MAX_LENGTH - 2)} ${"b".repeat(100)}`,
+    );
+    expect(cut !== null && isCutSelection(cut)).toBe(true);
+    expect(cutAtSpace !== null && isCutSelection(cutAtSpace)).toBe(true);
+  });
+
+  it("una frase corta que termina en puntos suspensivos no está cortada", () => {
+    expect(isCutSelection("No sé…")).toBe(false);
+    expect(isCutSelection("a".repeat(QUOTE_MAX_LENGTH))).toBe(false);
   });
 });
 

@@ -75,6 +75,12 @@ export function normalizeSelection(raw: string): string | null {
     : text;
 }
 
+/** Si `normalizeSelection` tuvo que cortar el texto (deja "…" al final del máximo). */
+export function isCutSelection(text: string): boolean {
+  // Un espacio justo antes del corte se quita: queda un carácter menos.
+  return text.endsWith("…") && text.length >= QUOTE_MAX_LENGTH - 1;
+}
+
 export function nextFontSize(current: FontSizeId): FontSizeId {
   const index = FONT_SIZES.findIndex((size) => size.id === current);
   const next = FONT_SIZES[(index + 1) % FONT_SIZES.length];
@@ -82,28 +88,39 @@ export function nextFontSize(current: FontSizeId): FontSizeId {
 }
 
 /**
- * En qué bloque del capítulo está cada Quote: el primero cuyo texto lo contiene (párrafos,
- * estrofas y bloques `quote`; los títulos no cuentan), con la regla de la base: en un
- * libro propio (`formatted`) se compara sin asteriscos, y los saltos entre versos valen
- * como espacios. Devuelve, por índice de bloque,
- * los ids de sus Quotes en el orden recibido. Un Quote que no se encuentra no se ancla.
+ * El índice del primer bloque que contiene el fragmento, o -1 (párrafos, estrofas y
+ * bloques `quote`; los títulos no cuentan). Es la regla de la base
+ * (`private.fragment_in_blocks`): en un libro propio (`formatted`) se compara sin
+ * asteriscos, y los saltos entre versos valen como espacios.
+ */
+export function fragmentFinder(
+  blocks: readonly ChapterBlock[],
+  formatted: boolean,
+): (fragment: string) => number {
+  const texts = blocks.map((block) => {
+    if (block.kind === "heading" || block.kind === "scene-break") return null;
+    const text = blockText(block);
+    return collapseSpaces(formatted ? text.replaceAll("*", "") : text);
+  });
+  return (fragment) => {
+    const wanted = collapseSpaces(fragment);
+    return texts.findIndex((text) => text !== null && text.includes(wanted));
+  };
+}
+
+/**
+ * En qué bloque del capítulo está cada Quote. Devuelve, por índice de bloque, los ids de
+ * sus Quotes en el orden recibido. Un Quote que no se encuentra no se ancla.
  */
 export function quoteAnchors(
   blocks: readonly ChapterBlock[],
   quotes: readonly ChapterQuote[],
   formatted: boolean,
 ): ReadonlyMap<number, readonly string[]> {
-  const texts = blocks.map((block) => {
-    if (block.kind === "heading" || block.kind === "scene-break") return null;
-    const text = blockText(block);
-    return collapseSpaces(formatted ? text.replaceAll("*", "") : text);
-  });
+  const findFragment = fragmentFinder(blocks, formatted);
   const anchors = new Map<number, string[]>();
   for (const quote of quotes) {
-    const fragment = collapseSpaces(quote.text);
-    const index = texts.findIndex(
-      (text) => text !== null && text.includes(fragment),
-    );
+    const index = findFragment(quote.text);
     if (index === -1) continue;
     anchors.set(index, [...(anchors.get(index) ?? []), quote.id]);
   }

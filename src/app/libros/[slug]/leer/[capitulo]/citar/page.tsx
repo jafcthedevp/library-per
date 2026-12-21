@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronLeftIcon } from "@/components/ui/icons";
 import { LoadingText } from "@/components/ui/loading-text";
+import { getViewer } from "@/lib/auth/viewer";
 import { getPublishedChapter } from "@/lib/data/catalog";
 import { publishedChapterParams } from "@/lib/data/static-params";
-import { routes } from "@/lib/routes";
+import { CITE_TEXT_PARAM, routes } from "@/lib/routes";
+import { publishQuote } from "@/features/cite/cite-actions";
+import { citeSelection, citeTextFromParam } from "@/features/cite/cite-model";
 import { QuoteComposer } from "@/features/cite/quote-composer";
 import { parseChapterParam } from "@/features/reader/reader-model";
 
@@ -23,7 +26,7 @@ async function loadChapter(params: CitePageProps["params"]) {
   return getPublishedChapter(slug, chapterNumber);
 }
 
-export default function CitePage({ params }: CitePageProps) {
+export default function CitePage({ params, searchParams }: CitePageProps) {
   return (
     <div className="min-h-dvh bg-night">
       <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-paper text-ink">
@@ -34,7 +37,7 @@ export default function CitePage({ params }: CitePageProps) {
           <h1 className="text-[17px] font-semibold">Citar un fragmento</h1>
         </header>
         <Suspense fallback={<LoadingText className="p-5 text-ink-muted" />}>
-          <ChapterQuoteComposer params={params} />
+          <ChapterQuoteComposer params={params} searchParams={searchParams} />
         </Suspense>
       </div>
     </div>
@@ -56,14 +59,21 @@ async function BackToChapter({ params }: Pick<CitePageProps, "params">) {
   );
 }
 
-async function ChapterQuoteComposer({ params }: Pick<CitePageProps, "params">) {
+async function ChapterQuoteComposer({ params, searchParams }: CitePageProps) {
   const context = await loadChapter(params);
   if (!context) notFound();
+  const { book, chapter } = context;
+  const text = citeTextFromParam((await searchParams)[CITE_TEXT_PARAM]);
   return (
     <QuoteComposer
-      bookTitle={context.book.title}
-      chapterNumber={context.chapter.number}
-      chapterHref={routes.chapter(context.book.slug, context.chapter.number)}
+      // Otra frase es otra cita: el comentario y el aviso de publicado no se heredan.
+      key={text}
+      bookSlug={book.slug}
+      bookTitle={book.title}
+      chapterNumber={chapter.number}
+      selection={citeSelection(text, chapter.blocks, book.shelf === "mine")}
+      viewer={getViewer()}
+      publishQuote={publishQuote}
     />
   );
 }

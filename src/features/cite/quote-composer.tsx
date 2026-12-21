@@ -1,60 +1,120 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import {
+  useActionState,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "@/lib/cn";
-import { CITE_TEXT_PARAM } from "@/lib/routes";
 import { SITE_NAME } from "@/lib/site";
-import type { QuoteColor } from "@/lib/domain/types";
+import type { QuoteColor, Viewer } from "@/lib/domain/types";
+import { routes } from "@/lib/routes";
 import { QUOTE_MAX_LENGTH } from "@/features/reader/reader-model";
 import {
+  CITE_FIELDS,
+  citeProblem,
+  IDLE_PUBLISH,
+  noteCounterLabel,
   QUOTE_CARD_COLORS,
-  citeTextFromParam,
+  quoteCardColor,
+  type CiteSelection,
+  type PublishQuoteState,
 } from "@/features/cite/cite-model";
+import { PublishControl } from "@/features/cite/publish-control";
 
 interface QuoteComposerProps {
+  bookSlug: string;
   bookTitle: string;
   chapterNumber: number;
-  chapterHref: string;
+  selection: CiteSelection;
+  /** Quién mira; llega fuera de la caché. */
+  viewer: Promise<Viewer>;
+  publishQuote: (
+    previous: PublishQuoteState,
+    formData: FormData,
+  ) => Promise<PublishQuoteState>;
 }
 
-/** Pantalla "Citar un fragmento": selección, vista previa de la tarjeta y comentario. */
+const sectionTitleClassName =
+  "mb-2 block text-xs font-normal tracking-[0.08em] text-ink-muted uppercase";
+
+/**
+ * Pantalla "Citar un fragmento": selección, vista previa de la tarjeta, comentario y
+ * publicar. Si la selección no se puede publicar, dice por qué y cómo arreglarlo.
+ */
 export function QuoteComposer({
+  bookSlug,
   bookTitle,
   chapterNumber,
-  chapterHref,
+  selection,
+  viewer,
+  publishQuote,
 }: QuoteComposerProps) {
-  const searchParams = useSearchParams();
-  const text = citeTextFromParam(searchParams.get(CITE_TEXT_PARAM));
+  const [state, action, publishing] = useActionState(
+    publishQuote,
+    IDLE_PUBLISH,
+  );
   const [colorId, setColorId] = useState<QuoteColor>("vino");
-  const commentId = useId();
-  const cardColor =
-    QUOTE_CARD_COLORS.find((option) => option.id === colorId) ??
-    QUOTE_CARD_COLORS[0];
+  const [note, setNote] = useState("");
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const noteId = useId();
+  const counterId = useId();
+  const errorId = useId();
+  const problemId = useId();
+  const text = selection.kind === "empty" ? null : selection.text;
+  const problem = citeProblem(selection);
+  const error = state.status === "error" ? state.message : null;
+  const published = state.status === "published";
+
+  useLayoutEffect(() => {
+    if (state.status === "error") noteRef.current?.focus();
+  }, [state]);
 
   return (
-    <div className="flex flex-col gap-4 px-5 pt-4 pb-6">
+    <form
+      action={action}
+      noValidate
+      className="flex flex-col gap-4 px-5 pt-4 pb-6"
+    >
+      <input type="hidden" name={CITE_FIELDS.bookSlug} value={bookSlug} />
+      <input
+        type="hidden"
+        name={CITE_FIELDS.chapterNumber}
+        value={chapterNumber}
+      />
+      <input type="hidden" name={CITE_FIELDS.text} value={text ?? ""} />
+      <input type="hidden" name={CITE_FIELDS.color} value={colorId} />
+
       <section aria-labelledby="cita-seleccion">
-        <h2
-          id="cita-seleccion"
-          className="mb-2 text-xs font-normal tracking-[0.08em] text-ink-muted uppercase"
-        >
+        <h2 id="cita-seleccion" className={sectionTitleClassName}>
           1 · Selecciona en el texto
         </h2>
-        {text ? (
+        {text !== null && (
           <p className="font-serif text-[17px] leading-[1.6] text-ink-muted">
             […]{" "}
             <mark className="rounded-[3px] bg-crimson/20 text-ink">{text}</mark>{" "}
             […]
           </p>
-        ) : (
-          <p className="text-[15px] leading-normal text-ink-muted">
-            Aún no has elegido una frase.{" "}
-            <Link href={chapterHref} className="font-semibold text-ink">
+        )}
+        {problem !== null && (
+          <p
+            id={problemId}
+            className={cn(
+              "text-[15px] leading-normal",
+              text === null ? "text-ink-muted" : "mt-2 text-rose-ink-deep",
+            )}
+          >
+            {problem.reason}{" "}
+            <Link
+              href={routes.chapter(bookSlug, chapterNumber)}
+              className="font-semibold text-ink"
+            >
               Vuelve al capítulo
             </Link>{" "}
-            y selecciona la oración que quieres citar.
+            {problem.advice}
           </p>
         )}
         <p className="mt-1.5 text-xs text-ink-muted">
@@ -63,15 +123,12 @@ export function QuoteComposer({
       </section>
 
       <section aria-labelledby="cita-vista-previa">
-        <h2
-          id="cita-vista-previa"
-          className="mb-2 text-xs font-normal tracking-[0.08em] text-ink-muted uppercase"
-        >
+        <h2 id="cita-vista-previa" className={sectionTitleClassName}>
           2 · Así se verá tu cita
         </h2>
         <figure
           className="flex h-[220px] flex-col justify-between rounded-[18px] p-6 text-white transition-colors"
-          style={{ backgroundColor: cardColor.color }}
+          style={{ backgroundColor: quoteCardColor(colorId) }}
         >
           <blockquote className="line-clamp-5 font-serif text-[22px] leading-[1.35]">
             “{text ?? "Tu frase aparecerá aquí"}”
@@ -98,10 +155,11 @@ export function QuoteComposer({
                 type="button"
                 aria-label={option.name}
                 aria-pressed={selected}
+                disabled={published}
                 onClick={() => setColorId(option.id)}
                 style={{ backgroundColor: option.color }}
                 className={cn(
-                  "size-11 cursor-pointer rounded-full border-[3px]",
+                  "size-11 cursor-pointer rounded-full border-[3px] disabled:cursor-default",
                   selected ? "border-crimson" : "border-transparent",
                 )}
               />
@@ -111,29 +169,50 @@ export function QuoteComposer({
       </section>
 
       <section>
-        <label
-          htmlFor={commentId}
-          className="mb-2 block text-xs tracking-[0.08em] text-ink-muted uppercase"
-        >
+        <label htmlFor={noteId} className={sectionTitleClassName}>
           3 · Tu comentario (opcional)
         </label>
         <textarea
-          id={commentId}
+          ref={noteRef}
+          id={noteId}
+          name={CITE_FIELDS.note}
           rows={2}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          readOnly={published}
           placeholder="¿Por qué te quedaste con esta frase?"
-          className="w-full resize-none rounded-xl border border-sand-border bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-ink-muted"
+          aria-invalid={error !== null}
+          aria-describedby={
+            error === null ? counterId : `${counterId} ${errorId}`
+          }
+          className="field-sizing-content max-h-48 min-h-20 w-full resize-none rounded-xl border border-sand-border bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-ink-muted"
         />
+        <p id={counterId} className="mt-1 text-xs text-ink-muted">
+          {noteCounterLabel(note)} caracteres
+        </p>
       </section>
 
       <div className="flex flex-col gap-2.5">
-        <button
-          type="button"
-          disabled
-          title="Disponible cuando se pueda iniciar sesión"
-          className="h-[52px] cursor-not-allowed rounded-full border-0 bg-ink text-[15px] font-semibold text-white"
-        >
-          Publicar en {SITE_NAME}
-        </button>
+        {error !== null && (
+          <p
+            id={errorId}
+            role="alert"
+            className="text-center text-sm text-rose-ink-deep"
+          >
+            {error}
+          </p>
+        )}
+        <PublishControl
+          citeHref={routes.chapterCite(
+            bookSlug,
+            chapterNumber,
+            text ?? undefined,
+          )}
+          problemId={problem === null ? null : problemId}
+          viewer={viewer}
+          publishing={publishing}
+          published={published}
+        />
         <button
           type="button"
           disabled
@@ -143,9 +222,9 @@ export function QuoteComposer({
           Compartir en redes como imagen
         </button>
         <p className="text-center text-xs text-ink-muted">
-          Publicar y compartir estarán disponibles pronto.
+          Compartir como imagen estará disponible pronto.
         </p>
       </div>
-    </div>
+    </form>
   );
 }
