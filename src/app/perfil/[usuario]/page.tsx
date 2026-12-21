@@ -11,6 +11,10 @@ import { FollowButton } from "@/features/profile/follow-button";
 import { setFollowing } from "@/features/profile/profile-actions";
 import { ProfileHeader } from "@/features/profile/profile-header";
 import {
+  HiddenProfileQuotes,
+  ProfileQuotes,
+} from "@/features/profile/profile-quotes";
+import {
   ProfileBackLink,
   ProfilePageFrame,
 } from "@/features/profile/profile-page-frame";
@@ -55,19 +59,25 @@ async function ProfileDetails({ params }: Pick<ProfilePageProps, "params">) {
   if (profile === null) notFound();
 
   return (
-    <ProfileHeader
-      profile={profile}
-      action={
-        <FollowButton
-          person={{
-            id: profile.id,
-            username: profile.username,
-            displayName: profile.displayName,
-          }}
-          viewerState={getFollowViewerState(profile.id)}
-          setFollowing={setFollowing}
-        />
-      }
-    />
+    <>
+      <ProfileHeader
+        profile={profile}
+        action={
+          <FollowButton
+            person={{
+              id: profile.id,
+              username: profile.username,
+              displayName: profile.displayName,
+            }}
+            viewerState={getFollowViewerState(profile.id)}
+            setFollowing={setFollowing}
+          />
+        }
+      />
+      <ProfileQuotes key={profile.id} profile={profile} />
+      <Suspense fallback={null}>
+        <HiddenProfileQuotes profile={profile} />
+      </Suspense>
+    </>
   );
 }

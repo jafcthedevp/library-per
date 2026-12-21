@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -92,6 +92,19 @@ describe("Feed de Quotes", () => {
     expect(screen.getByText("“Fragmento 3”")).toBeInTheDocument();
   });
 
+  it("Siguiendo es otra página, entre Para ti y Este libro", async () => {
+    await renderFeed();
+    const tabs = within(screen.getByRole("group", { name: "Qué Quotes ver" }));
+    expect(tabs.getByRole("link", { name: "Siguiendo" })).toHaveAttribute(
+      "href",
+      "/quotes/siguiendo",
+    );
+    expect(tabs.getByRole("button", { name: "Para ti" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("el enlace Citar lleva el texto del fragmento", async () => {
     await renderFeed();
     expect(screen.getByRole("link", { name: "Citar" })).toHaveAttribute(
@@ -108,6 +121,9 @@ describe("Feed de Quotes", () => {
     expect(
       screen.getByRole("link", { name: "Ir a la galería" }),
     ).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("link", { name: "Ver los de quienes sigues" }),
+    ).toHaveAttribute("href", "/quotes/siguiendo");
   });
 });
 

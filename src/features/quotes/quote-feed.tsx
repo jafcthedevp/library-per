@@ -5,11 +5,9 @@ import { useState } from "react";
 import {
   ChatIcon,
   ChevronDownIcon,
-  ChevronLeftIcon,
   QuoteMarkIcon,
   ShareIcon,
 } from "@/components/ui/icons";
-import { cn } from "@/lib/cn";
 import { deepCoverColor } from "@/lib/color";
 import { routes } from "@/lib/routes";
 import {
@@ -24,12 +22,12 @@ import {
   QuoteLike,
   type QuoteLikesValue,
 } from "@/features/quotes/quote-like-button";
+import {
+  FeedHeader,
+  FeedScopeButton,
+  FeedTabLink,
+} from "@/features/quotes/feed-tabs";
 import { RailButton, RailLink } from "@/features/quotes/quote-rail";
-
-const SCOPES: readonly { id: FeedScope; label: string }[] = [
-  { id: "for-you", label: "Para ti" },
-  { id: "this-book", label: "Este libro" },
-];
 
 /** Aviso bajo el fragmento: compartir o un Me gusta que no se guardó. */
 type FeedNotice =
@@ -53,6 +51,9 @@ function noticeText(notice: FeedNotice): string {
   }
 }
 
+const emptyLinkClassName =
+  "inline-flex min-h-11 items-center rounded-full border border-white/45 px-6 text-[15px] text-snow no-underline";
+
 interface QuoteFeedProps {
   items: readonly FeedItem[];
   /** Quién mira, sus Me gusta y la acción para cambiarlos. */
@@ -72,10 +73,10 @@ export function QuoteFeed({ items, likes }: QuoteFeedProps) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-night p-8 text-center text-snow">
         <p>Todavía no hay Quotes publicados.</p>
-        <Link
-          href={routes.gallery()}
-          className="inline-flex min-h-11 items-center rounded-full border border-white/45 px-6 text-[15px] text-snow no-underline"
-        >
+        <Link href={routes.quotesFollowing()} className={emptyLinkClassName}>
+          Ver los de quienes sigues
+        </Link>
+        <Link href={routes.gallery()} className={emptyLinkClassName}>
           Ir a la galería
         </Link>
       </div>
@@ -113,41 +114,19 @@ export function QuoteFeed({ items, likes }: QuoteFeedProps) {
       className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col overflow-hidden text-snow-soft transition-colors duration-400"
       style={{ backgroundColor: deepCoverColor(current.coverColor) }}
     >
-      <header className="flex items-center justify-between px-3 py-4">
-        <Link
-          href={routes.gallery()}
-          aria-label="Volver a la galería"
-          className="flex size-11 items-center justify-center text-snow-soft"
-        >
-          <ChevronLeftIcon size={22} />
-        </Link>
-        <div
-          role="group"
-          aria-label="Qué Quotes ver"
-          className="flex gap-5.5 text-[15px]"
-        >
-          {SCOPES.map(({ id, label }) => {
-            const selected = id === scope;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => selectScope(id)}
-                className={cn(
-                  "cursor-pointer border-0 border-b-2 bg-transparent pb-1",
-                  selected
-                    ? "border-snow-soft font-semibold text-snow-soft"
-                    : "border-transparent text-zinc-300",
-                )}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        <span className="w-11" aria-hidden="true" />
-      </header>
+      <FeedHeader>
+        <FeedScopeButton
+          label="Para ti"
+          selected={scope === "for-you"}
+          onSelect={() => selectScope("for-you")}
+        />
+        <FeedTabLink href={routes.quotesFollowing()} label="Siguiendo" />
+        <FeedScopeButton
+          label="Este libro"
+          selected={scope === "this-book"}
+          onSelect={() => selectScope("this-book")}
+        />
+      </FeedHeader>
 
       <main className="flex flex-1 flex-col">
         <div className="mt-[130px] mr-[88px] ml-6">

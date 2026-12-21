@@ -25,6 +25,7 @@ import type {
   PostCommentState,
 } from "@/features/comments/comment-model";
 import type { QuoteLikesValue } from "@/features/quotes/quote-like-button";
+import type { ReaderQuotesValue } from "@/features/quotes/reader-quote-card";
 
 export const ANONYMOUS: Viewer = { kind: "anonymous" };
 
@@ -147,4 +148,21 @@ export function quoteLikesValue({
 }: QuoteLikesOptions = {}): QuoteLikesValue {
   const state: QuoteLikesViewerState = { viewer, likedQuoteIds };
   return { viewerState: Promise.resolve(state), toggleQuoteLike };
+}
+
+export interface ReaderQuotesOptions extends QuoteLikesOptions {
+  removeQuote?: ReaderQuotesValue["removeQuote"];
+  reportQuote?: ReaderQuotesValue["reportQuote"];
+}
+
+export function readerQuotesValue({
+  removeQuote = vi.fn<ReaderQuotesValue["removeQuote"]>(
+    async (): Promise<CommunityActionResult> => ({ ok: true }),
+  ),
+  reportQuote = vi.fn<ReaderQuotesValue["reportQuote"]>(
+    async (): Promise<CommunityActionResult> => ({ ok: true }),
+  ),
+  ...likes
+}: ReaderQuotesOptions = {}): ReaderQuotesValue {
+  return { ...quoteLikesValue(likes), removeQuote, reportQuote };
 }
