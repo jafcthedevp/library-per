@@ -1,6 +1,6 @@
 # 0006 · Perfiles y seguidores
 
-- **Estado:** En curso (bloque 1 hecho, 2026-12-20)
+- **Estado:** En curso (bloques 1 y 2 hechos, 2026-12-20)
 - **Fecha:** 2026-12-16
 - **Fase:** 2 · Comunidad
 - **Depende de:** 0002 (esquema), 0003 (sesión), 0004 (Quotes del Estudio,
@@ -226,7 +226,8 @@ created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain an
 ## Accesibilidad
 
 - Seguir: `<button aria-pressed>` con texto visible que cambia ("Seguir" / "Siguiendo") y
-  nombre accesible "Seguir a {nombre}".
+  nombre accesible "Seguir a {nombre}" / "Siguiendo a {nombre}": contiene siempre el texto
+  visible (WCAG 2.5.3).
 - Los conteos son enlaces con nombre completo ("120 seguidores").
 - Las listas de Quotes y de personas son `<ul>`; cada Quote es un `<article>`.
 - "Ver más" mueve el foco al primer elemento nuevo.
@@ -235,10 +236,10 @@ created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain an
 
 ## Criterios de aceptación
 
-- [ ] `/@usuario` muestra el perfil; un `@usuario` inexistente o una cuenta sin él da 404.
+- [x] `/@usuario` muestra el perfil; un `@usuario` inexistente o una cuenta sin él da 404.
 - [ ] Cambiar el `@usuario` se permite a los 30 días del anterior y no antes; un nombre
       reservado se rechaza (prueba SQL y de la app).
-- [ ] Nadie puede seguirse a sí mismo ni seguir dos veces a la misma persona.
+- [x] Nadie puede seguirse a sí mismo ni seguir dos veces a la misma persona.
 - [ ] Seguir actualiza el botón y el número de seguidores; sin sesión lleva a entrar.
 - [ ] Un Quote cuyo texto no está en el capítulo publicado es rechazado por la base.
 - [ ] Dos personas pueden publicar la misma frase; la misma persona no puede repetirla.
@@ -246,7 +247,7 @@ created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain an
       no en el de otros ni en Para ti.
 - [ ] Un Quote con 3 reportes se oculta y aparece en la cola de moderación.
 - [ ] Sin sesión, Seguir y Publicar llevan a entrar y no envían nada.
-- [ ] Los nombres de comentarios, hilos y Quotes enlazan al perfil.
+- [ ] Los nombres de comentarios, hilos y Quotes enlazan al perfil. (Comentarios e hilos: hecho.)
 - [ ] Las consultas del perfil, las listas y Siguiendo usan índices (`explain analyze`).
 
 ## Pruebas
@@ -308,6 +309,36 @@ created_at desc, id desc`, keyset. Con muchos seguidos se revisa con `explain an
 - `explain` (con `enable_seqscan = off`, la tabla está vacía): la lista de seguidores usa
   `follows_followee_created_idx` con `followee_id` y `created_at <=` como condición del
   índice. Con datos reales se repite con `explain analyze`.
+
+## Resultado del bloque 2 (2026-12-20)
+
+- Rutas: `/@usuario`, `/@usuario/seguidores` y `/@usuario/siguiendo` se reescriben a
+  `/perfil/…`. `usePathname` puede dar la ruta interna en el servidor y la pública en el
+  navegador, así que la cabecera usa `publicPathname`. `parseNextPath` acepta los perfiles:
+  entrar desde uno vuelve a él.
+- `features/profile`: cabecera, botón Seguir (optimista, vuelve atrás si falla), listas con
+  "Ver más" (Server Action `loadFollowPage`, foco en la primera persona nueva) y
+  `/cuenta/perfil` con la biografía y el `@usuario` en dos formularios. "Tu perfil" en el
+  menú.
+- `Reader.username`: los nombres de comentarios, respuestas e hilos (lista y página) enlazan
+  al perfil. Los de los Quotes llegan con el bloque 4, cuando tengan dueño visible.
+- Los Quotes del perfil no se muestran todavía, ni siquiera el estado vacío: hasta el
+  bloque 3 un Quote no tiene dueño y "Todavía no publicó ningún Quote" sería falso en el
+  perfil del autor.
+- El cursor de las listas exige el formato exacto de fecha de la base
+  (`parseFollowCursor`). En el bloque 1 bastaba `Date.parse`, que acepta texto entre
+  paréntesis y podía colarse en el filtro de PostgREST (solo sobre datos públicos).
+- Caché: cambiar el nombre público, completar la cuenta y registrarse también refrescan el
+  perfil. Un comentario ya en caché puede enlazar unos minutos al `@usuario` viejo (404)
+  tras un cambio: se acepta, como el nombre público en 0003.
+- Un `@usuario` inexistente muestra la página 404 con `noindex`; la primera visita responde
+  con estado `200` y las siguientes con `404` (la limitación de Cache Components aceptada
+  en 0002).
+- Una cuenta registrada tiene perfil público desde que se crea, aunque aún no confirme el
+  correo: el perfil nace en el registro (0008).
+- Revisado sin sesión en el servidor de producción local a 1440 y 390 px: sin errores de
+  consola ni de hidratación, sin desborde, áreas de 44 px y orden de Tab. **Pendiente, con
+  sesión:** seguir, "Ver más" con datos y editar el perfil (prueba manual del autor).
 
 ## Decisiones y desviaciones
 
