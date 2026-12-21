@@ -46,6 +46,30 @@ async function renderItem({
   return actions;
 }
 
+describe("Quién escribe", () => {
+  it("su nombre enlaza a su perfil si tiene @usuario", async () => {
+    await renderItem({
+      item: comment("c-1", {
+        author: reader("r-1", { displayName: "Lucía", username: "lucia" }),
+      }),
+    });
+    expect(screen.getByRole("link", { name: "Lucía" })).toHaveAttribute(
+      "href",
+      "/@lucia",
+    );
+  });
+
+  it("sin @usuario no tiene perfil: es solo texto", async () => {
+    await renderItem({
+      item: comment("c-1", {
+        author: reader("r-1", { displayName: "Lucía", username: null }),
+      }),
+    });
+    expect(screen.getByText("Lucía")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Lucía" })).toBeNull();
+  });
+});
+
 describe("Me gusta de un comentario", () => {
   it("mientras se lee la sesión muestra el número sin acción", async () => {
     await renderItem({

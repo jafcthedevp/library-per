@@ -15,7 +15,7 @@ import {
 import { cn } from "@/lib/cn";
 import type { ThreadDetail } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
-import type { CommentTone } from "@/features/comments/comment-item";
+import type { CommentTone } from "@/features/comments/avatar-tone";
 import {
   IDLE_EDIT,
   IDLE_OPEN_THREAD,

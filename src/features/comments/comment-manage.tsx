@@ -24,7 +24,7 @@ import {
   commentPermissions,
   deleteQuestion,
 } from "@/features/comments/comment-model";
-import type { CommentTone } from "@/features/comments/comment-item";
+import type { CommentTone } from "@/features/comments/avatar-tone";
 import {
   useCommunity,
   useCommunityViewer,

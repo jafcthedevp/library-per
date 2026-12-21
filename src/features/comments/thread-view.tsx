@@ -13,12 +13,9 @@ import { ConfirmStrip } from "@/components/ui/confirm-strip";
 import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/domain/books";
 import type { Comment, LimitedList, ThreadDetail } from "@/lib/domain/types";
+import { avatarToneFor } from "@/features/comments/avatar-tone";
 import { CommentComposer } from "@/features/comments/comment-composer";
-import {
-  AuthorName,
-  EditedMark,
-  avatarToneFor,
-} from "@/features/comments/comment-item";
+import { AuthorName, EditedMark } from "@/features/comments/comment-item";
 import { CommentList } from "@/features/comments/comment-list";
 import {
   CommentMenuPlaceholder,

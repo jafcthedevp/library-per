@@ -62,6 +62,20 @@ describe("Lista de hilos", () => {
     ).toBeInTheDocument();
   });
 
+  it("quien abrió el hilo enlaza a su perfil si tiene @usuario", async () => {
+    await renderThreads({
+      threads: limitedList([
+        thread(THREAD_ID, {
+          openedBy: reader("r-1", { displayName: "Ana", username: "ana_p" }),
+        }),
+      ]),
+    });
+    expect(screen.getByRole("link", { name: "Ana" })).toHaveAttribute(
+      "href",
+      "/@ana_p",
+    );
+  });
+
   it("avisa cuando la lista se cortó en 50", async () => {
     await renderThreads({ threads: limitedList([thread("t-1")], true) });
     expect(

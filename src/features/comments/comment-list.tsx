@@ -1,9 +1,7 @@
 import type { Comment, LimitedList } from "@/lib/domain/types";
 import { cn } from "@/lib/cn";
-import {
-  CommentItem,
-  type CommentTone,
-} from "@/features/comments/comment-item";
+import type { CommentTone } from "@/features/comments/avatar-tone";
+import { CommentItem } from "@/features/comments/comment-item";
 import {
   EMPTY_COMMENTS_MESSAGE,
   truncatedListNote,

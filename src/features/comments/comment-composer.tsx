@@ -15,7 +15,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import type { CommentTarget } from "@/lib/domain/types";
 import { COMMENT_CITATION_PARAM, routes } from "@/lib/routes";
-import type { CommentTone } from "@/features/comments/comment-item";
+import type { CommentTone } from "@/features/comments/avatar-tone";
 import {
   COMMENT_FIELDS,
   IDLE_POST,

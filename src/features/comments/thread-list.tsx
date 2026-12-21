@@ -3,7 +3,7 @@ import { pluralize } from "@/lib/domain/books";
 import type { LimitedList, Thread } from "@/lib/domain/types";
 import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
-import type { CommentTone } from "@/features/comments/comment-item";
+import type { CommentTone } from "@/features/comments/avatar-tone";
 import {
   EMPTY_THREADS_MESSAGE,
   truncatedListNote,
@@ -51,8 +51,18 @@ export function ThreadList({ threads, tone, bookSlug }: ThreadListProps) {
                 {thread.topic}
               </Link>
               <p className={styles.meta}>
-                Abierto por {thread.openedBy.displayName} ·{" "}
-                {pluralize(thread.replyCount, "respuesta", "respuestas")}
+                Abierto por{" "}
+                {thread.openedBy.username === null ? (
+                  thread.openedBy.displayName
+                ) : (
+                  <Link
+                    href={routes.profile(thread.openedBy.username)}
+                    className="text-inherit underline-offset-2 hover:underline"
+                  >
+                    {thread.openedBy.displayName}
+                  </Link>
+                )}{" "}
+                · {pluralize(thread.replyCount, "respuesta", "respuestas")}
               </p>
             </li>
           ))}

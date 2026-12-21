@@ -17,6 +17,10 @@ import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/domain/books";
 import type { Comment, Reader } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
+import {
+  avatarToneFor,
+  type CommentTone,
+} from "@/features/comments/avatar-tone";
 import { CommentComposer } from "@/features/comments/comment-composer";
 import {
   CommentEditForm,
@@ -38,14 +42,10 @@ import {
   useCommunityViewer,
 } from "@/features/comments/community-context";
 
-export type CommentTone = "dark" | "light";
-
 const toneStyles = {
   dark: {
     avatarSize: "md",
     replyAvatarSize: "sm",
-    avatarPalette: ["bg-avatar-wine text-snow", "bg-avatar-teal text-snow"],
-    authorAvatar: "bg-snow text-night",
     authorBadge: "bg-rose-deep text-rose-soft",
     meta: "text-zinc-400",
     body: "text-sm text-zinc-200",
@@ -61,12 +61,6 @@ const toneStyles = {
   light: {
     avatarSize: "lg",
     replyAvatarSize: "sm",
-    avatarPalette: [
-      "bg-avatar-rose text-zinc-900",
-      "bg-avatar-sky text-zinc-900",
-      "bg-avatar-lilac text-zinc-900",
-    ],
-    authorAvatar: "bg-zinc-900 text-white",
     authorBadge: "bg-rose-wash text-rose-ink-deep",
     meta: "text-stone-500",
     body: "text-[15px]",
@@ -81,18 +75,7 @@ const toneStyles = {
   },
 } as const satisfies Record<CommentTone, Record<string, unknown>>;
 
-/** Color estable por lector: el mismo lector siempre tiene el mismo avatar. */
-export function avatarToneFor(reader: Reader, tone: CommentTone): string {
-  const styles = toneStyles[tone];
-  if (reader.isAuthor) return styles.authorAvatar;
-  const hash = [...reader.id].reduce(
-    (sum, char) => sum + char.charCodeAt(0),
-    0,
-  );
-  const palette = styles.avatarPalette;
-  return palette[hash % palette.length] ?? palette[0];
-}
-
+/** El nombre de quien escribe: enlaza a su perfil si tiene `@usuario` (spec 0006). */
 export function AuthorName({
   reader,
   tone,
@@ -102,7 +85,16 @@ export function AuthorName({
 }) {
   return (
     <>
-      <strong>{reader.displayName}</strong>
+      {reader.username === null ? (
+        <strong>{reader.displayName}</strong>
+      ) : (
+        <Link
+          href={routes.profile(reader.username)}
+          className="font-bold text-inherit no-underline hover:underline"
+        >
+          {reader.displayName}
+        </Link>
+      )}
       {reader.isAuthor && (
         <span
           className={cn(
