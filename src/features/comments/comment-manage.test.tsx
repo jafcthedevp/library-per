@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Comment, Viewer } from "@/lib/domain/types";
@@ -137,7 +137,8 @@ describe("Menú ⋯ de un comentario", () => {
     const { user, button } = await openMenu("Beto");
     await user.click(screen.getByRole("button", { name: "Fijar" }));
     expect(actions.pinComment).toHaveBeenCalledWith("c-1", true);
-    expect(button).toHaveFocus();
+    // La acción responde después del clic: se espera a su resultado.
+    await waitFor(() => expect(button).toHaveFocus());
   });
 });
 
@@ -159,9 +160,12 @@ describe("Editar", () => {
     const form = actions.editComment.mock.lastCall?.[1];
     expect(form?.get("commentId")).toBe("c-1");
     expect(form?.get("body")).toBe("Texto nuevo");
-    expect(
-      screen.queryByRole("textbox", { name: "Editar el comentario" }),
-    ).not.toBeInTheDocument();
+    // La acción responde después del clic: se espera a su resultado.
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("textbox", { name: "Editar el comentario" }),
+      ).not.toBeInTheDocument();
+    });
     expect(button).toHaveFocus();
   });
 
@@ -238,7 +242,10 @@ describe("Borrar", () => {
     await user.click(within(confirm).getByRole("button", { name: "Borrar" }));
 
     expect(actions.removeComment).toHaveBeenCalledWith("c-1");
-    expect(document.activeElement?.tagName).toBe("ARTICLE");
+    // La acción responde después del clic: se espera a su resultado.
+    await waitFor(() => {
+      expect(document.activeElement?.tagName).toBe("ARTICLE");
+    });
     expect(document.activeElement).toHaveTextContent("El siguiente");
   });
 
@@ -250,7 +257,10 @@ describe("Borrar", () => {
       within(screen.getByRole("group")).getByRole("button", { name: "Borrar" }),
     );
 
-    expect(screen.getByRole("list", { name: "Comentarios" })).toHaveFocus();
+    // La acción responde después del clic: se espera a su resultado.
+    await waitFor(() => {
+      expect(screen.getByRole("list", { name: "Comentarios" })).toHaveFocus();
+    });
   });
 
   it("al borrar la única respuesta, el foco vuelve al comentario raíz", async () => {
@@ -271,7 +281,10 @@ describe("Borrar", () => {
     await user.click(within(confirm).getByRole("button", { name: "Borrar" }));
 
     expect(actions.removeComment).toHaveBeenCalledWith("c-1-1");
-    expect(document.activeElement?.tagName).toBe("ARTICLE");
+    // La acción responde después del clic: se espera a su resultado.
+    await waitFor(() => {
+      expect(document.activeElement?.tagName).toBe("ARTICLE");
+    });
     expect(document.activeElement).toHaveTextContent("El raíz");
   });
 

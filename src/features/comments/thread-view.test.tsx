@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Viewer } from "@/lib/domain/types";
@@ -124,9 +124,12 @@ describe("Editar el hilo", () => {
     expect(formData?.get("threadId")).toBe(THREAD_ID);
     expect(formData?.get("topic")).toBe("El narrador");
     expect(formData?.get("body")).toBe("Tengo una teoría.");
-    expect(
-      screen.queryByRole("textbox", { name: "Tema" }),
-    ).not.toBeInTheDocument();
+    // La acción responde después del clic: se espera a su resultado.
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("textbox", { name: "Tema" }),
+      ).not.toBeInTheDocument();
+    });
     expect(menuButton()).toHaveFocus();
   });
 

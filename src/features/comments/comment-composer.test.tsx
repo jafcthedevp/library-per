@@ -90,7 +90,8 @@ describe("Caja de comentario", () => {
     expect(form.get("bookSlug")).toBe("mi-libro");
     expect(form.get("body")).toBe("Qué final");
     expect(form.get("parentId")).toBeNull();
-    expect(input).toHaveValue("");
+    // La acción responde después del clic: se espera a su resultado.
+    await waitFor(() => expect(input).toHaveValue(""));
     expect(input).toHaveFocus();
   });
 

@@ -165,9 +165,12 @@ describe("Responder", () => {
     const form = actions.postComment.mock.lastCall?.[1];
     expect(form?.get("parentId")).toBe("c-1");
     expect(form?.get("body")).toBe("Coincido");
-    expect(
-      screen.queryByRole("textbox", { name: "Escribe una respuesta" }),
-    ).not.toBeInTheDocument();
+    // La acción responde después del clic: se espera a su resultado.
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("textbox", { name: "Escribe una respuesta" }),
+      ).not.toBeInTheDocument();
+    });
     expect(screen.getByRole("button", { name: "Responder" })).toHaveFocus();
     expect(screen.getByText("Primera")).toBeInTheDocument();
   });
