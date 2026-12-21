@@ -110,6 +110,15 @@ describe("quoteAnchors", () => {
     ]);
   });
 
+  it("encuentra una estrofa citada desde la pantalla, con espacios entre versos", () => {
+    const anchors = quoteAnchors(
+      blocks,
+      [{ id: "q1", text: "Primer verso, segundo verso." }],
+      true,
+    );
+    expect([...anchors]).toEqual([[3, ["q1"]]]);
+  });
+
   it("en un clásico compara con los asteriscos tal cual", () => {
     const anchors = quoteAnchors(
       [{ kind: "paragraph", text: "La señora de*** llegó." }],

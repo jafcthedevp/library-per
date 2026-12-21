@@ -61,9 +61,14 @@ export function adjacentChapters(
   };
 }
 
+/** Espacios y saltos seguidos cuentan como uno (`private.collapse_spaces` en la base). */
+function collapseSpaces(text: string): string {
+  return text.replace(/\s+/gu, " ").trim();
+}
+
 /** Normaliza el texto seleccionado; `null` si no sirve para citar. */
 export function normalizeSelection(raw: string): string | null {
-  const text = raw.replace(/\s+/gu, " ").trim();
+  const text = collapseSpaces(raw);
   if (text.length === 0) return null;
   return text.length > QUOTE_MAX_LENGTH
     ? `${text.slice(0, QUOTE_MAX_LENGTH - 1).trimEnd()}…`
@@ -79,7 +84,8 @@ export function nextFontSize(current: FontSizeId): FontSizeId {
 /**
  * En qué bloque del capítulo está cada Quote: el primero cuyo texto lo contiene (párrafos,
  * estrofas y bloques `quote`; los títulos no cuentan), con la regla de la base: en un
- * libro propio (`formatted`) se compara sin asteriscos. Devuelve, por índice de bloque,
+ * libro propio (`formatted`) se compara sin asteriscos, y los saltos entre versos valen
+ * como espacios. Devuelve, por índice de bloque,
  * los ids de sus Quotes en el orden recibido. Un Quote que no se encuentra no se ancla.
  */
 export function quoteAnchors(
@@ -90,12 +96,13 @@ export function quoteAnchors(
   const texts = blocks.map((block) => {
     if (block.kind === "heading" || block.kind === "scene-break") return null;
     const text = blockText(block);
-    return formatted ? text.replaceAll("*", "") : text;
+    return collapseSpaces(formatted ? text.replaceAll("*", "") : text);
   });
   const anchors = new Map<number, string[]>();
   for (const quote of quotes) {
+    const fragment = collapseSpaces(quote.text);
     const index = texts.findIndex(
-      (text) => text !== null && text.includes(quote.text),
+      (text) => text !== null && text.includes(fragment),
     );
     if (index === -1) continue;
     anchors.set(index, [...(anchors.get(index) ?? []), quote.id]);
