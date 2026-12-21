@@ -4,6 +4,8 @@
  * mensajes para la persona.
  */
 
+import { SITE_NAME } from "@/lib/site";
+
 export type FieldValidation =
   { ok: true; value: string } | { ok: false; error: string };
 
@@ -59,10 +61,64 @@ export function validateDisplayName(raw: string): FieldValidation {
 /** Misma regla que la base (`private.normalize_username`): sin `@` inicial y en minúsculas. */
 const USERNAME_SHAPE = /^[a-z0-9_]{3,30}$/u;
 
-export function validateUsername(raw: string): FieldValidation {
+/**
+ * Los mismos nombres que `private.reserved_usernames` (migración `perfiles_y_seguir`,
+ * spec 0006): si se añade uno, va en los dos sitios. La base es la barrera; esto da el
+ * mensaje antes de enviar.
+ */
+export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
+  "admin",
+  "administrador",
+  "soporte",
+  "ayuda",
+  "moderacion",
+  "moderador",
+  "sistema",
+  "root",
+  "oficial",
+  "staff",
+  "equipo",
+  "autor",
+  "libros",
+  "quotes",
+  "estudio",
+  "entrar",
+  "registro",
+  "recuperar",
+  "cuenta",
+  "perfil",
+  "api",
+]);
+
+/**
+ * El nombre del sitio como `@usuario` ("Jflores" → "jflores"). No está en la base porque
+ * es provisional y vive solo en `SITE_NAME`.
+ */
+export function siteUsername(siteName: string = SITE_NAME): string {
+  return siteName
+    .normalize("NFD")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/gu, "");
+}
+
+/**
+ * Un `@usuario` con la forma de la base, o `null`. Sin mirar los reservados: sirve para
+ * buscar uno que ya existe (al entrar), porque las cuentas que ya tenían un nombre
+ * reservado lo conservan.
+ */
+export function normalizeUsername(raw: string): string | null {
   const value = raw.trim().replace(/^@/u, "").toLowerCase();
-  if (!USERNAME_SHAPE.test(value)) {
+  return USERNAME_SHAPE.test(value) ? value : null;
+}
+
+/** Un `@usuario` que alguien quiere elegir: con la forma de la base y no reservado. */
+export function validateUsername(raw: string): FieldValidation {
+  const value = normalizeUsername(raw);
+  if (value === null) {
     return { ok: false, error: AUTH_MESSAGES.invalidUsername };
+  }
+  if (RESERVED_USERNAMES.has(value) || value === siteUsername()) {
+    return { ok: false, error: AUTH_MESSAGES.usernameReserved };
   }
   return { ok: true, value };
 }
@@ -124,9 +180,9 @@ export function parseLoginIdentifier(raw: string): LoginIdentifier {
       ? { ok: true, kind: "email", email: email.value }
       : { ok: false, error: email.error };
   }
-  const username = validateUsername(value);
-  return username.ok
-    ? { ok: true, kind: "username", username: username.value }
+  const username = normalizeUsername(value);
+  return username !== null
+    ? { ok: true, kind: "username", username }
     : { ok: false, error: AUTH_MESSAGES.invalidIdentifier };
 }
 
@@ -201,6 +257,7 @@ export const AUTH_MESSAGES = {
   unknown: "No pudimos completar el acceso. Inténtalo de nuevo.",
   invalidUsername: "Usa de 3 a 30 letras minúsculas, números o _.",
   usernameTaken: "Ese @usuario ya existe. Prueba con otro.",
+  usernameReserved: "Ese @usuario está reservado. Prueba con otro.",
   weakPassword: "Usa al menos 8 caracteres, con una letra y un número.",
   passwordTooLong: "La contraseña es demasiado larga: usa hasta 72 caracteres.",
   samePassword: "La contraseña nueva debe ser distinta de la actual.",

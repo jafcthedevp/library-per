@@ -11,6 +11,7 @@ import {
   validateOtpCode,
   validatePassword,
   validatePhone,
+  siteUsername,
   validateUsername,
 } from "@/lib/auth/auth-model";
 
@@ -115,6 +116,30 @@ describe("validateUsername", () => {
       });
     }
   });
+
+  it("rechaza los nombres reservados y el del sitio, con mayúsculas o @", () => {
+    for (const raw of ["admin", "@Soporte", " ESTUDIO ", siteUsername()]) {
+      expect(validateUsername(raw)).toEqual({
+        ok: false,
+        error: AUTH_MESSAGES.usernameReserved,
+      });
+    }
+  });
+
+  it("acepta nombres que solo contienen uno reservado", () => {
+    expect(validateUsername("admin_ana")).toEqual({
+      ok: true,
+      value: "admin_ana",
+    });
+  });
+});
+
+describe("siteUsername", () => {
+  it("pasa el nombre del sitio a la forma de un @usuario", () => {
+    expect(siteUsername("Jflores")).toBe("jflores");
+    expect(siteUsername("Lecturas Perú")).toBe("lecturasperu");
+    expect(siteUsername("La_Casa 2")).toBe("la_casa2");
+  });
 });
 
 describe("validatePassword", () => {
@@ -200,6 +225,19 @@ describe("validatePhone", () => {
 });
 
 describe("parseLoginIdentifier", () => {
+  it("un @usuario reservado se puede usar para entrar (las cuentas lo conservan)", () => {
+    expect(parseLoginIdentifier("@Admin")).toEqual({
+      ok: true,
+      kind: "username",
+      username: "admin",
+    });
+    expect(parseLoginIdentifier(siteUsername())).toEqual({
+      ok: true,
+      kind: "username",
+      username: siteUsername(),
+    });
+  });
+
   it("un @ en medio es un correo", () => {
     expect(parseLoginIdentifier(" Ana@Correo.pe ")).toEqual({
       ok: true,

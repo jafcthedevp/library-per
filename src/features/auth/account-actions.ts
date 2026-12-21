@@ -30,9 +30,11 @@ import type {
   PhoneState,
 } from "@/features/auth/sign-in-model";
 
-/** Códigos de la migración `cuenta_con_contrasena` y de `nombre_publico`. */
+/** Códigos de las migraciones `cuenta_con_contrasena`, `nombre_publico` y `perfiles_y_seguir`. */
 const INVALID_USERNAME_ERROR = "jf_invalid_username";
-const USERNAME_LOCKED_ERROR = "jf_username_locked";
+const RESERVED_USERNAME_ERROR = "jf_username_reserved";
+/** Otra pestaña lo eligió hace un momento: ya no se puede cambiar (spec 0006). */
+const USERNAME_RECENT_ERROR = "jf_username_recent";
 const INVALID_NAME_ERROR = "jf_invalid_name";
 const UNIQUE_VIOLATION = "23505";
 
@@ -96,7 +98,10 @@ export async function completeAccount(
     if (message === INVALID_NAME_ERROR) {
       return fail({ displayName: "Revisa el nombre: 1 a 40 caracteres." });
     }
-    if (message === USERNAME_LOCKED_ERROR) redirect(next);
+    if (message === RESERVED_USERNAME_ERROR) {
+      return fail({ username: AUTH_MESSAGES.usernameReserved });
+    }
+    if (message === USERNAME_RECENT_ERROR) redirect(next);
     console.error("[auth] no se pudo completar la cuenta", { code });
     return fail({}, AUTH_MESSAGES.unknown);
   }
