@@ -1,26 +1,59 @@
-import { getFollowPage } from "@/lib/data/profiles";
-import type { FollowListKind, PublicProfile } from "@/lib/domain/types";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { LoadingText } from "@/components/ui/loading-text";
+import { getFollowPage, getPublicProfile } from "@/lib/data/profiles";
+import type { FollowListKind } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import { FollowList } from "@/features/profile/follow-list";
 import { loadFollowPage } from "@/features/profile/profile-actions";
 import { followListTitle } from "@/features/profile/profile-model";
-import { ProfilePageFrame } from "@/features/profile/profile-page-frame";
+import {
+  ProfileBackLink,
+  ProfilePageFrame,
+} from "@/features/profile/profile-page-frame";
 
 interface FollowListPageProps {
-  profile: PublicProfile;
+  /** Sin esperar: el marco se muestra antes de saber de quién es la lista. */
+  params: Promise<{ usuario: string }>;
   kind: FollowListKind;
 }
 
 /** Página de seguidores o de seguidos de un perfil. */
-export async function FollowListPage({ profile, kind }: FollowListPageProps) {
-  const firstPage = await getFollowPage(profile.id, kind, null);
+export function FollowListPage({ params, kind }: FollowListPageProps) {
   return (
     <ProfilePageFrame
-      back={{
-        href: routes.profile(profile.username),
-        label: `Volver a @${profile.username}`,
-      }}
+      back={
+        <Suspense fallback={<span className="min-h-11" />}>
+          <BackToProfile params={params} />
+        </Suspense>
+      }
     >
+      <Suspense fallback={<LoadingText className="text-zinc-400" />}>
+        <FollowListDetails params={params} kind={kind} />
+      </Suspense>
+    </ProfilePageFrame>
+  );
+}
+
+/** Si el perfil no existe, `FollowListDetails` responde con la página 404. */
+async function BackToProfile({ params }: Pick<FollowListPageProps, "params">) {
+  const profile = await getPublicProfile((await params).usuario);
+  if (profile === null) return null;
+  return (
+    <ProfileBackLink
+      href={routes.profile(profile.username)}
+      label={`Volver a @${profile.username}`}
+    />
+  );
+}
+
+async function FollowListDetails({ params, kind }: FollowListPageProps) {
+  const profile = await getPublicProfile((await params).usuario);
+  if (profile === null) notFound();
+  const firstPage = await getFollowPage(profile.id, kind, null);
+  return (
+    <>
       <h1 className="mb-6 font-serif text-[30px] leading-tight font-normal break-words">
         {followListTitle(kind, profile.displayName)}
       </h1>
@@ -32,6 +65,6 @@ export async function FollowListPage({ profile, kind }: FollowListPageProps) {
         firstPage={firstPage}
         loadPage={loadFollowPage}
       />
-    </ProfilePageFrame>
+    </>
   );
 }

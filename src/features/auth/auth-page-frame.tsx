@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { LoadingText } from "@/components/ui/loading-text";
 import { routes } from "@/lib/routes";
 import { SITE_NAME } from "@/lib/site";
 
@@ -41,5 +42,5 @@ export function AuthPageFrame({
 
 /** Marcador del formulario mientras se lee la sesión. */
 export function AuthFormPlaceholder() {
-  return <p className="min-h-32 text-sm text-zinc-400">Cargando…</p>;
+  return <LoadingText className="min-h-32 text-zinc-400" />;
 }

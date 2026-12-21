@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import { PLACEHOLDER_SEGMENT } from "@/lib/data/placeholder-params";
 import { getPublicProfile } from "@/lib/data/profiles";
@@ -22,8 +21,6 @@ export async function generateMetadata({
     : { title: followListTitle("following", profile.displayName) };
 }
 
-export default async function FollowingPage({ params }: FollowingPageProps) {
-  const profile = await getPublicProfile((await params).usuario);
-  if (profile === null) notFound();
-  return <FollowListPage profile={profile} kind="following" />;
+export default function FollowingPage({ params }: FollowingPageProps) {
+  return <FollowListPage params={params} kind="following" />;
 }

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ChevronLeftIcon } from "@/components/ui/icons";
+import { LoadingText } from "@/components/ui/loading-text";
 import { getBookBySlug, getComments, getThread } from "@/lib/data/catalog";
 import { PLACEHOLDER_SEGMENT } from "@/lib/data/placeholder-params";
 import type { CommentTarget } from "@/lib/domain/types";
@@ -39,28 +41,13 @@ export async function generateMetadata({
     : {};
 }
 
-export default async function ThreadPage({ params }: ThreadPageProps) {
-  const loaded = await loadThread(params);
-  if (!loaded) notFound();
-
-  const { book, thread } = loaded;
-  const target: CommentTarget = {
-    kind: "thread",
-    bookSlug: book.slug,
-    threadId: thread.id,
-  };
-  const comments = await getComments(target);
-
+export default function ThreadPage({ params }: ThreadPageProps) {
   return (
     <div className="min-h-screen bg-night text-snow">
       <header className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-8 py-5">
-        <Link
-          href={routes.book(book.slug)}
-          className="flex min-h-11 items-center gap-1.5 text-sm text-zinc-300 no-underline hover:text-white"
-        >
-          <ChevronLeftIcon />
-          Volver a {book.title}
-        </Link>
+        <Suspense fallback={<span className="min-h-11" />}>
+          <BackToBook params={params} />
+        </Suspense>
         <span className="font-serif text-[26px] font-semibold">
           {SITE_NAME}
         </span>
@@ -72,13 +59,45 @@ export default async function ThreadPage({ params }: ThreadPageProps) {
           <p className="mb-3 text-xs tracking-[0.1em] text-stone-600 uppercase">
             Hilo
           </p>
-          <ThreadView
-            thread={thread}
-            comments={comments}
-            community={communityFor(target)}
-          />
+          <Suspense fallback={<LoadingText className="text-stone-600" />}>
+            <ThreadDetails params={params} />
+          </Suspense>
         </div>
       </main>
     </div>
+  );
+}
+
+/** Si el hilo no existe, `ThreadDetails` responde con la página 404. */
+async function BackToBook({ params }: Pick<ThreadPageProps, "params">) {
+  const loaded = await loadThread(params);
+  if (!loaded) return null;
+  return (
+    <Link
+      href={routes.book(loaded.book.slug)}
+      className="flex min-h-11 items-center gap-1.5 text-sm text-zinc-300 no-underline hover:text-white"
+    >
+      <ChevronLeftIcon />
+      Volver a {loaded.book.title}
+    </Link>
+  );
+}
+
+async function ThreadDetails({ params }: Pick<ThreadPageProps, "params">) {
+  const loaded = await loadThread(params);
+  if (!loaded) notFound();
+
+  const { book, thread } = loaded;
+  const target: CommentTarget = {
+    kind: "thread",
+    bookSlug: book.slug,
+    threadId: thread.id,
+  };
+  return (
+    <ThreadView
+      thread={thread}
+      comments={await getComments(target)}
+      community={communityFor(target)}
+    />
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { cn } from "@/lib/cn";
 import { getPublishedChapter } from "@/lib/data/catalog";
 import { publishedChapterParams } from "@/lib/data/static-params";
@@ -9,6 +10,7 @@ import { routes } from "@/lib/routes";
 import { ReactionButtons } from "@/features/book/reaction-buttons";
 import { reactionsFor } from "@/features/book/reaction-props";
 import { ChapterContent } from "@/features/reader/chapter-content";
+import { ReaderLoading } from "@/features/reader/reader-loading";
 import {
   adjacentChapters,
   chapterNavItems,
@@ -40,7 +42,15 @@ export async function generateMetadata({
 
 const markSymbol = { read: "✓", current: "●", pending: "" } as const;
 
-export default async function ReaderPage({ params }: ReaderPageProps) {
+export default function ReaderPage({ params }: ReaderPageProps) {
+  return (
+    <Suspense fallback={<ReaderLoading />}>
+      <Reader params={params} />
+    </Suspense>
+  );
+}
+
+async function Reader({ params }: Pick<ReaderPageProps, "params">) {
   const context = await loadChapter(params);
   if (!context) notFound();
 
@@ -152,6 +162,8 @@ export default async function ReaderPage({ params }: ReaderPageProps) {
               {next && (
                 <Link
                   href={routes.chapter(book.slug, next.number)}
+                  // Es lo más probable que se abra: con el texto ya traído, no se ve la carga.
+                  prefetch
                   className="flex min-h-12 items-center rounded-full bg-reader-fg px-[22px] text-sm font-semibold text-reader-bg no-underline"
                 >
                   Capítulo {next.number} →
