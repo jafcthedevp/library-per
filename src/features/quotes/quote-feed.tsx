@@ -6,8 +6,10 @@ import {
   useRef,
   useState,
   useTransition,
+  type ReactNode,
   type RefObject,
 } from "react";
+import { ConfirmStrip } from "@/components/ui/confirm-strip";
 import {
   ChatIcon,
   ChevronDownIcon,
@@ -19,19 +21,35 @@ import { feedReasonLabel } from "@/lib/domain/for-you";
 import type { Viewer } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import {
-  appendPage,
+  manageToneStyles,
+  type ManageOption,
+} from "@/features/comments/comment-manage";
+import {
+  REPORT_THANKS,
+  type CommunityActionResult,
+} from "@/features/comments/comment-model";
+import { FeedMenu } from "@/features/quotes/feed-menu";
+import {
+  DISMISSED_NOTICE,
+  feedMenuOptions,
   FRAGMENT_MISSING_NOTICE,
+  mutedNotice,
+  muteQuestion,
   positionLabel,
   quoteReadLink,
   shouldPrefetch,
   shownOwner,
   startThisBook,
+  withoutOwner,
+  withPage,
   withQuoteLike,
   type FeedItem,
   type FeedList,
   type FeedPageResult,
   type FeedScope,
+  type FeedTab,
 } from "@/features/quotes/quote-feed-model";
+import { REPORT_QUOTE_QUESTION } from "@/features/quotes/reader-quote-model";
 import {
   QuoteLike,
   type ToggleQuoteLike,
@@ -43,11 +61,12 @@ import {
 } from "@/features/quotes/feed-tabs";
 import { RailButton, RailLink } from "@/features/quotes/quote-rail";
 
-/** Aviso bajo el fragmento: compartir, un Me gusta que no se guardó o una carga fallida. */
+/** Aviso bajo el fragmento: lo que acaba de pasar o por qué algo no se guardó. */
 type FeedNotice =
   | { kind: "none" }
   | { kind: "copied" }
   | { kind: "shareError" }
+  | { kind: "info"; message: string }
   | { kind: "error"; message: string };
 
 const NO_NOTICE: FeedNotice = { kind: "none" };
@@ -60,10 +79,13 @@ function noticeText(notice: FeedNotice): string {
       return "Enlace copiado";
     case "shareError":
       return "No se pudo compartir. Inténtalo de nuevo.";
+    case "info":
     case "error":
       return notice.message;
   }
 }
+
+const styles = manageToneStyles.dark;
 
 const LOADING_MORE = "Cargando más Quotes…";
 
@@ -72,12 +94,6 @@ const emptyLinkClassName =
 
 const readLinkClassName =
   "flex h-[52px] items-center justify-center rounded-full bg-snow-soft text-[15px] font-semibold text-zinc-900 no-underline";
-
-/** Una pestaña: lo cargado y en qué Quote va (igual a la longitud al llegar al final). */
-interface FeedTab {
-  list: FeedList;
-  index: number;
-}
 
 interface BookTab extends FeedTab {
   bookId: string;
@@ -88,6 +104,20 @@ export type LoadFeedPage = (
   bookId: string | null,
 ) => Promise<FeedPageResult>;
 
+/** Lo que el menú ⋯ puede hacer (Server Actions). */
+export interface FeedActions {
+  dismiss: (quoteId: string) => Promise<CommunityActionResult>;
+  undoDismiss: (quoteId: string) => Promise<CommunityActionResult>;
+  mute: (profileId: string) => Promise<CommunityActionResult>;
+  report: (quoteId: string) => Promise<CommunityActionResult>;
+}
+
+/** Qué confirmación se muestra bajo el Quote actual. */
+type Confirming = "none" | "mute" | "report";
+
+/** Adónde va el foco después de un cambio que quita lo que lo tenía. */
+type FocusTarget = "quote" | "strip" | "menu";
+
 interface QuoteFeedProps {
   viewer: Viewer;
   /** La primera página de Para ti. Lo demás se pide con `loadPage`. */
@@ -96,13 +126,7 @@ interface QuoteFeedProps {
   likedQuoteIds: readonly string[];
   toggleQuoteLike: ToggleQuoteLike;
   loadPage: LoadFeedPage;
-}
-
-/** Una página más: el foco sigue en el Quote actual y se avanza solo si se pidió. */
-function withPage(tab: FeedTab, page: FeedList, advance: boolean): FeedTab {
-  const list = appendPage(tab.list, page);
-  const grew = list.items.length > tab.list.items.length;
-  return { list, index: advance && grew ? tab.index + 1 : tab.index };
+  actions: FeedActions;
 }
 
 export function QuoteFeed({
@@ -111,6 +135,7 @@ export function QuoteFeed({
   likedQuoteIds,
   toggleQuoteLike,
   loadPage,
+  actions,
 }: QuoteFeedProps) {
   // Lo que llega del servidor solo inicia el estado: un refresco (tras un Me gusta) no
   // debe reordenar lo que ya se está leyendo.
@@ -121,7 +146,20 @@ export function QuoteFeed({
   );
   const [notice, setNotice] = useState<FeedNotice>(NO_NOTICE);
   const [loading, startLoading] = useTransition();
+  const [acting, startActing] = useTransition();
+  const [confirming, setConfirming] = useState<Confirming>("none");
+  const [dismissedIds, setDismissedIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  // Un número nuevo en cada petición, para volver a enfocar aunque el destino se repita.
+  const [focusRequest, setFocusRequest] = useState<{
+    target: FocusTarget;
+    n: number;
+  } | null>(null);
   const endRef = useRef<HTMLHeadingElement>(null);
+  const quoteRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const scope: FeedScope = book === null ? "for-you" : "this-book";
   const tab = book ?? forYou;
@@ -133,7 +171,17 @@ export function QuoteFeed({
     if (atEnd) endRef.current?.focus();
   }, [atEnd]);
 
-  if (scope === "for-you" && forYou.list.items.length === 0 && atEnd) {
+  useLayoutEffect(() => {
+    if (focusRequest === null) return;
+    const targets = {
+      quote: quoteRef.current ?? endRef.current,
+      strip: stripRef.current,
+      menu: menuButtonRef.current ?? quoteRef.current,
+    };
+    targets[focusRequest.target]?.focus();
+  }, [focusRequest]);
+
+  if (scope === "for-you" && firstPage.items.length === 0 && atEnd) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-night p-8 text-center text-snow">
         <p>Todavía no hay Quotes publicados.</p>
@@ -185,8 +233,122 @@ export function QuoteFeed({
     );
   }
 
+  function focusAfterRender(target: FocusTarget) {
+    setFocusRequest((request) => ({ target, n: (request?.n ?? 0) + 1 }));
+  }
+
+  function dismiss(item: FeedItem) {
+    setNotice(NO_NOTICE);
+    setDismissedIds((ids) => new Set(ids).add(item.quoteId));
+    focusAfterRender("strip");
+    startActing(async () => {
+      const result = await actions.dismiss(item.quoteId);
+      if (result.ok) return;
+      setDismissedIds((ids) => {
+        const next = new Set(ids);
+        next.delete(item.quoteId);
+        return next;
+      });
+      setNotice({ kind: "error", message: result.message });
+      focusAfterRender("quote");
+    });
+  }
+
+  function undoDismiss(item: FeedItem) {
+    setNotice(NO_NOTICE);
+    startActing(async () => {
+      const result = await actions.undoDismiss(item.quoteId);
+      if (!result.ok) {
+        setNotice({ kind: "error", message: result.message });
+        return;
+      }
+      setDismissedIds((ids) => {
+        const next = new Set(ids);
+        next.delete(item.quoteId);
+        return next;
+      });
+      focusAfterRender("quote");
+    });
+  }
+
+  function mute(item: FeedItem, username: string) {
+    startActing(async () => {
+      const result = await actions.mute(item.owner.id);
+      setConfirming("none");
+      if (!result.ok) {
+        setNotice({ kind: "error", message: result.message });
+        focusAfterRender("menu");
+        return;
+      }
+      const ownerId = item.owner.id;
+      const nextForYou = withoutOwner(forYou, ownerId);
+      const nextBook =
+        book === null ? null : { ...book, ...withoutOwner(book, ownerId) };
+      setForYou(nextForYou);
+      setBook(nextBook);
+      setNotice({ kind: "info", message: mutedNotice(username) });
+      focusAfterRender("quote");
+      // Si no queda nada cargado pero la base tiene más, se pide la página siguiente.
+      const nextTab = nextBook ?? nextForYou;
+      if (nextTab.index >= nextTab.list.items.length && nextTab.list.hasMore) {
+        load(
+          { scope, bookId: nextBook?.bookId ?? null },
+          nextTab.list.items.map((quote) => quote.quoteId),
+          false,
+        );
+      }
+    });
+  }
+
+  function report(item: FeedItem) {
+    startActing(async () => {
+      const result = await actions.report(item.quoteId);
+      setConfirming("none");
+      setNotice(
+        result.ok
+          ? { kind: "info", message: REPORT_THANKS }
+          : { kind: "error", message: result.message },
+      );
+      focusAfterRender("menu");
+    });
+  }
+
+  function menuOptions(item: FeedItem): ManageOption[] {
+    const allowed = feedMenuOptions(viewer, item);
+    const options: ManageOption[] = [];
+    if (allowed.dismiss) {
+      options.push({ label: "No me interesa", onSelect: () => dismiss(item) });
+    }
+    const username = allowed.muteUsername;
+    if (username !== null) {
+      options.push({
+        label: `No ver Quotes de @${username}`,
+        onSelect: () => {
+          setNotice(NO_NOTICE);
+          setConfirming("mute");
+        },
+      });
+    }
+    if (allowed.report) {
+      options.push({
+        label: "Reportar",
+        onSelect: () => {
+          setNotice(NO_NOTICE);
+          setConfirming("report");
+        },
+      });
+    }
+    return options;
+  }
+
+  function cancelConfirm() {
+    setConfirming("none");
+    focusAfterRender("menu");
+  }
+
   function goNext() {
     setNotice(NO_NOTICE);
+    setConfirming("none");
     const nextIndex = tab.index + 1;
     if (nextIndex < tab.list.items.length) {
       setTab((current) => ({ ...current, index: nextIndex }));
@@ -202,6 +364,7 @@ export function QuoteFeed({
 
   function selectScope(next: FeedScope) {
     setNotice(NO_NOTICE);
+    setConfirming("none");
     if (next === "for-you") {
       setBook(null);
       return;
@@ -265,10 +428,46 @@ export function QuoteFeed({
       </FeedHeader>
 
       {current === null ? (
-        <FeedEnd scope={scope} headingRef={endRef} />
+        atEnd ? (
+          <FeedEnd scope={scope} headingRef={endRef} />
+        ) : (
+          <main className="flex flex-1 items-center justify-center p-8">
+            <p role="status" className="text-zinc-300">
+              {LOADING_MORE}
+            </p>
+          </main>
+        )
+      ) : dismissedIds.has(current.quoteId) ? (
+        <main className="flex flex-1 flex-col">
+          <div
+            ref={stripRef}
+            tabIndex={-1}
+            className="mx-6 mt-[130px] flex flex-col items-start gap-3"
+          >
+            <p className="text-[17px] text-snow">{DISMISSED_NOTICE}</p>
+            <button
+              type="button"
+              onClick={() => undoDismiss(current)}
+              disabled={acting}
+              className={`min-h-11 cursor-pointer rounded-full border px-5 text-sm font-semibold disabled:cursor-wait disabled:opacity-60 ${styles.button}`}
+            >
+              Deshacer
+            </button>
+          </div>
+          <FeedFooter
+            status={status}
+            position={positionLabel(tab.list, tab.index)}
+            waitingForMore={waitingForMore}
+            onNext={goNext}
+          />
+        </main>
       ) : (
         <main className="flex flex-1 flex-col">
-          <div className="mt-[130px] mr-[88px] ml-6">
+          <div
+            ref={quoteRef}
+            tabIndex={-1}
+            className="mt-[130px] mr-[88px] ml-6 outline-offset-4"
+          >
             {scope === "for-you" && (
               <p className="mb-2 text-[13px] text-zinc-100">
                 {feedReasonLabel(current.reason)}
@@ -287,9 +486,30 @@ export function QuoteFeed({
                 {FRAGMENT_MISSING_NOTICE}
               </p>
             )}
+            {confirming !== "none" && (
+              <ConfirmStrip
+                question={
+                  confirming === "report"
+                    ? REPORT_QUOTE_QUESTION
+                    : muteQuestion(shownOwner(current) ?? "")
+                }
+                confirmLabel={
+                  confirming === "report" ? "Reportar" : "Silenciar"
+                }
+                onConfirm={() => {
+                  const username = shownOwner(current);
+                  if (confirming === "report") report(current);
+                  else if (username !== null) mute(current, username);
+                }}
+                onCancel={cancelConfirm}
+                pending={acting}
+                className="mt-4 text-sm"
+                buttonClassName={styles.button}
+              />
+            )}
           </div>
 
-          <div className="absolute top-[300px] right-2.5 flex flex-col items-center gap-3.5">
+          <div className="absolute top-[240px] right-2.5 flex flex-col items-center gap-3.5">
             <QuoteLike
               key={current.quoteId}
               quoteId={current.quoteId}
@@ -321,15 +541,19 @@ export function QuoteFeed({
             <RailButton label="Compartir" onClick={() => void share(current)}>
               <ShareIcon size={24} />
             </RailButton>
+            <FeedMenu
+              options={menuOptions(current)}
+              pending={acting}
+              buttonRef={menuButtonRef}
+            />
           </div>
 
-          <div className="mt-auto flex flex-col gap-3 px-4 pb-5">
-            <p
-              role="status"
-              className="min-h-5 text-center text-[13px] text-zinc-200"
-            >
-              {status}
-            </p>
+          <FeedFooter
+            status={status}
+            position={positionLabel(tab.list, tab.index)}
+            waitingForMore={waitingForMore}
+            onNext={goNext}
+          >
             <div>
               <p className="font-serif text-[22px]">{current.bookTitle}</p>
               <p className="mt-0.5 text-sm text-zinc-300">
@@ -337,24 +561,53 @@ export function QuoteFeed({
               </p>
             </div>
             <ReadChapterLink item={current} />
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] text-zinc-200">
-                {positionLabel(tab.list, tab.index)} · desliza para ver más
-              </span>
-              <button
-                type="button"
-                onClick={goNext}
-                aria-label="Siguiente fragmento"
-                // Sin `disabled`: al deshabilitarse perdería el foco mientras carga.
-                aria-disabled={waitingForMore}
-                className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-transparent text-snow-soft aria-disabled:cursor-wait aria-disabled:opacity-70"
-              >
-                <ChevronDownIcon size={20} />
-              </button>
-            </div>
-          </div>
+          </FeedFooter>
         </main>
       )}
+    </div>
+  );
+}
+
+interface FeedFooterProps {
+  status: string;
+  position: string;
+  waitingForMore: boolean;
+  onNext: () => void;
+  children?: ReactNode;
+}
+
+/** El pie: avisos, lo que haya del Quote y "Siguiente". */
+function FeedFooter({
+  status,
+  position,
+  waitingForMore,
+  onNext,
+  children,
+}: FeedFooterProps) {
+  return (
+    <div className="mt-auto flex flex-col gap-3 px-4 pb-5">
+      <p
+        role="status"
+        className="min-h-5 text-center text-[13px] text-zinc-200"
+      >
+        {status}
+      </p>
+      {children}
+      <div className="flex items-center justify-between">
+        <span className="text-[13px] text-zinc-200">
+          {position} · desliza para ver más
+        </span>
+        <button
+          type="button"
+          onClick={onNext}
+          aria-label="Siguiente fragmento"
+          // Sin `disabled`: al deshabilitarse perdería el foco mientras carga.
+          aria-disabled={waitingForMore}
+          className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-transparent text-snow-soft aria-disabled:cursor-wait aria-disabled:opacity-70"
+        >
+          <ChevronDownIcon size={20} />
+        </button>
+      </div>
     </div>
   );
 }

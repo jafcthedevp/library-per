@@ -1,6 +1,11 @@
 import type { ForYouQuote } from "@/lib/data/feed-mappers";
 import { formatOrdinal } from "@/lib/domain/books";
-import type { BookCategory, FeedReason, HexColor } from "@/lib/domain/types";
+import type {
+  BookCategory,
+  FeedReason,
+  HexColor,
+  Viewer,
+} from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import type { ReaderQuoteLink } from "@/features/quotes/reader-quote-model";
 
@@ -10,6 +15,16 @@ export const FRAGMENT_MISSING_NOTICE =
 
 export const FEED_LOAD_FAILED =
   "No pudimos cargar más Quotes. Inténtalo de nuevo.";
+
+export const DISMISSED_NOTICE = "No verás este Quote.";
+
+export function muteQuestion(username: string): string {
+  return `¿No ver Quotes de @${username}? Puedes deshacerlo en Editar perfil.`;
+}
+
+export function mutedNotice(username: string): string {
+  return `Ya no verás Quotes de @${username}.`;
+}
 
 /** Datos mínimos de un Quote para el feed (no se envía el libro completo al cliente). */
 export interface FeedItem {
@@ -98,6 +113,73 @@ export function appendPage(list: FeedList, page: FeedList): FeedList {
       ...page.items.filter((item) => !ids.has(item.quoteId)),
     ],
     hasMore: page.hasMore,
+  };
+}
+
+/** Una pestaña: lo cargado y en qué Quote va (igual a la longitud al llegar al final). */
+export interface FeedTab {
+  list: FeedList;
+  index: number;
+}
+
+/** Una página más: se avanza solo si se pidió y si trajo algún Quote nuevo. */
+export function withPage(
+  tab: FeedTab,
+  page: FeedList,
+  advance: boolean,
+): FeedTab {
+  const list = appendPage(tab.list, page);
+  const grew = list.items.length > tab.list.items.length;
+  return { list, index: advance && grew ? tab.index + 1 : tab.index };
+}
+
+/**
+ * Sin los Quotes de una cuenta silenciada. El índice se corre por los que se quitan antes
+ * del actual: queda en el siguiente Quote que no es suyo.
+ */
+export function withoutOwner(tab: FeedTab, ownerId: string): FeedTab {
+  const removedBefore = tab.list.items
+    .slice(0, tab.index)
+    .filter((item) => item.owner.id === ownerId).length;
+  return {
+    list: {
+      items: tab.list.items.filter((item) => item.owner.id !== ownerId),
+      hasMore: tab.list.hasMore,
+    },
+    index: tab.index - removedBefore,
+  };
+}
+
+/** Lo que ofrece el menú ⋯ de un Quote del feed (spec 0007). */
+export interface FeedMenuOptions {
+  dismiss: boolean;
+  /** `@usuario` que se puede silenciar; `null` si no se ofrece. */
+  muteUsername: string | null;
+  report: boolean;
+}
+
+const NO_OPTIONS: FeedMenuOptions = {
+  dismiss: false,
+  muteUsername: null,
+  report: false,
+};
+
+/**
+ * Sin sesión no hay menú (como en las tarjetas de lectores), ni en los Quotes propios.
+ * Silenciar solo se ofrece en los de lectores; reportar, a quien no es el autor (él
+ * modera). La base vuelve a comprobarlo todo.
+ */
+export function feedMenuOptions(
+  viewer: Viewer,
+  item: FeedItem,
+): FeedMenuOptions {
+  if (viewer.kind === "anonymous" || viewer.id === item.owner.id) {
+    return NO_OPTIONS;
+  }
+  return {
+    dismiss: true,
+    muteUsername: item.isFeatured ? null : item.owner.username,
+    report: !viewer.isAuthor,
   };
 }
 

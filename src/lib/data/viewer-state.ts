@@ -10,7 +10,11 @@ import { queryOwnPhone } from "@/lib/data/account-queries";
 import { getForYouForEveryone } from "@/lib/data/catalog";
 import type { QuotePageContext } from "@/lib/data/catalog-mappers";
 import type { ForYouPage } from "@/lib/data/feed-mappers";
-import { queryForYou, type ForYouRequest } from "@/lib/data/feed-queries";
+import {
+  queryForYou,
+  queryMutedAccounts,
+  type ForYouRequest,
+} from "@/lib/data/feed-queries";
 import { queryQuoteById } from "@/lib/data/catalog-queries";
 import {
   queryFollowsAnyone,
@@ -43,6 +47,7 @@ import type {
   ReactionKind,
   ReactionTarget,
   ReactionViewerState,
+  Reader,
   ReaderQuote,
   Viewer,
 } from "@/lib/domain/types";
@@ -65,6 +70,13 @@ export async function getOwnProfileSettings(): Promise<OwnProfileSettings | null
   const userId = await viewerId();
   if (userId === null) return null;
   return queryOwnProfileSettings(await createSessionClient(), userId);
+}
+
+/** Las cuentas que silenció quien tiene la sesión; `null` sin sesión. */
+export async function getOwnMutedAccounts(): Promise<LimitedList<Reader> | null> {
+  const userId = await viewerId();
+  if (userId === null) return null;
+  return queryMutedAccounts(await createSessionClient(), userId);
 }
 
 /** Quién mira un perfil y si lo sigue. En el propio y sin sesión no hay consulta. */

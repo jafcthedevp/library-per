@@ -6,7 +6,13 @@ import { getForYouPage } from "@/lib/data/viewer-state";
 import { QuoteFeed } from "@/features/quotes/quote-feed";
 import { toFeedItem } from "@/features/quotes/quote-feed-model";
 import {
+  dismissFeedQuote,
+  muteQuoteOwner,
+  undoDismissFeedQuote,
+} from "@/features/quotes/feed-actions";
+import {
   loadForYouQuotes,
+  reportQuote,
   toggleQuoteLike,
 } from "@/features/quotes/quote-actions";
 
@@ -41,6 +47,12 @@ async function ForYou() {
       likedQuoteIds={likedQuoteIds}
       toggleQuoteLike={toggleQuoteLike}
       loadPage={loadForYouQuotes}
+      actions={{
+        dismiss: dismissFeedQuote,
+        undoDismiss: undoDismissFeedQuote,
+        mute: muteQuoteOwner,
+        report: reportQuote,
+      }}
     />
   );
 }

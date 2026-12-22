@@ -6,7 +6,11 @@ import { ANONYMOUS, member, mockToggleQuoteLike } from "@/test/community";
 import { deferred } from "@/test/deferred";
 import { BOOK_A_ID, feedItem, readerFeedItem } from "@/test/feed";
 import type { CommunityActionResult } from "@/features/comments/comment-model";
-import { QuoteFeed, type LoadFeedPage } from "@/features/quotes/quote-feed";
+import {
+  QuoteFeed,
+  type FeedActions,
+  type LoadFeedPage,
+} from "@/features/quotes/quote-feed";
 import type {
   FeedItem,
   FeedPageResult,
@@ -26,6 +30,21 @@ interface FeedOptions {
   likedQuoteIds?: readonly string[];
   toggleQuoteLike?: ToggleQuoteLike;
   loadPage?: LoadFeedPage;
+  actions?: Partial<FeedActions>;
+}
+
+function okAction() {
+  return vi.fn(async (): Promise<CommunityActionResult> => ({ ok: true }));
+}
+
+function mockActions(overrides: Partial<FeedActions> = {}): FeedActions {
+  return {
+    dismiss: okAction(),
+    undoDismiss: okAction(),
+    mute: okAction(),
+    report: okAction(),
+    ...overrides,
+  };
 }
 
 function mockLoadPage(result: FeedPageResult = emptyPage()) {
@@ -43,6 +62,7 @@ function renderFeed({
   likedQuoteIds = [],
   toggleQuoteLike = mockToggleQuoteLike(),
   loadPage = mockLoadPage(),
+  actions = {},
 }: FeedOptions = {}) {
   render(
     <QuoteFeed
@@ -51,6 +71,7 @@ function renderFeed({
       likedQuoteIds={likedQuoteIds}
       toggleQuoteLike={toggleQuoteLike}
       loadPage={loadPage}
+      actions={mockActions(actions)}
     />,
   );
 }
@@ -328,5 +349,168 @@ describe("Me gusta de un Quote", () => {
     await waitFor(() =>
       expect(like()).toHaveAttribute("aria-pressed", "false"),
     );
+  });
+});
+
+describe("Menú ⋯ del feed", () => {
+  const luis = member({ id: "luis", username: "luis" });
+  const menu = () =>
+    screen.getByRole("button", { name: "Más opciones del Quote" });
+
+  it("sin sesión no hay menú", () => {
+    renderFeed({ feed: [readerFeedItem(1)] });
+    expect(
+      screen.queryByRole("button", { name: "Más opciones del Quote" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("en un destacado ofrece No me interesa y Reportar, sin silenciar", async () => {
+    const user = userEvent.setup();
+    renderFeed({ viewer: luis });
+
+    await user.click(menu());
+
+    expect(menu()).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("button", { name: "No me interesa" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reportar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /No ver Quotes de/u }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("No me interesa lo cambia por Deshacer y lo guarda", async () => {
+    const user = userEvent.setup();
+    const dismiss = okAction();
+    renderFeed({ viewer: luis, actions: { dismiss } });
+
+    await user.click(menu());
+    await user.click(screen.getByRole("button", { name: "No me interesa" }));
+
+    expect(screen.getByText("No verás este Quote.")).toBeInTheDocument();
+    expect(screen.queryByText("“Fragmento 1”")).not.toBeInTheDocument();
+    expect(dismiss).toHaveBeenCalledWith("q-1");
+    expect(
+      screen.getByText("No verás este Quote.").parentElement,
+    ).toHaveFocus();
+  });
+
+  it("Deshacer lo devuelve y enfoca el Quote", async () => {
+    const user = userEvent.setup();
+    const undoDismiss = okAction();
+    renderFeed({ viewer: luis, actions: { undoDismiss } });
+
+    await user.click(menu());
+    await user.click(screen.getByRole("button", { name: "No me interesa" }));
+    await user.click(screen.getByRole("button", { name: "Deshacer" }));
+
+    expect(undoDismiss).toHaveBeenCalledWith("q-1");
+    const quote = await screen.findByText("“Fragmento 1”");
+    expect(quote.parentElement).toHaveFocus();
+  });
+
+  it("si No me interesa falla, vuelve el Quote y lo explica", async () => {
+    const user = userEvent.setup();
+    const dismiss = vi.fn(async (): Promise<CommunityActionResult> => ({
+      ok: false,
+      message: "Tu sesión terminó. Entra de nuevo.",
+    }));
+    renderFeed({ viewer: luis, actions: { dismiss } });
+
+    await user.click(menu());
+    await user.click(screen.getByRole("button", { name: "No me interesa" }));
+
+    expect(
+      await screen.findByText("Tu sesión terminó. Entra de nuevo."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("“Fragmento 1”")).toBeInTheDocument();
+  });
+
+  it("silenciar pide confirmación, quita sus Quotes y sigue en el siguiente", async () => {
+    const user = userEvent.setup();
+    const mute = okAction();
+    renderFeed({
+      viewer: luis,
+      feed: [readerFeedItem(1), readerFeedItem(2), feedItem(3, "a")],
+      actions: { mute },
+    });
+
+    await user.click(menu());
+    await user.click(
+      screen.getByRole("button", { name: "No ver Quotes de @ana" }),
+    );
+    const strip = screen.getByRole("group", { name: /No ver Quotes de @ana/u });
+    expect(
+      within(strip).getByRole("button", { name: "Cancelar" }),
+    ).toHaveFocus();
+    await user.click(within(strip).getByRole("button", { name: "Silenciar" }));
+
+    expect(mute).toHaveBeenCalledWith("ana");
+    expect(await screen.findByText("“Fragmento 3”")).toBeInTheDocument();
+    expect(screen.getByText("Ya no verás Quotes de @ana.")).toBeInTheDocument();
+    expect(screen.getByText(/Fragmento 1 de 1/u)).toBeInTheDocument();
+    expect(screen.getByText("“Fragmento 3”").parentElement).toHaveFocus();
+  });
+
+  it("si al silenciar no queda nada cargado, pide la página siguiente", async () => {
+    const user = userEvent.setup();
+    const loadPage = mockLoadPage({
+      ok: true,
+      page: { items: [feedItem(5, "a")], hasMore: false },
+      likedQuoteIds: [],
+    });
+    renderFeed({
+      viewer: luis,
+      feed: [readerFeedItem(1)],
+      hasMore: true,
+      loadPage,
+    });
+
+    await user.click(menu());
+    await user.click(
+      screen.getByRole("button", { name: "No ver Quotes de @ana" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Silenciar" }));
+
+    expect(loadPage).toHaveBeenCalledWith([], null);
+    expect(await screen.findByText("“Fragmento 5”")).toBeInTheDocument();
+  });
+
+  it("cancelar devuelve el foco al menú", async () => {
+    const user = userEvent.setup();
+    renderFeed({ viewer: luis, feed: [readerFeedItem(1)] });
+
+    await user.click(menu());
+    await user.click(
+      screen.getByRole("button", { name: "No ver Quotes de @ana" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(menu()).toHaveFocus();
+    expect(
+      screen.queryByRole("group", { name: /No ver Quotes/u }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("reportar confirma y agradece", async () => {
+    const user = userEvent.setup();
+    const report = okAction();
+    renderFeed({ viewer: luis, actions: { report } });
+
+    await user.click(menu());
+    await user.click(screen.getByRole("button", { name: "Reportar" }));
+    const strip = screen.getByRole("group", {
+      name: /¿Reportar este Quote\?/u,
+    });
+    await user.click(within(strip).getByRole("button", { name: "Reportar" }));
+
+    expect(report).toHaveBeenCalledWith("q-1");
+    expect(
+      await screen.findByText("Gracias. Lo revisaremos."),
+    ).toBeInTheDocument();
+    expect(menu()).toHaveFocus();
   });
 });

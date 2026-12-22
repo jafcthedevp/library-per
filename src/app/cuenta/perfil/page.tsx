@@ -3,7 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { getOwnProfileSettings } from "@/lib/data/viewer-state";
+import {
+  getOwnMutedAccounts,
+  getOwnProfileSettings,
+} from "@/lib/data/viewer-state";
 import { nextUsernameChange } from "@/lib/domain/profiles";
 import { routes } from "@/lib/routes";
 import {
@@ -13,6 +16,8 @@ import {
 import { BioForm } from "@/features/profile/bio-form";
 import { saveBio, saveUsername } from "@/features/profile/profile-actions";
 import { UsernameForm } from "@/features/profile/username-form";
+import { unmuteProfile } from "@/features/quotes/feed-actions";
+import { MutedAccounts } from "@/features/quotes/muted-accounts";
 
 export const metadata: Metadata = {
   title: "Editar perfil",
@@ -34,8 +39,13 @@ export default function AccountProfilePage() {
 }
 
 async function AccountProfileContent() {
-  const settings = await getOwnProfileSettings();
-  if (settings === null) redirect(routes.signIn(routes.accountProfile()));
+  const [settings, muted] = await Promise.all([
+    getOwnProfileSettings(),
+    getOwnMutedAccounts(),
+  ]);
+  if (settings === null || muted === null) {
+    redirect(routes.signIn(routes.accountProfile()));
+  }
   const { username, bio } = settings;
   if (username === null) {
     redirect(routes.accountComplete(routes.accountProfile()));
@@ -51,6 +61,9 @@ async function AccountProfileContent() {
           availableAt={availableAt?.toISOString() ?? null}
           saveUsername={saveUsername}
         />
+      </div>
+      <div className="border-t border-zinc-800 pt-8">
+        <MutedAccounts muted={muted} unmute={unmuteProfile} />
       </div>
       <Link
         href={routes.profile(username)}

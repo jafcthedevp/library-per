@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import type { Viewer } from "@/lib/domain/types";
+import { ANONYMOUS, member } from "@/test/community";
 import { feedItem, readerFeedItem } from "@/test/feed";
 import {
   appendPage,
+  feedMenuOptions,
+  withoutOwner,
+  withPage,
   positionLabel,
   quoteReadLink,
   shouldPrefetch,
@@ -107,5 +112,104 @@ describe("withQuoteLike", () => {
       "q-2",
     ]);
     expect([...withQuoteLike(new Set(), "q-1", false)]).toEqual([]);
+  });
+});
+
+describe("withPage", () => {
+  const tab = { list: list(2, true), index: 1 };
+
+  it("avanza si se pidió y llegó algo nuevo", () => {
+    const next = withPage(tab, { items: [feedItem(3)], hasMore: false }, true);
+    expect(next.index).toBe(2);
+    expect(next.list.hasMore).toBe(false);
+  });
+
+  it("no avanza si la página no trajo nada nuevo", () => {
+    expect(
+      withPage(tab, { items: [feedItem(2)], hasMore: true }, true).index,
+    ).toBe(1);
+  });
+
+  it("no avanza si no se pidió", () => {
+    expect(
+      withPage(tab, { items: [feedItem(3)], hasMore: true }, false).index,
+    ).toBe(1);
+  });
+});
+
+describe("withoutOwner", () => {
+  const items = [
+    feedItem(1),
+    readerFeedItem(2),
+    feedItem(3),
+    readerFeedItem(4),
+    feedItem(5),
+  ];
+
+  it("quita sus Quotes y queda en el siguiente que no es suyo", () => {
+    const next = withoutOwner(
+      { list: { items, hasMore: true }, index: 3 },
+      "ana",
+    );
+    expect(next.list.items.map((item) => item.quoteId)).toEqual([
+      "q-1",
+      "q-3",
+      "q-5",
+    ]);
+    expect(next.list.items[next.index]?.quoteId).toBe("q-5");
+    expect(next.list.hasMore).toBe(true);
+  });
+
+  it("si era el último, queda al final", () => {
+    const next = withoutOwner(
+      {
+        list: { items: [feedItem(1), readerFeedItem(2)], hasMore: false },
+        index: 1,
+      },
+      "ana",
+    );
+    expect(next.index).toBe(1);
+    expect(next.list.items).toHaveLength(1);
+  });
+});
+
+describe("feedMenuOptions", () => {
+  const reader: Viewer = member({ id: "luis" });
+
+  it("sin sesión no hay menú", () => {
+    expect(feedMenuOptions(ANONYMOUS, readerFeedItem(1))).toEqual({
+      dismiss: false,
+      muteUsername: null,
+      report: false,
+    });
+  });
+
+  it("en un Quote propio no hay menú", () => {
+    expect(feedMenuOptions(member({ id: "ana" }), readerFeedItem(1))).toEqual({
+      dismiss: false,
+      muteUsername: null,
+      report: false,
+    });
+  });
+
+  it("en uno de otra lectora: no me interesa, silenciar y reportar", () => {
+    expect(feedMenuOptions(reader, readerFeedItem(1))).toEqual({
+      dismiss: true,
+      muteUsername: "ana",
+      report: true,
+    });
+  });
+
+  it("en un destacado no se ofrece silenciar", () => {
+    expect(feedMenuOptions(reader, feedItem(1)).muteUsername).toBeNull();
+  });
+
+  it("el autor no reporta: modera", () => {
+    expect(
+      feedMenuOptions(
+        member({ id: "autor-2", isAuthor: true }),
+        readerFeedItem(1),
+      ).report,
+    ).toBe(false);
   });
 });
