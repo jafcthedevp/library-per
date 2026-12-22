@@ -340,6 +340,40 @@ export type Database = {
           },
         ]
       }
+      muted_accounts: {
+        Row: {
+          created_at: string
+          muted_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          muted_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          muted_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "muted_accounts_muted_id_fkey"
+            columns: ["muted_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "muted_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_contacts: {
         Row: {
           phone: string
@@ -403,6 +437,40 @@ export type Database = {
           username_changed_at?: string | null
         }
         Relationships: []
+      }
+      quote_dismissals: {
+        Row: {
+          created_at: string
+          quote_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          quote_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          quote_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_dismissals_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_dismissals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       quote_likes: {
         Row: {
@@ -538,6 +606,33 @@ export type Database = {
             foreignKeyName: "reactions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reader_preferences: {
+        Row: {
+          favorite_categories: string[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          favorite_categories?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          favorite_categories?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reader_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -698,6 +793,15 @@ export type Database = {
       create_quotes: {
         Args: { p_chapter_id: string; p_texts: string[] }
         Returns: string[]
+      }
+      feed_for_you: {
+        Args: { p_book_id?: string; p_exclude?: string[]; p_limit: number }
+        Returns: {
+          quote_id: string
+          reason: string
+          reason_detail: string
+          score: number
+        }[]
       }
       following_quotes: {
         Args: { p_before?: string; p_before_id?: string; p_limit: number }
