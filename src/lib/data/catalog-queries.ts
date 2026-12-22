@@ -43,11 +43,11 @@ export const BOOK_WITH_STUDIO_CHAPTER =
 const QUOTE_WITH_CONTEXT =
   `id, text, missing_since, chapter:chapters!inner(${CHAPTER_SUMMARY}, book:books!inner(${BOOK_INFO}))` as const;
 /** `quotes` llega a `profiles` también por los Me gusta: la clave foránea dice cuál. */
-const QUOTE_PAGE =
+export const QUOTE_PAGE =
   `${QUOTE_WITH_CONTEXT}, feed_position, hidden_at, owner:profiles!quotes_owner_id_fkey(id, username)` as const;
 
 /** Lo que el lector ve como "publicado"; RLS ya oculta los borradores al anónimo. */
-const PUBLISHED = "publicado";
+export const PUBLISHED = "publicado";
 
 export class CatalogQueryError extends Error {
   constructor(

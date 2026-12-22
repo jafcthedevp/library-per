@@ -20,6 +20,12 @@ export type ClassicCategory = (typeof CLASSIC_CATEGORIES)[number];
 
 export type BookCategory = OwnCategory | ClassicCategory;
 
+/** Todas las categorías, en el orden en que se ofrecen como géneros favoritos (spec 0007). */
+export const BOOK_CATEGORIES = [
+  ...OWN_CATEGORIES,
+  ...CLASSIC_CATEGORIES,
+] as const satisfies readonly BookCategory[];
+
 export type BookStatus = "en-curso" | "completo";
 
 export type ChapterStatus = "publicado" | "borrador";
@@ -267,6 +273,19 @@ export interface ReaderQuotePage {
   items: readonly ReaderQuote[];
   next: QuoteCursor | null;
 }
+
+/**
+ * Por qué Para ti muestra un Quote (spec 0007): la señal que más aportó a su puntuación.
+ * Solo nombra a personas que quien mira sigue.
+ */
+export type FeedReason =
+  | { kind: "following"; username: string }
+  | { kind: "liked-by"; username: string }
+  | { kind: "category"; category: BookCategory }
+  | { kind: "featured" }
+  | { kind: "popular" }
+  | { kind: "new" }
+  | { kind: "discover" };
 
 /** Lo que muestra Siguiendo según quién mira (spec 0006). */
 export type FollowingFeed =
