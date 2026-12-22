@@ -308,3 +308,14 @@ gusta por Quote mantenido con triggers.
   - Este libro usa el mismo tope de candidatos que Para ti (ver "Índices").
   - Asesores: sin avisos nuevos de seguridad; "índice sin usar" en
     `muted_accounts_muted_idx` se acepta mientras la tabla esté vacía.
+- Bloque 2:
+  - Este libro empieza por el Quote que se estaba viendo y pide el resto sin él; al volver
+    a Para ti se sigue en el mismo Quote.
+  - El contador muestra "Fragmento N" mientras hay más y "Fragmento N de M" al final.
+  - Lo que llega del servidor solo inicia el feed: el refresco que sigue a un Me gusta no
+    reordena lo que se está leyendo. Los Me gusta de cada página llegan con ella y los
+    guardados se recuerdan en el cliente.
+  - El Me gusta del feed deja de esperar una promesa aparte: la página ya trae a quién
+    mira y sus Me gusta (con sesión, la página es dinámica de todos modos).
+  - Se quitan `getFeedLikesViewerState` y `queryOwnFeedLikes` (Me gusta solo en
+    destacados), que dejaron de usarse.
