@@ -1,6 +1,6 @@
 # 0007 · Feed Para ti
 
-- **Estado:** Aprobada
+- **Estado:** En curso
 - **Fecha:** 2026-12-16 (revisada el 2026-12-22, después de la 0006)
 - **Fase:** 2 · Comunidad (después del MVP)
 - **Depende de:** 0005 (Quotes del autor y feed), 0006 (perfiles, seguidores y Quotes de lectores), 0009 (moderación)
@@ -55,14 +55,15 @@ encerrarlo en lo mismo de siempre, y el lector debe poder corregirlo.
   demás. Así Para ti no se vacía mientras haya pocos Quotes.
 - Nunca aparecen tus propios Quotes, los ocultos por moderación, los marcados con "No me
   interesa", los de cuentas silenciadas ni los que perdieron su fragmento (el párrafo se
-  editó o se eliminó).
+  editó o se eliminó). Los destacados del Estudio no cuentan como propios: el autor
+  también los ve en su Para ti.
 
 ### Este libro
 
 - Se ancla al libro del Quote que estabas viendo, como hoy, pero pide sus propios Quotes
-  a la base, de 20 en 20, con el mismo orden y las mismas exclusiones que Para ti
-  (incluidos los que perdieron su fragmento, que aquí sí aparecen con su aviso, porque el
-  lector pidió ese libro).
+  a la base, de 20 en 20, con el mismo orden, los mismos candidatos (dentro del libro) y
+  las mismas exclusiones que Para ti, salvo los que perdieron su fragmento, que aquí sí
+  aparecen con su aviso, porque el lector pidió ese libro.
 - No muestra el motivo (todos son del mismo libro).
 
 ### Siguiendo
@@ -96,17 +97,19 @@ autor (destacado) también se puede marcar con "No me interesa".
 
 Cada Quote de Para ti trae un motivo: el de la señal que más aportó a su puntuación.
 
-| Motivo      | Texto                  | Cuándo                                                |
-| ----------- | ---------------------- | ----------------------------------------------------- |
-| `following` | Porque sigues a @ana   | Sigues a su dueño                                     |
-| `liked_by`  | Le gustó a @luis       | Le gustó a alguien que sigues (el más reciente)       |
-| `category`  | Porque te gusta Poesía | Afinidad con la categoría (por historial o favoritos) |
-| `featured`  | Destacado por el autor | Está entre los destacados del Estudio                 |
-| `popular`   | Popular esta semana    | Lo que más aporta es la popularidad                   |
-| `new`       | Nuevo                  | Lo que más aporta es la novedad                       |
+| Motivo      | Texto                  | Cuándo                                                 |
+| ----------- | ---------------------- | ------------------------------------------------------ |
+| `following` | Porque sigues a @ana   | Sigues a su dueño                                      |
+| `liked_by`  | Le gustó a @luis       | Le gustó a alguien que sigues (el más reciente)        |
+| `category`  | Porque te gusta Poesía | Afinidad con la categoría (por historial o favoritos)  |
+| `featured`  | Destacado por el autor | Está entre los destacados del Estudio                  |
+| `popular`   | Popular esta semana    | Lo que más aporta es la popularidad                    |
+| `new`       | Nuevo                  | Lo que más aporta es la novedad                        |
+| `discover`  | Para descubrir         | Ninguna señal aporta (viejo, sin Me gusta ni afinidad) |
 
-Sin sesión solo pueden salir `featured`, `popular` y `new`. El motivo nunca nombra a
-alguien que no sigues.
+Sin sesión solo pueden salir `featured`, `popular`, `new` y `discover`. El motivo nunca
+nombra a alguien que no sigues. Si dos señales aportan lo mismo, gana la primera de la
+tabla.
 
 ## Algoritmo (versión 1)
 
@@ -134,7 +137,8 @@ Reglas después de puntuar:
   demás, entre ellos por puntuación.
 - **Candidatos:** los 500 más recientes de los últimos 30 días, más los 200 con más Me
   gusta (aunque sea 0, para que un sitio pequeño no se quede sin Quotes viejos), más todos
-  los destacados.
+  los destacados. En Este libro, la misma regla dentro del libro (puntuar los ~5 500
+  Quotes de un libro grande tardaba 400 ms).
 
 Los pesos viven en una sola función SQL (`feed_for_you`) y en esta spec; cambiarlos es
 una migración revisada, no un ajuste escondido.
@@ -160,7 +164,9 @@ Los géneros no van en `profiles`, como decía el borrador, porque `profiles` es
 pública: cualquiera vería los gustos de otro.
 
 RLS: `select`, `insert`, `update` (solo `reader_preferences`) y `delete` con
-`user_id = (select auth.uid())`, solo para `authenticated`. Sin permisos para `anon`.
+`user_id = (select auth.uid())`, solo para `authenticated`. `anon` tiene permiso de
+`select` pero ninguna política, así que RLS no le devuelve nada: lo necesita porque
+`feed_for_you` lee esas tablas también sin sesión. No puede escribir.
 
 ### Funciones
 
@@ -170,27 +176,47 @@ RLS: `select`, `insert`, `update` (solo `reader_preferences`) y `delete` con
   categoría, si aplica). Con `p_book_id` es Este libro.
   - Filtra `hidden_at is null` por su cuenta: la política de `quotes` deja ver los ocultos
     al autor y a su dueño, y en el feed no deben salir.
+  - Filtra `chapters.status = 'publicado'`: la política deja al dueño del libro ver los
+    Quotes de sus borradores.
   - Valida `p_limit` entre 1 y 50 y `p_exclude` hasta 400 ids.
 - `public.following_quotes`: añade la exclusión de cuentas silenciadas.
 
 ### Capa de datos
 
+- `feed-queries.ts`: `queryForYou` (llama a `feed_for_you` con un Quote de más para saber
+  si hay otra página y pide las columnas en una segunda petición, respetando el orden),
+  `queryOwnFavoriteCategories` y `queryMutedAccounts`. `feed-mappers.ts` convierte las
+  filas y `feed-writes.ts` guarda géneros, "No me interesa" y silenciadas.
 - `catalog.ts`: Para ti sin sesión (con caché, etiqueta del catálogo, `cacheLife("minutes")`).
 - `viewer-state.ts`: Para ti y Este libro con sesión, preferencias, cuentas silenciadas.
-- `*-writes.ts`: guardar géneros, marcar/desmarcar "No me interesa", silenciar/dejar de
-  silenciar. Server Actions con sesión y validación en el servidor.
+- Server Actions con sesión y validación en el servidor.
 - El motivo llega como unión discriminada del dominio (`FeedReason`) y su texto sale de una
   función pura.
 
 ### Índices
 
 Los que ya existen cubren las señales del lector: `quote_likes_pkey (user_id, quote_id)`,
-`reactions_once_per_book/chapter (user_id, …)`, `follows_follower_created_idx`. Para los
-candidatos probablemente haga falta `quotes (created_at desc)`. Se decide con `explain
-analyze` sobre 10 000 Quotes de prueba (en una transacción que se deshace), no antes.
+`reactions_once_per_book/chapter (user_id, …)`, `follows_follower_created_idx`. Nuevos:
+`quote_dismissals_quote_idx` y `muted_accounts_muted_idx` (las claves foráneas, para
+borrar en cascada) y `muted_accounts_user_created_idx` (la lista de Editar perfil).
 
-Si una página tarda más de 150 ms, se mide qué parte pesa y se precalcula (por ejemplo, un
-contador de Me gusta por Quote o la afinidad por usuario con triggers).
+`quotes (created_at desc)` **no se crea**: medido con 10 000 Quotes, 300 cuentas, unos
+30 000 Me gusta y 6 000 seguimientos (en una transacción que se deshace), la función
+recorre todos los Quotes elegibles igual y el índice no cambió el tiempo.
+
+Medidas en la base (`clock_timestamp`, sin la red), tras dos ajustes que el plan señaló
+(las horas en `double precision`, porque la potencia con `numeric` es lenta, y uniones en
+vez de subconsultas por fila):
+
+| Petición                             | Tiempo   |
+| ------------------------------------ | -------- |
+| Para ti, primera página, con sesión  | 67–78 ms |
+| Para ti, sin sesión                  | 68–73 ms |
+| Este libro (libro con ~5 500 Quotes) | 47–51 ms |
+
+Lo que más pesa es leer los 10 000 Quotes con su política RLS (~25 ms) y contar los Me
+gusta (~15 ms). Si con datos reales pasa de 150 ms, el siguiente paso es un contador de Me
+gusta por Quote mantenido con triggers.
 
 ## Seguridad y privacidad
 
@@ -237,7 +263,7 @@ contador de Me gusta por Quote o la afinidad por usuario con triggers).
 - [ ] Un usuario sin historial con géneros favoritos ve esos géneros primero.
 - [ ] A igualdad de lo demás, un Quote destacado queda por encima de uno de lector.
 - [ ] Cada Quote trae el motivo de la señal que más pesó, y nunca nombra a alguien que el usuario no sigue.
-- [ ] Sin sesión, Para ti es igual para todos y solo usa los motivos destacado, popular y nuevo.
+- [ ] Sin sesión, Para ti es igual para todos y solo usa los motivos destacado, popular, nuevo y para descubrir.
 - [ ] Pedir las páginas siguientes con los ids ya vistos nunca repite un Quote.
 - [ ] Este libro trae Quotes del libro ancla desde la base, no solo los ya cargados.
 - [ ] Silenciar a una cuenta quita sus Quotes de Para ti, Este libro y Siguiendo; dejar de silenciarla los devuelve.
@@ -274,3 +300,11 @@ contador de Me gusta por Quote o la afinidad por usuario con triggers).
     privada, no en `profiles`.
 - Paginación por ids ya mostrados en vez de cursor por puntuación (ver "Paginación").
 - La regla de variedad se relaja si no llena la página.
+- Bloque 1 (migración `20261222204857_feed_para_ti.sql`):
+  - Motivo nuevo `discover` ("Para descubrir") para los Quotes sin ninguna señal; sin él,
+    un Quote viejo y sin Me gusta no tenía un motivo verdadero.
+  - Los destacados del Estudio no cuentan como propios, para que el autor siga viendo su
+    feed.
+  - Este libro usa el mismo tope de candidatos que Para ti (ver "Índices").
+  - Asesores: sin avisos nuevos de seguridad; "índice sin usar" en
+    `muted_accounts_muted_idx` se acepta mientras la tabla esté vacía.
