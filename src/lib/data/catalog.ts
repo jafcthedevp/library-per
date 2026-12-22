@@ -49,6 +49,8 @@ import {
   queryShelfBooks,
   type PublishedChapterContext,
 } from "@/lib/data/catalog-queries";
+import { queryForYou } from "@/lib/data/feed-queries";
+import type { ForYouPage } from "@/lib/data/feed-mappers";
 import {
   queryComments,
   queryReactionCounts,
@@ -114,6 +116,18 @@ export async function getQuoteFeed(): Promise<readonly QuoteContext[]> {
   "use cache";
   cacheCatalog();
   return queryQuoteFeed(anonClient());
+}
+
+/**
+ * La primera página de Para ti sin sesión (spec 0007): igual para todos. Minutos y no
+ * horas, porque la popularidad y la novedad cambian solas; el catálogo la refresca al
+ * cambiar los destacados.
+ */
+export async function getForYouForEveryone(): Promise<ForYouPage> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOG_TAG);
+  return queryForYou(anonClient(), { seen: [], bookId: null });
 }
 
 async function cachedQuoteById(id: string): Promise<QuotePageContext | null> {

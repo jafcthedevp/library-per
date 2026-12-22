@@ -1,74 +1,111 @@
 import { describe, expect, it } from "vitest";
+
+import { feedItem, readerFeedItem } from "@/test/feed";
 import {
-  nextIndex,
-  quoteReadHref,
-  visibleItems,
+  appendPage,
+  positionLabel,
+  quoteReadLink,
+  shouldPrefetch,
+  shownOwner,
+  startThisBook,
   withQuoteLike,
-  type FeedItem,
+  type FeedList,
 } from "@/features/quotes/quote-feed-model";
 
-function item(quoteId: string, bookSlug: string): FeedItem {
+function list(count: number, hasMore: boolean): FeedList {
   return {
-    quoteId,
-    text: quoteId,
-    bookSlug,
-    bookTitle: bookSlug,
-    bookNumberLabel: "01",
-    category: "Romance",
-    chapterNumber: 1,
-    chapterTitle: "Cap",
-    coverColor: "#000000",
-    fragmentMissing: false,
+    items: Array.from({ length: count }, (_, index) => feedItem(index + 1)),
+    hasMore,
   };
 }
 
-const feed = [item("q1", "a"), item("q2", "b"), item("q3", "a")];
+describe("quoteReadLink", () => {
+  it("un destacado va a su ancla del lector", () => {
+    expect(quoteReadLink(feedItem(1))).toEqual({
+      kind: "page",
+      href: "/libros/a/leer/1#quote-q-1",
+    });
+  });
 
-describe("quoteReadHref", () => {
-  it("lleva al párrafo del Quote", () => {
-    expect(quoteReadHref(item("q1", "a"))).toBe("/libros/a/leer/1#quote-q1");
+  it("uno de lector va a la frase con un fragmento de texto", () => {
+    expect(quoteReadLink(readerFeedItem(2))).toEqual({
+      kind: "text-fragment",
+      href: "/libros/a/leer/2#:~:text=Fragmento%202",
+    });
   });
 
   it("si el fragmento ya no está, lleva al inicio del capítulo", () => {
-    expect(quoteReadHref({ ...item("q1", "a"), fragmentMissing: true })).toBe(
-      "/libros/a/leer/1",
-    );
+    expect(
+      quoteReadLink({ ...readerFeedItem(1), fragmentMissing: true }),
+    ).toEqual({ kind: "page", href: "/libros/a/leer/1" });
   });
 });
 
-describe("visibleItems", () => {
-  it("Para ti muestra todo el feed", () => {
-    expect(visibleItems(feed, "for-you", "a")).toHaveLength(3);
+describe("shownOwner", () => {
+  it("muestra el @usuario de los Quotes de lectores", () => {
+    expect(shownOwner(readerFeedItem(1))).toBe("ana");
   });
 
-  it("Este libro filtra por el libro ancla", () => {
-    expect(visibleItems(feed, "this-book", "a").map((i) => i.quoteId)).toEqual([
-      "q1",
-      "q3",
+  it("los destacados del autor no lo llevan", () => {
+    expect(shownOwner(feedItem(1))).toBeNull();
+  });
+});
+
+describe("appendPage", () => {
+  it("añade la página sin repetir y toma su hasMore", () => {
+    const merged = appendPage(list(2, true), {
+      items: [feedItem(2), feedItem(3)],
+      hasMore: false,
+    });
+    expect(merged.items.map((item) => item.quoteId)).toEqual([
+      "q-1",
+      "q-2",
+      "q-3",
     ]);
-  });
-
-  it("sin libro ancla muestra todo", () => {
-    expect(visibleItems(feed, "this-book", null)).toHaveLength(3);
+    expect(merged.hasMore).toBe(false);
   });
 });
 
-describe("nextIndex", () => {
-  it("avanza y vuelve al inicio", () => {
-    expect(nextIndex(0, 3)).toBe(1);
-    expect(nextIndex(2, 3)).toBe(0);
-    expect(nextIndex(0, 0)).toBe(0);
+describe("shouldPrefetch", () => {
+  it("pide más a 3 Quotes del final si la base tiene más", () => {
+    expect(shouldPrefetch(list(20, true), 16)).toBe(false);
+    expect(shouldPrefetch(list(20, true), 17)).toBe(true);
+  });
+
+  it("no pide más si la base no tiene más", () => {
+    expect(shouldPrefetch(list(20, false), 19)).toBe(false);
+  });
+});
+
+describe("startThisBook", () => {
+  it("empieza por el Quote actual y espera el resto", () => {
+    expect(startThisBook(feedItem(5))).toEqual({
+      items: [feedItem(5)],
+      hasMore: true,
+    });
+  });
+});
+
+describe("positionLabel", () => {
+  it("sin el total mientras hay más", () => {
+    expect(positionLabel(list(20, true), 0)).toBe("Fragmento 1");
+  });
+
+  it("con el total cuando ya no hay más", () => {
+    expect(positionLabel(list(3, false), 2)).toBe("Fragmento 3 de 3");
   });
 });
 
 describe("withQuoteLike", () => {
-  it("marca un Quote sin repetirlo", () => {
-    expect(withQuoteLike(["q-1"], "q-2", true)).toEqual(["q-1", "q-2"]);
-    expect(withQuoteLike(["q-1"], "q-1", true)).toEqual(["q-1"]);
-  });
-
-  it("quita el Me gusta y deja los demás", () => {
-    expect(withQuoteLike(["q-1", "q-2"], "q-1", false)).toEqual(["q-2"]);
-    expect(withQuoteLike([], "q-1", false)).toEqual([]);
+  it("marca y quita sin repetir", () => {
+    expect([...withQuoteLike(new Set(["q-1"]), "q-2", true)]).toEqual([
+      "q-1",
+      "q-2",
+    ]);
+    expect([...withQuoteLike(new Set(["q-1"]), "q-1", true)]).toEqual(["q-1"]);
+    expect([...withQuoteLike(new Set(["q-1", "q-2"]), "q-1", false)]).toEqual([
+      "q-2",
+    ]);
+    expect([...withQuoteLike(new Set(), "q-1", false)]).toEqual([]);
   });
 });

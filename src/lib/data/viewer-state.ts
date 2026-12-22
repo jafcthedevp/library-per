@@ -7,7 +7,10 @@ import "server-only";
 import { createSessionClient } from "@/lib/auth/session-client";
 import { getViewer } from "@/lib/auth/viewer";
 import { queryOwnPhone } from "@/lib/data/account-queries";
+import { getForYouForEveryone } from "@/lib/data/catalog";
 import type { QuotePageContext } from "@/lib/data/catalog-mappers";
+import type { ForYouPage } from "@/lib/data/feed-mappers";
+import { queryForYou, type ForYouRequest } from "@/lib/data/feed-queries";
 import { queryQuoteById } from "@/lib/data/catalog-queries";
 import {
   queryFollowsAnyone,
@@ -20,7 +23,6 @@ import {
 } from "@/lib/data/quote-queries";
 import {
   queryOwnCommentLikes,
-  queryOwnFeedLikes,
   queryOwnQuoteLikes,
   queryOwnReaction,
 } from "@/lib/data/viewer-queries";
@@ -42,6 +44,7 @@ import type {
   ReactionTarget,
   ReactionViewerState,
   ReaderQuote,
+  Viewer,
 } from "@/lib/domain/types";
 
 /** Id del usuario con sesión, o `null` si mira como anónimo. */
@@ -81,6 +84,38 @@ export async function getFollowViewerState(
     profileId,
   );
   return { viewer, isFollowing };
+}
+
+/** Una página de Para ti o de Este libro con quién mira y sus Me gusta en ella. */
+export interface ForYouLoad {
+  viewer: Viewer;
+  page: ForYouPage;
+  likedQuoteIds: readonly string[];
+}
+
+/**
+ * Una página de Para ti (o de Este libro) para quien mira (spec 0007). Sin sesión, la
+ * primera de Para ti sale de la caché compartida; con sesión se calcula para esa persona.
+ */
+export async function getForYouPage(
+  request: ForYouRequest,
+): Promise<ForYouLoad> {
+  const viewer = await getViewer();
+  if (viewer.kind === "anonymous") {
+    const page =
+      request.seen.length === 0 && request.bookId === null
+        ? await getForYouForEveryone()
+        : await queryForYou(await createSessionClient(), request);
+    return { viewer, page, likedQuoteIds: [] };
+  }
+  const client = await createSessionClient();
+  const page = await queryForYou(client, request);
+  const likedQuoteIds = await queryOwnQuoteLikes(
+    client,
+    viewer.id,
+    page.items.map((item) => item.quote.id),
+  );
+  return { viewer, page, likedQuoteIds };
 }
 
 /** Lo primero que muestra Siguiendo: los Quotes de quienes sigue quien mira. */
@@ -152,12 +187,6 @@ export async function getOwnCommentLikes(
   return queryOwnCommentLikes(await createSessionClient(), userId, target);
 }
 
-async function getOwnFeedLikes(): Promise<readonly string[]> {
-  const userId = await viewerId();
-  if (userId === null) return [];
-  return queryOwnFeedLikes(await createSessionClient(), userId);
-}
-
 async function getOwnQuoteLikes(
   quoteIds: readonly string[],
 ): Promise<readonly string[]> {
@@ -186,15 +215,6 @@ export async function getReactionViewerState(
     getOwnReaction(target),
   ]);
   return { viewer, reaction };
-}
-
-/** Quién mira el feed y sus Me gusta en los Quotes destacados, en paralelo. */
-export async function getFeedLikesViewerState(): Promise<QuoteLikesViewerState> {
-  const [viewer, likedQuoteIds] = await Promise.all([
-    getViewer(),
-    getOwnFeedLikes(),
-  ]);
-  return { viewer, likedQuoteIds };
 }
 
 /** Quién mira una página de Quotes de lectores y sus Me gusta en ellos. */

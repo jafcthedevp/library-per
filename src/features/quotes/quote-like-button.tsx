@@ -1,69 +1,48 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Suspense, use, useOptimistic, useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 import { HeartIcon } from "@/components/ui/icons";
-import type { QuoteLikesViewerState } from "@/lib/domain/types";
+import type { Viewer } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import type { CommunityActionResult } from "@/features/comments/comment-model";
-import { withQuoteLike } from "@/features/quotes/quote-feed-model";
-import {
-  RailButton,
-  RailIcon,
-  RailLink,
-  railItemClass,
-} from "@/features/quotes/quote-rail";
+import { RailButton, RailLink } from "@/features/quotes/quote-rail";
 
-/** Lo que el Me gusta del feed necesita (lo arma `quoteLikesFor`). */
-export interface QuoteLikesValue {
-  /** Quién mira y sus Me gusta; llega fuera de la caché, sin esperar en el servidor. */
-  viewerState: Promise<QuoteLikesViewerState>;
-  toggleQuoteLike: (
-    quoteId: string,
-    liked: boolean,
-  ) => Promise<CommunityActionResult>;
-}
+export type ToggleQuoteLike = (
+  quoteId: string,
+  liked: boolean,
+) => Promise<CommunityActionResult>;
 
 const LABEL = "Me gusta";
 
 interface QuoteLikeProps {
   quoteId: string;
-  likes: QuoteLikesValue;
+  viewer: Viewer;
+  /** Si tiene el Me gusta de quien mira, según lo último guardado. */
+  liked: boolean;
+  toggleQuoteLike: ToggleQuoteLike;
+  /** Se guardó: el feed lo recuerda para cuando vuelva a este Quote. */
+  onSaved: (quoteId: string, liked: boolean) => void;
   /** El Me gusta no se guardó: el feed muestra el motivo. */
   onError: (message: string) => void;
   /** Se pulsó: el feed borra el aviso anterior. */
   onToggle: () => void;
 }
 
-/** Mientras se lee la sesión: el corazón y el nombre, sin acción. */
-function QuoteLikePlaceholder() {
-  return (
-    <span className={railItemClass}>
-      <RailIcon>
-        <HeartIcon filled={false} />
-      </RailIcon>
-      {LABEL}
-    </span>
-  );
-}
-
 /**
  * Me gusta del Quote actual. Sin sesión lleva a entrar; con sesión cambia al instante
- * (`useOptimistic`) y vuelve atrás si la acción falla. Un mismo componente sirve a
- * todos los fragmentos: el estado optimista cubre la lista de ids, no un solo Quote.
+ * (`useOptimistic`) y vuelve atrás si la acción falla.
  */
-function QuoteLikeButton({
+export function QuoteLike({
   quoteId,
-  likes,
+  viewer,
+  liked,
+  toggleQuoteLike,
+  onSaved,
   onError,
   onToggle,
 }: QuoteLikeProps) {
-  const { viewer, likedQuoteIds } = use(likes.viewerState);
-  const [likedIds, setLiked] = useOptimistic(
-    likedQuoteIds,
-    (ids: readonly string[], change: { quoteId: string; liked: boolean }) =>
-      withQuoteLike(ids, change.quoteId, change.liked),
-  );
+  const [shown, showLiked] = useOptimistic(liked);
   const [, startTransition] = useTransition();
   const pathname = usePathname();
 
@@ -79,29 +58,20 @@ function QuoteLikeButton({
     );
   }
 
-  const liked = likedIds.includes(quoteId);
-
   function toggle() {
-    const next = !liked;
+    const next = !shown;
     onToggle();
     startTransition(async () => {
-      setLiked({ quoteId, liked: next });
-      const result = await likes.toggleQuoteLike(quoteId, next);
-      if (!result.ok) onError(result.message);
+      showLiked(next);
+      const result = await toggleQuoteLike(quoteId, next);
+      if (result.ok) startTransition(() => onSaved(quoteId, next));
+      else onError(result.message);
     });
   }
 
   return (
-    <RailButton label={LABEL} pressed={liked} onClick={toggle}>
-      <HeartIcon filled={liked} className={liked ? "text-rose" : undefined} />
+    <RailButton label={LABEL} pressed={shown} onClick={toggle}>
+      <HeartIcon filled={shown} className={shown ? "text-rose" : undefined} />
     </RailButton>
-  );
-}
-
-export function QuoteLike(props: QuoteLikeProps) {
-  return (
-    <Suspense fallback={<QuoteLikePlaceholder />}>
-      <QuoteLikeButton {...props} />
-    </Suspense>
   );
 }

@@ -1,99 +1,220 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import {
-  ANONYMOUS,
-  member,
-  mockToggleQuoteLike,
-  quoteLikesValue,
-} from "@/test/community";
+import type { Viewer } from "@/lib/domain/types";
+import { ANONYMOUS, member, mockToggleQuoteLike } from "@/test/community";
 import { deferred } from "@/test/deferred";
-import { renderSettled } from "@/test/render-settled";
+import { BOOK_A_ID, feedItem, readerFeedItem } from "@/test/feed";
 import type { CommunityActionResult } from "@/features/comments/comment-model";
-import { QuoteFeed } from "@/features/quotes/quote-feed";
-import type { FeedItem } from "@/features/quotes/quote-feed-model";
-import type { QuoteLikesValue } from "@/features/quotes/quote-like-button";
+import { QuoteFeed, type LoadFeedPage } from "@/features/quotes/quote-feed";
+import type {
+  FeedItem,
+  FeedPageResult,
+} from "@/features/quotes/quote-feed-model";
+import type { ToggleQuoteLike } from "@/features/quotes/quote-like-button";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/quotes",
 }));
 
-function item(n: number, bookSlug: string): FeedItem {
-  return {
-    quoteId: `q-${n}`,
-    text: `Fragmento ${n}`,
-    bookSlug,
-    bookTitle: `Libro ${bookSlug}`,
-    bookNumberLabel: "01",
-    category: "Romance",
-    chapterNumber: n,
-    chapterTitle: `Capítulo ${n}`,
-    coverColor: "#8C2F39",
-    fragmentMissing: false,
-  };
+const items = [feedItem(1, "a"), feedItem(2, "b"), feedItem(3, "a")];
+
+interface FeedOptions {
+  feed?: readonly FeedItem[];
+  hasMore?: boolean;
+  viewer?: Viewer;
+  likedQuoteIds?: readonly string[];
+  toggleQuoteLike?: ToggleQuoteLike;
+  loadPage?: LoadFeedPage;
 }
 
-const items = [item(1, "a"), item(2, "b"), item(3, "a")];
+function mockLoadPage(result: FeedPageResult = emptyPage()) {
+  return vi.fn<LoadFeedPage>(async () => result);
+}
 
-async function renderFeed(
-  feed: readonly FeedItem[] = items,
-  likes: QuoteLikesValue = quoteLikesValue(),
-) {
-  await renderSettled(<QuoteFeed items={feed} likes={likes} />);
+function emptyPage(): FeedPageResult {
+  return { ok: true, page: { items: [], hasMore: false }, likedQuoteIds: [] };
+}
+
+function renderFeed({
+  feed = items,
+  hasMore = false,
+  viewer = ANONYMOUS,
+  likedQuoteIds = [],
+  toggleQuoteLike = mockToggleQuoteLike(),
+  loadPage = mockLoadPage(),
+}: FeedOptions = {}) {
+  render(
+    <QuoteFeed
+      viewer={viewer}
+      firstPage={{ items: feed, hasMore }}
+      likedQuoteIds={likedQuoteIds}
+      toggleQuoteLike={toggleQuoteLike}
+      loadPage={loadPage}
+    />,
+  );
 }
 
 const like = () => screen.getByRole("button", { name: "Me gusta" });
 const next = () => screen.getByRole("button", { name: "Siguiente fragmento" });
+const readLink = () => screen.getByRole("link", { name: "Leer este capítulo" });
 
 describe("Feed de Quotes", () => {
-  it("muestra el primer fragmento y enlaza al capítulo en el punto exacto", async () => {
-    await renderFeed();
+  it("muestra el primer fragmento con su motivo y enlaza a su ancla", () => {
+    renderFeed();
 
     expect(screen.getByText("“Fragmento 1”")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Leer este capítulo" }),
-    ).toHaveAttribute("href", "/libros/a/leer/1#quote-q-1");
+    expect(screen.getByText("Destacado por el autor")).toBeInTheDocument();
+    expect(readLink()).toHaveAttribute("href", "/libros/a/leer/1#quote-q-1");
     expect(screen.getByText(/Fragmento 1 de 3/u)).toBeInTheDocument();
   });
 
-  it("si el párrafo del Quote cambió, lo avisa y enlaza al inicio del capítulo", async () => {
-    await renderFeed([{ ...item(1, "a"), fragmentMissing: true }]);
+  it("mientras hay más páginas no muestra el total", () => {
+    renderFeed({ hasMore: true });
+    expect(screen.getByText(/^Fragmento 1 · /u)).toBeInTheDocument();
+  });
+
+  it("un Quote de lectora muestra quién lo publicó, su nota y lleva a la frase", () => {
+    renderFeed({ feed: [readerFeedItem(1)] });
+
+    expect(screen.getByText("Porque sigues a @ana")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "@ana" })).toHaveAttribute(
+      "href",
+      "/@ana",
+    );
+    expect(screen.getByText("Me encantó")).toBeInTheDocument();
+    expect(readLink()).toHaveAttribute(
+      "href",
+      "/libros/a/leer/1#:~:text=Fragmento%201",
+    );
+  });
+
+  it("si el párrafo del Quote cambió, lo avisa y enlaza al inicio del capítulo", () => {
+    renderFeed({ feed: [{ ...feedItem(1), fragmentMissing: true }] });
 
     expect(
       screen.getByText(
         "No encontramos este fragmento: el párrafo original se editó o se eliminó.",
       ),
     ).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Leer este capítulo" }),
-    ).toHaveAttribute("href", "/libros/a/leer/1");
+    expect(readLink()).toHaveAttribute("href", "/libros/a/leer/1");
   });
 
-  it("avanza al siguiente fragmento y vuelve al inicio al final", async () => {
+  it("al final ya no da la vuelta: lo dice y mueve el foco al aviso", async () => {
     const user = userEvent.setup();
-    await renderFeed();
+    renderFeed();
     await user.click(next());
     expect(screen.getByText("“Fragmento 2”")).toBeInTheDocument();
     await user.click(next());
     await user.click(next());
+
+    const end = screen.getByRole("heading", {
+      name: "Ya viste todos los Quotes por ahora",
+    });
+    expect(end).toHaveFocus();
+    expect(
+      screen.getByRole("link", { name: "Ver los de quienes sigues" }),
+    ).toHaveAttribute("href", "/quotes/siguiendo");
+    expect(
+      screen.getByRole("link", { name: "Ir a los libros" }),
+    ).toHaveAttribute("href", "/");
+  });
+
+  it("cerca del final pide la página siguiente con lo ya visto", async () => {
+    const user = userEvent.setup();
+    const loadPage = mockLoadPage({
+      ok: true,
+      page: { items: [feedItem(4), feedItem(5)], hasMore: false },
+      likedQuoteIds: [],
+    });
+    renderFeed({ hasMore: true, loadPage });
+
+    await user.click(next());
+    expect(loadPage).toHaveBeenCalledWith(["q-1", "q-2", "q-3"], null);
+
+    await user.click(next());
+    await user.click(next());
+    expect(await screen.findByText("“Fragmento 4”")).toBeInTheDocument();
+    expect(screen.getByText(/Fragmento 4 de 5/u)).toBeInTheDocument();
+  });
+
+  it("si llega al último mientras carga, espera y avanza al llegar la página", async () => {
+    const user = userEvent.setup();
+    const pending = deferred<FeedPageResult>();
+    const loadPage = vi.fn<LoadFeedPage>(() => pending.promise);
+    renderFeed({ feed: [feedItem(1)], hasMore: true, loadPage });
+
+    await user.click(next());
+    expect(next()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Cargando más Quotes…",
+    );
+    await user.click(next());
+    expect(loadPage).toHaveBeenCalledTimes(1);
+
+    pending.resolve({
+      ok: true,
+      page: { items: [feedItem(2)], hasMore: false },
+      likedQuoteIds: [],
+    });
+    expect(await screen.findByText("“Fragmento 2”")).toBeInTheDocument();
+  });
+
+  it("si la página no carga, lo explica y se queda donde estaba", async () => {
+    const user = userEvent.setup();
+    const loadPage = mockLoadPage({
+      ok: false,
+      message: "No pudimos cargar más Quotes. Inténtalo de nuevo.",
+    });
+    renderFeed({ feed: [feedItem(1)], hasMore: true, loadPage });
+
+    await user.click(next());
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "No pudimos cargar más Quotes. Inténtalo de nuevo.",
+    );
     expect(screen.getByText("“Fragmento 1”")).toBeInTheDocument();
   });
 
-  it("Este libro muestra solo los fragmentos del libro actual", async () => {
+  it("Este libro empieza por el Quote actual, pide el resto y no muestra el motivo", async () => {
     const user = userEvent.setup();
-    await renderFeed();
+    const loadPage = mockLoadPage({
+      ok: true,
+      page: { items: [feedItem(7, "a")], hasMore: false },
+      likedQuoteIds: [],
+    });
+    renderFeed({ loadPage });
 
     await user.click(screen.getByRole("button", { name: "Este libro" }));
+    expect(loadPage).toHaveBeenCalledWith(["q-1"], BOOK_A_ID);
+    expect(screen.getByText("“Fragmento 1”")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Destacado por el autor"),
+    ).not.toBeInTheDocument();
 
-    expect(screen.getByText(/Fragmento 1 de 2/u)).toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: "Siguiente fragmento" }),
+    await waitFor(() =>
+      expect(screen.getByText(/Fragmento 1 de 2/u)).toBeInTheDocument(),
     );
-    expect(screen.getByText("“Fragmento 3”")).toBeInTheDocument();
+    await user.click(next());
+    expect(screen.getByText("“Fragmento 7”")).toBeInTheDocument();
+    await user.click(next());
+    expect(
+      screen.getByRole("heading", {
+        name: "Ya viste todos los Quotes de este libro",
+      }),
+    ).toHaveFocus();
   });
 
-  it("Siguiendo es otra página, entre Para ti y Este libro", async () => {
-    await renderFeed();
+  it("al volver a Para ti sigue en el Quote donde estaba", async () => {
+    const user = userEvent.setup();
+    renderFeed();
+    await user.click(next());
+    await user.click(screen.getByRole("button", { name: "Este libro" }));
+    await user.click(screen.getByRole("button", { name: "Para ti" }));
+    expect(screen.getByText("“Fragmento 2”")).toBeInTheDocument();
+  });
+
+  it("Siguiendo es otra página, entre Para ti y Este libro", () => {
+    renderFeed();
     const tabs = within(screen.getByRole("group", { name: "Qué Quotes ver" }));
     expect(tabs.getByRole("link", { name: "Siguiendo" })).toHaveAttribute(
       "href",
@@ -105,16 +226,16 @@ describe("Feed de Quotes", () => {
     );
   });
 
-  it("el enlace Citar lleva el texto del fragmento", async () => {
-    await renderFeed();
+  it("el enlace Citar lleva el texto del fragmento", () => {
+    renderFeed();
     expect(screen.getByRole("link", { name: "Citar" })).toHaveAttribute(
       "href",
       "/libros/a/leer/1/citar?texto=Fragmento+1",
     );
   });
 
-  it("muestra un estado vacío si no hay Quotes", async () => {
-    await renderFeed([]);
+  it("muestra un estado vacío si no hay Quotes", () => {
+    renderFeed({ feed: [] });
     expect(
       screen.getByText("Todavía no hay Quotes publicados."),
     ).toBeInTheDocument();
@@ -128,19 +249,8 @@ describe("Feed de Quotes", () => {
 });
 
 describe("Me gusta de un Quote", () => {
-  it("mientras se lee la sesión muestra el corazón sin acción", async () => {
-    await renderFeed(items, {
-      ...quoteLikesValue(),
-      viewerState: new Promise(() => undefined),
-    });
-    expect(screen.getByText("Me gusta")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Me gusta" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("sin sesión es un enlace para entrar", async () => {
-    await renderFeed(items, quoteLikesValue({ viewer: ANONYMOUS }));
+  it("sin sesión es un enlace para entrar", () => {
+    renderFeed();
     expect(
       screen.getByRole("link", { name: "Me gusta. Entra para dar Me gusta" }),
     ).toHaveAttribute("href", "/entrar?siguiente=%2Fquotes");
@@ -151,10 +261,7 @@ describe("Me gusta de un Quote", () => {
     const pending = deferred<CommunityActionResult>();
     const toggleQuoteLike = mockToggleQuoteLike();
     toggleQuoteLike.mockReturnValue(pending.promise);
-    await renderFeed(
-      items,
-      quoteLikesValue({ viewer: member(), toggleQuoteLike }),
-    );
+    renderFeed({ viewer: member(), toggleQuoteLike });
 
     await user.click(like());
     expect(toggleQuoteLike).toHaveBeenCalledWith("q-1", true);
@@ -165,21 +272,43 @@ describe("Me gusta de un Quote", () => {
     pending.resolve({ ok: true });
   });
 
+  it("lo guardado se recuerda al volver al Quote", async () => {
+    const user = userEvent.setup();
+    renderFeed({ viewer: member() });
+
+    await user.click(like());
+    await waitFor(() => expect(like()).toHaveAttribute("aria-pressed", "true"));
+    await user.click(screen.getByRole("button", { name: "Este libro" }));
+    expect(like()).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("un Me gusta guardado se muestra marcado y al pulsarlo se quita", async () => {
     const user = userEvent.setup();
     const toggleQuoteLike = mockToggleQuoteLike();
-    await renderFeed(
-      items,
-      quoteLikesValue({
-        viewer: member(),
-        likedQuoteIds: ["q-1"],
-        toggleQuoteLike,
-      }),
-    );
+    renderFeed({ viewer: member(), likedQuoteIds: ["q-1"], toggleQuoteLike });
 
     expect(like()).toHaveAttribute("aria-pressed", "true");
     await user.click(like());
     expect(toggleQuoteLike).toHaveBeenCalledWith("q-1", false);
+  });
+
+  it("los Me gusta de una página nueva llegan con ella", async () => {
+    const user = userEvent.setup();
+    const loadPage = mockLoadPage({
+      ok: true,
+      page: { items: [feedItem(2)], hasMore: false },
+      likedQuoteIds: ["q-2"],
+    });
+    renderFeed({
+      feed: [feedItem(1)],
+      hasMore: true,
+      viewer: member(),
+      loadPage,
+    });
+
+    await user.click(next());
+    expect(await screen.findByText("“Fragmento 2”")).toBeInTheDocument();
+    expect(like()).toHaveAttribute("aria-pressed", "true");
   });
 
   it("si falla vuelve atrás y lo explica", async () => {
@@ -189,10 +318,7 @@ describe("Me gusta de un Quote", () => {
       ok: false,
       message: "Tu sesión terminó. Entra de nuevo.",
     });
-    await renderFeed(
-      items,
-      quoteLikesValue({ viewer: member(), toggleQuoteLike }),
-    );
+    renderFeed({ viewer: member(), toggleQuoteLike });
 
     await user.click(like());
 

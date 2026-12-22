@@ -1,16 +1,46 @@
 import type { Metadata } from "next";
-import { getQuoteFeed } from "@/lib/data/catalog";
+import { Suspense } from "react";
+
+import { LoadingText } from "@/components/ui/loading-text";
+import { getForYouPage } from "@/lib/data/viewer-state";
 import { QuoteFeed } from "@/features/quotes/quote-feed";
 import { toFeedItem } from "@/features/quotes/quote-feed-model";
-import { quoteLikesFor } from "@/features/quotes/quote-likes-props";
+import {
+  loadForYouQuotes,
+  toggleQuoteLike,
+} from "@/features/quotes/quote-actions";
 
 export const metadata: Metadata = { title: "Quotes" };
 
-export default async function QuotesPage() {
-  const feed = await getQuoteFeed();
+/** Para ti (spec 0007): con sesión se calcula para cada persona, así que va en Suspense. */
+export default function QuotesPage() {
   return (
     <div className="bg-night">
-      <QuoteFeed items={feed.map(toFeedItem)} likes={quoteLikesFor()} />
+      <Suspense
+        fallback={
+          <div className="flex min-h-dvh items-center justify-center">
+            <LoadingText className="text-zinc-400" />
+          </div>
+        }
+      >
+        <ForYou />
+      </Suspense>
     </div>
+  );
+}
+
+async function ForYou() {
+  const { viewer, page, likedQuoteIds } = await getForYouPage({
+    seen: [],
+    bookId: null,
+  });
+  return (
+    <QuoteFeed
+      viewer={viewer}
+      firstPage={{ items: page.items.map(toFeedItem), hasMore: page.hasMore }}
+      likedQuoteIds={likedQuoteIds}
+      toggleQuoteLike={toggleQuoteLike}
+      loadPage={loadForYouQuotes}
+    />
   );
 }

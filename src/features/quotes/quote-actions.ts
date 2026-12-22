@@ -9,6 +9,7 @@ import { refresh, updateTag } from "next/cache";
 
 import { profileTag } from "@/lib/data/cache-tags";
 import { CatalogQueryError } from "@/lib/data/catalog-queries";
+import { getForYouPage } from "@/lib/data/viewer-state";
 import type { WriteResult } from "@/lib/data/community-writes";
 import { getProfileQuotes } from "@/lib/data/profiles";
 import { queryFollowingQuotes } from "@/lib/data/quote-queries";
@@ -19,6 +20,7 @@ import {
 } from "@/lib/data/quote-writes";
 import { writeQuoteLike } from "@/lib/data/reaction-writes";
 import { queryOwnQuoteLikes } from "@/lib/data/viewer-queries";
+import { parseSeenIds } from "@/lib/domain/for-you";
 import { isQuoteId, isUuid } from "@/lib/domain/identifiers";
 import { parseQuoteCursor } from "@/lib/domain/quotes";
 import type { ReaderQuotePage } from "@/lib/domain/types";
@@ -34,6 +36,11 @@ import {
   type CommunityOperation,
 } from "@/features/comments/community-errors";
 import { refreshQuote } from "@/features/quotes/quote-cache";
+import {
+  FEED_LOAD_FAILED,
+  toFeedItem,
+  type FeedPageResult,
+} from "@/features/quotes/quote-feed-model";
 import {
   QUOTE_LIST_FAILED,
   type QuotePageResult,
@@ -182,4 +189,33 @@ export async function loadFollowingQuotes(
     return { ok: false, message: sessionMessage(session) };
   }
   return loadPage(session, () => queryFollowingQuotes(session.client, cursor));
+}
+
+/**
+ * La página siguiente de Para ti (`bookId` null) o de Este libro, sin los Quotes ya vistos
+ * (spec 0007). Sirve con y sin sesión: la base personaliza solo si hay sesión.
+ */
+export async function loadForYouQuotes(
+  rawSeen: unknown,
+  rawBookId: unknown,
+): Promise<FeedPageResult> {
+  const seen = parseSeenIds(rawSeen);
+  const validBook =
+    rawBookId === null || (typeof rawBookId === "string" && isUuid(rawBookId));
+  if (seen === null || !validBook) {
+    return { ok: false, message: FEED_LOAD_FAILED };
+  }
+  const bookId = typeof rawBookId === "string" ? rawBookId : null;
+  try {
+    const { page, likedQuoteIds } = await getForYouPage({ seen, bookId });
+    return {
+      ok: true,
+      page: { items: page.items.map(toFeedItem), hasMore: page.hasMore },
+      likedQuoteIds,
+    };
+  } catch (error) {
+    if (!(error instanceof CatalogQueryError)) throw error;
+    console.error("[quotes] no se pudo cargar Para ti", error.message);
+    return { ok: false, message: FEED_LOAD_FAILED };
+  }
 }

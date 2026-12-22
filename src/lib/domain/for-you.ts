@@ -3,6 +3,7 @@
  * mandan para pedir la página siguiente y el texto de cada motivo. La base repite los
  * límites (`reader_preferences`, `feed_for_you`); aquí se validan antes.
  */
+import { isQuoteId } from "@/lib/domain/identifiers";
 import {
   BOOK_CATEGORIES,
   type BookCategory,
@@ -43,6 +44,20 @@ export function parseFavoriteCategories(
     return { ok: false, reason: "too-many" };
   }
   return { ok: true, categories };
+}
+
+/**
+ * Lee los Quotes ya vistos que llegan del cliente (una Server Action): una lista de ids
+ * válidos dentro del tope. `null` si no lo es.
+ */
+export function parseSeenIds(raw: unknown): readonly string[] | null {
+  if (!Array.isArray(raw) || raw.length > FOR_YOU_SEEN_LIMIT) return null;
+  const ids: string[] = [];
+  for (const value of raw) {
+    if (typeof value !== "string" || !isQuoteId(value)) return null;
+    ids.push(value);
+  }
+  return ids;
 }
 
 /** Los ya vistos más los de una página nueva, sin repetir y en orden de aparición. */

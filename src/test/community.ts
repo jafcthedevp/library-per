@@ -24,7 +24,7 @@ import type {
   OpenThreadState,
   PostCommentState,
 } from "@/features/comments/comment-model";
-import type { QuoteLikesValue } from "@/features/quotes/quote-like-button";
+import type { ToggleQuoteLike } from "@/features/quotes/quote-like-button";
 import type { ReaderQuotesValue } from "@/features/quotes/reader-quote-card";
 
 export const ANONYMOUS: Viewer = { kind: "anonymous" };
@@ -130,39 +130,35 @@ export function reactionsValue({
 }
 
 export function mockToggleQuoteLike() {
-  return vi.fn<QuoteLikesValue["toggleQuoteLike"]>(
-    async (): Promise<CommunityActionResult> => ({ ok: true }),
-  );
+  return vi.fn<ToggleQuoteLike>(async (): Promise<CommunityActionResult> => ({
+    ok: true,
+  }));
 }
 
-interface QuoteLikesOptions {
+export interface ReaderQuotesOptions {
   viewer?: Viewer;
   likedQuoteIds?: readonly string[];
-  toggleQuoteLike?: QuoteLikesValue["toggleQuoteLike"];
-}
-
-export function quoteLikesValue({
-  viewer = ANONYMOUS,
-  likedQuoteIds = [],
-  toggleQuoteLike = mockToggleQuoteLike(),
-}: QuoteLikesOptions = {}): QuoteLikesValue {
-  const state: QuoteLikesViewerState = { viewer, likedQuoteIds };
-  return { viewerState: Promise.resolve(state), toggleQuoteLike };
-}
-
-export interface ReaderQuotesOptions extends QuoteLikesOptions {
+  toggleQuoteLike?: ToggleQuoteLike;
   removeQuote?: ReaderQuotesValue["removeQuote"];
   reportQuote?: ReaderQuotesValue["reportQuote"];
 }
 
 export function readerQuotesValue({
+  viewer = ANONYMOUS,
+  likedQuoteIds = [],
+  toggleQuoteLike = mockToggleQuoteLike(),
   removeQuote = vi.fn<ReaderQuotesValue["removeQuote"]>(
     async (): Promise<CommunityActionResult> => ({ ok: true }),
   ),
   reportQuote = vi.fn<ReaderQuotesValue["reportQuote"]>(
     async (): Promise<CommunityActionResult> => ({ ok: true }),
   ),
-  ...likes
 }: ReaderQuotesOptions = {}): ReaderQuotesValue {
-  return { ...quoteLikesValue(likes), removeQuote, reportQuote };
+  const state: QuoteLikesViewerState = { viewer, likedQuoteIds };
+  return {
+    viewerState: Promise.resolve(state),
+    toggleQuoteLike,
+    removeQuote,
+    reportQuote,
+  };
 }

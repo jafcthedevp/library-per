@@ -6,6 +6,7 @@ import {
   FOR_YOU_SEEN_LIMIT,
   isBookCategory,
   parseFavoriteCategories,
+  parseSeenIds,
   withSeen,
 } from "@/lib/domain/for-you";
 import type { FeedReason } from "@/lib/domain/types";
@@ -49,6 +50,28 @@ describe("parseFavoriteCategories", () => {
       ok: false,
       reason: "unknown-category",
     });
+  });
+});
+
+describe("parseSeenIds", () => {
+  const ID = "6f1c2a8e-3b4d-4c5e-9f60-718293a4b5c6";
+
+  it("acepta una lista de ids, también vacía", () => {
+    expect(parseSeenIds([])).toEqual([]);
+    expect(parseSeenIds([ID])).toEqual([ID]);
+  });
+
+  it("rechaza lo que no es una lista de ids", () => {
+    expect(parseSeenIds(ID)).toBeNull();
+    expect(parseSeenIds([ID, "otro"])).toBeNull();
+    expect(parseSeenIds([3])).toBeNull();
+    expect(parseSeenIds(null)).toBeNull();
+  });
+
+  it("rechaza más de los que acepta la base", () => {
+    expect(
+      parseSeenIds(Array.from({ length: FOR_YOU_SEEN_LIMIT + 1 }, () => ID)),
+    ).toBeNull();
   });
 });
 
