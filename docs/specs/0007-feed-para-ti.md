@@ -83,8 +83,9 @@ En un Quote ajeno, el menú ⋯ ofrece:
    entera, y su perfil sigue visible si entras a él.
 3. **Reportar:** sin cambios (0009).
 
-Sin sesión, las dos primeras llevan a iniciar sesión, como "Reportar". Un Quote del
-autor (destacado) también se puede marcar con "No me interesa".
+Sin sesión no hay menú, como en las tarjetas de Quotes de lectores. Un Quote del autor
+(destacado) también se puede marcar con "No me interesa", pero no silenciar; el autor no
+ve "Reportar" (modera desde la cola de la spec 0009).
 
 ### Editar perfil
 
@@ -319,3 +320,16 @@ gusta por Quote mantenido con triggers.
     mira y sus Me gusta (con sesión, la página es dinámica de todos modos).
   - Se quitan `getFeedLikesViewerState` y `queryOwnFeedLikes` (Me gusta solo en
     destacados), que dejaron de usarse.
+- Bloque 3:
+  - El menú ⋯ es el quinto botón del carril ("Más"); el carril sube de 300 a 240 px para
+    que quepa sobre el título del libro en móvil (desviación de la maqueta).
+  - "No me interesa" deja la franja "No verás este Quote. Deshacer" en el lugar del Quote
+    hasta pasar al siguiente; si la base lo rechaza, el Quote vuelve con el aviso.
+  - Al silenciar se quitan de lo ya cargado (Para ti y Este libro) todos los Quotes de esa
+    cuenta; si no queda ninguno cargado y la base tiene más, se pide la página siguiente.
+  - La lista de silenciadas muestra las 50 más recientes (como las demás listas de la
+    comunidad) y avisa si hay más. "Dejar de silenciar" la quita al instante y lleva el
+    foco a la persona vecina o al título.
+  - Pruebas: React 19 agrupa las transiciones asíncronas, así que una promesa que queda
+    sin resolver al terminar una prueba retiene a las de la siguiente; cada prueba
+    resuelve las suyas.
