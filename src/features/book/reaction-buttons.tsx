@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@/components/ui/link";
 import { Suspense, use, useOptimistic, useState, useTransition } from "react";
 import { cn } from "@/lib/cn";
 import {
@@ -18,6 +17,7 @@ import {
   reactionCountsShown,
   reactionLabel,
 } from "@/features/book/reaction-model";
+import { useInternalPathname } from "@/lib/i18n/language-context";
 
 /** Lo que las reacciones de una página necesitan (lo arma `reactionsFor`). */
 export interface ReactionsValue {
@@ -89,7 +89,7 @@ function ReactionChoices({ reactions, appearance }: ReactionButtonsProps) {
   const [shown, setShown] = useOptimistic(reaction);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const pathname = usePathname();
+  const pathname = useInternalPathname();
   const style = styles[appearance.kind];
   const counts =
     appearance.kind === "panel"

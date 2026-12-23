@@ -19,7 +19,7 @@ import {
 import type { CommunityActionResult } from "@/features/comments/comment-model";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/libros/mi-libro",
+  usePathname: () => "/es/libros/mi-libro",
 }));
 
 const COUNTS: ReactionCounts = { ...NO_REACTIONS, "Me encantó": 3 };
@@ -56,7 +56,7 @@ describe("Reacciones", () => {
       screen.getByRole("link", {
         name: "Me encantó · 3. Entra para reaccionar",
       }),
-    ).toHaveAttribute("href", "/entrar?siguiente=%2Flibros%2Fmi-libro");
+    ).toHaveAttribute("href", "/es/entrar?siguiente=%2Flibros%2Fmi-libro");
     expect(screen.getAllByRole("link")).toHaveLength(3);
   });
 

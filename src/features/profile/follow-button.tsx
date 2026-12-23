@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { Suspense, use, useOptimistic, useState, useTransition } from "react";
 
 import { cn } from "@/lib/cn";

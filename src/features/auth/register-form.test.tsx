@@ -255,7 +255,7 @@ describe("Registro", () => {
     expect(notice).toHaveFocus();
     expect(screen.getByRole("link", { name: "Continuar" })).toHaveAttribute(
       "href",
-      "/quotes",
+      "/es/quotes",
     );
   });
 });

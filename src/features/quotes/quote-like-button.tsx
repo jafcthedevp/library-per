@@ -1,12 +1,12 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import { HeartIcon } from "@/components/ui/icons";
 import type { Viewer } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import type { CommunityActionResult } from "@/features/comments/comment-model";
 import { RailButton, RailLink } from "@/features/quotes/quote-rail";
+import { useInternalPathname } from "@/lib/i18n/language-context";
 
 export type ToggleQuoteLike = (
   quoteId: string,
@@ -44,7 +44,7 @@ export function QuoteLike({
 }: QuoteLikeProps) {
   const [shown, showLiked] = useOptimistic(liked);
   const [, startTransition] = useTransition();
-  const pathname = usePathname();
+  const pathname = useInternalPathname();
 
   if (viewer.kind === "anonymous") {
     return (

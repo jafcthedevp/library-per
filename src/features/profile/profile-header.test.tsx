@@ -25,10 +25,10 @@ describe("Cabecera del perfil", () => {
     expect(screen.getByText("Leo de noche.")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "120 seguidores" }),
-    ).toHaveAttribute("href", "/@lucia/seguidores");
+    ).toHaveAttribute("href", "/es/@lucia/seguidores");
     expect(screen.getByRole("link", { name: "1 seguido" })).toHaveAttribute(
       "href",
-      "/@lucia/siguiendo",
+      "/es/@lucia/siguiendo",
     );
     expect(screen.getByRole("button", { name: "Acción" })).toBeInTheDocument();
     expect(screen.queryByText("Autor")).toBeNull();

@@ -8,7 +8,7 @@ import { CommentList } from "@/features/comments/comment-list";
 import { CommunityProvider } from "@/features/comments/community-context";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/libros/mi-libro",
+  usePathname: () => "/es/libros/mi-libro",
   useSearchParams: () => new URLSearchParams(),
 }));
 

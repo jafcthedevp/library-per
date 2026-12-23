@@ -13,7 +13,7 @@ import { renderSettled } from "@/test/render-settled";
 import { ThreadView } from "@/features/comments/thread-view";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/libros/mi-libro/hilos/h-1",
+  usePathname: () => "/es/libros/mi-libro/hilos/h-1",
   useSearchParams: () => new URLSearchParams(),
 }));
 

@@ -284,7 +284,7 @@ describe("ChapterActions", () => {
     await settle();
 
     expect(remove).toHaveBeenCalledWith({ chapterId: CHAPTER_ID, version: V1 });
-    expect(replace).toHaveBeenCalledWith("/estudio/cartas-de-barranco/1");
+    expect(replace).toHaveBeenCalledWith("/es/estudio/cartas-de-barranco/1");
   });
 
   it("el capítulo 1 y los que no son el último no se borran", () => {

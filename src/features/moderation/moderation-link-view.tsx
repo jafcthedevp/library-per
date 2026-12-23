@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 
 import { routes } from "@/lib/routes";
 import { moderationLinkText } from "@/features/moderation/moderation-model";

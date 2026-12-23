@@ -67,7 +67,7 @@ describe("Citar un fragmento", () => {
 
     expect(
       screen.getByRole("link", { name: "Vuelve al capítulo" }),
-    ).toHaveAttribute("href", "/libros/libro-01/leer/3");
+    ).toHaveAttribute("href", "/es/libros/libro-01/leer/3");
     expect(screen.getByText("“Tu frase aparecerá aquí”")).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
   });
@@ -125,7 +125,7 @@ describe("Publicar la cita", () => {
     expect(notice).toHaveFocus();
     expect(
       screen.getByRole("link", { name: "Ver en tu perfil" }),
-    ).toHaveAttribute("href", "/@ana_p");
+    ).toHaveAttribute("href", "/es/@ana_p");
     expect(screen.queryByRole("button", { name: PUBLISH })).toBeNull();
 
     const formData = publishQuote.mock.calls[0]?.[1];
@@ -165,7 +165,7 @@ describe("Publicar la cita", () => {
     });
     expect(link).toHaveAttribute(
       "href",
-      `/entrar?siguiente=${encodeURIComponent(CITE_HREF)}`,
+      `/es/entrar?siguiente=${encodeURIComponent(CITE_HREF)}`,
     );
     expect(screen.queryByRole("button", { name: PUBLISH })).toBeNull();
     expect(publishQuote).not.toHaveBeenCalled();
@@ -178,7 +178,7 @@ describe("Publicar la cita", () => {
       screen.getByRole("link", { name: "Completa tu cuenta para publicar" }),
     ).toHaveAttribute(
       "href",
-      `/cuenta/completar?siguiente=${encodeURIComponent(CITE_HREF)}`,
+      `/es/cuenta/completar?siguiente=${encodeURIComponent(CITE_HREF)}`,
     );
   });
 });

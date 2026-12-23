@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { Link } from "@/components/ui/link";
+import { useSearchParams } from "next/navigation";
 import {
   Suspense,
   useActionState,
@@ -27,6 +27,7 @@ import {
   useCommunityViewer,
 } from "@/features/comments/community-context";
 import { normalizeSelection } from "@/features/reader/reader-model";
+import { useInternalPathname } from "@/lib/i18n/language-context";
 
 const toneStyles = {
   dark: {
@@ -95,7 +96,7 @@ function ComposerForViewer({
   ...props
 }: Omit<CommentComposerProps, "tone"> & { styles: ToneStyles }) {
   const { viewer } = useCommunityViewer();
-  const pathname = usePathname();
+  const pathname = useInternalPathname();
 
   if (viewer.kind === "anonymous") {
     return (

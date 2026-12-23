@@ -75,7 +75,7 @@ describe("Seguir", () => {
     await renderButton({ viewer: ANONYMOUS, isFollowing: false });
     expect(
       screen.getByRole("link", { name: "Seguir a Lucía" }),
-    ).toHaveAttribute("href", "/entrar?siguiente=%2F%40lucia");
+    ).toHaveAttribute("href", "/es/entrar?siguiente=%2F%40lucia");
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -86,7 +86,7 @@ describe("Seguir", () => {
     });
     expect(
       screen.getByRole("link", { name: "Seguir a Lucía" }),
-    ).toHaveAttribute("href", "/cuenta/completar?siguiente=%2F%40lucia");
+    ).toHaveAttribute("href", "/es/cuenta/completar?siguiente=%2F%40lucia");
   });
 
   it("en el perfil propio es Editar perfil", async () => {
@@ -96,7 +96,7 @@ describe("Seguir", () => {
     });
     expect(screen.getByRole("link", { name: "Editar perfil" })).toHaveAttribute(
       "href",
-      "/cuenta/perfil",
+      "/es/cuenta/perfil",
     );
     expect(screen.queryByRole("button")).toBeNull();
   });

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@/components/ui/link";
 import {
   Suspense,
   use,
@@ -17,7 +16,7 @@ import { ConfirmStrip } from "@/components/ui/confirm-strip";
 import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/domain/books";
 import type { QuoteLikesViewerState, ReaderQuote } from "@/lib/domain/types";
-import { publicPathname, routes } from "@/lib/routes";
+import { routes } from "@/lib/routes";
 import { quoteCardColor } from "@/features/cite/cite-model";
 import { avatarToneFor } from "@/features/comments/avatar-tone";
 import { AuthorName } from "@/features/comments/comment-item";
@@ -42,6 +41,10 @@ import {
   readerQuoteLink,
   REPORT_QUOTE_QUESTION,
 } from "@/features/quotes/reader-quote-model";
+import {
+  useInternalPathname,
+  useLocalizePath,
+} from "@/lib/i18n/language-context";
 
 /** Lo que una lista de Quotes de lectores necesita (lo arma `readerQuotesFor`). */
 export interface ReaderQuotesValue {
@@ -257,12 +260,13 @@ export function ReaderQuoteCard({
 /** Libro y capítulo, con el enlace a la frase. */
 function QuoteSource({ quote }: { quote: ReaderQuote }) {
   const link = readerQuoteLink(quote);
+  const localizePath = useLocalizePath();
   const label = `${quote.bookTitle} · Capítulo ${quote.chapterNumber}`;
   const className =
     "inline-flex min-h-11 items-center text-white underline decoration-white/50 underline-offset-4 hover:decoration-white";
   // Un fragmento de texto solo funciona en una carga completa de la página.
   return link.kind === "text-fragment" ? (
-    <a href={link.href} className={className}>
+    <a href={localizePath(link.href)} className={className}>
       {label}
     </a>
   ) : (
@@ -321,7 +325,7 @@ function ReaderQuoteLike({
   const [liked, showLiked] = useOptimistic(saved ?? likedOnServer);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const pathname = publicPathname(usePathname());
+  const pathname = useInternalPathname();
 
   if (viewer.kind === "anonymous") {
     const label = likeLabel(quote.likeCount);

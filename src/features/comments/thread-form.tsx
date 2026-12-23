@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@/components/ui/link";
 import {
   Suspense,
   useActionState,
@@ -28,6 +27,7 @@ import {
   useCommunity,
   useCommunityViewer,
 } from "@/features/comments/community-context";
+import { useInternalPathname } from "@/lib/i18n/language-context";
 
 const toneStyles = {
   dark: {
@@ -245,7 +245,7 @@ function NewThreadForm({
 
 function NewThreadEntry({ bookSlug, tone }: NewThreadProps) {
   const { viewer } = useCommunityViewer();
-  const pathname = usePathname();
+  const pathname = useInternalPathname();
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const formId = useId();

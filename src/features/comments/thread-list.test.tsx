@@ -15,7 +15,7 @@ import { CommunityProvider } from "@/features/comments/community-context";
 import { ThreadList } from "@/features/comments/thread-list";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/libros/mi-libro",
+  usePathname: () => "/es/libros/mi-libro",
 }));
 
 const THREAD_ID = "0b6f8a52-3c1d-4e2f-9a7b-1c2d3e4f5a6b";
@@ -55,7 +55,7 @@ describe("Lista de hilos", () => {
     });
     expect(screen.getByRole("link", { name: "El final" })).toHaveAttribute(
       "href",
-      `/libros/mi-libro/hilos/${THREAD_ID}`,
+      `/es/libros/mi-libro/hilos/${THREAD_ID}`,
     );
     expect(
       screen.getByText("Abierto por Ana · 1 respuesta"),
@@ -72,7 +72,7 @@ describe("Lista de hilos", () => {
     });
     expect(screen.getByRole("link", { name: "Ana" })).toHaveAttribute(
       "href",
-      "/@ana_p",
+      "/es/@ana_p",
     );
   });
 
@@ -104,14 +104,17 @@ describe("Abrir un hilo nuevo", () => {
     await renderThreads();
     expect(
       screen.getByRole("link", { name: "Entra para abrir un hilo" }),
-    ).toHaveAttribute("href", "/entrar?siguiente=%2Flibros%2Fmi-libro");
+    ).toHaveAttribute("href", "/es/entrar?siguiente=%2Flibros%2Fmi-libro");
   });
 
   it("sin nombre elegido invita a elegirlo", async () => {
     await renderThreads({ viewer: member({ hasChosenName: false }) });
     expect(
       screen.getByRole("link", { name: "Elige tu nombre para abrir un hilo" }),
-    ).toHaveAttribute("href", "/cuenta/nombre?siguiente=%2Flibros%2Fmi-libro");
+    ).toHaveAttribute(
+      "href",
+      "/es/cuenta/nombre?siguiente=%2Flibros%2Fmi-libro",
+    );
   });
 
   it("despliega el formulario con el foco en el tema y Escape lo cierra", async () => {

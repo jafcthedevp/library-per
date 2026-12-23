@@ -78,7 +78,7 @@ describe("ModerationQueueView", () => {
     });
     expect(
       within(hidden).getByRole("link", { name: "Comentario en Amor en Lima" }),
-    ).toHaveAttribute("href", "/libros/amor-en-lima");
+    ).toHaveAttribute("href", "/es/libros/amor-en-lima");
     expect(
       within(hidden).getByText("Oculto: no aparece en esa página."),
     ).toBeInTheDocument();

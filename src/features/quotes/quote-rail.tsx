@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import type { ReactNode } from "react";
 
 /** Botones y enlaces del carril lateral del feed (icono redondo con su nombre debajo). */

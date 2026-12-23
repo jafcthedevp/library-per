@@ -7,7 +7,7 @@ import { renderSettled } from "@/test/render-settled";
 import { CommentsSheet } from "@/features/comments/comments-sheet";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/quotes/q-1/comentarios",
+  usePathname: () => "/es/quotes/q-1/comentarios",
   useSearchParams: () => new URLSearchParams(),
 }));
 

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@/components/ui/link";
 import {
   Suspense,
   useCallback,
@@ -41,6 +40,7 @@ import {
   useCommunity,
   useCommunityViewer,
 } from "@/features/comments/community-context";
+import { useInternalPathname } from "@/lib/i18n/language-context";
 
 const toneStyles = {
   dark: {
@@ -148,7 +148,7 @@ function LikeButton({
 }: LikeButtonProps & { errorClassName: string }) {
   const { viewer, likedCommentIds } = useCommunityViewer();
   const { actions } = useCommunity();
-  const pathname = usePathname();
+  const pathname = useInternalPathname();
   const likedOnServer = likedCommentIds.includes(comment.id);
   const [liked, setLiked] = useOptimistic(likedOnServer);
   const [error, setError] = useState<string | null>(null);

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import {
   useLayoutEffect,
   useRef,
@@ -63,6 +63,7 @@ import {
   FeedTabLink,
 } from "@/features/quotes/feed-tabs";
 import { RailButton, RailLink } from "@/features/quotes/quote-rail";
+import { useLocalizePath } from "@/lib/i18n/language-context";
 
 /** Aviso bajo el fragmento: lo que acaba de pasar o por qué algo no se guardó. */
 type FeedNotice =
@@ -146,6 +147,7 @@ export function QuoteFeed({
   loadPage,
   actions,
 }: QuoteFeedProps) {
+  const localizePath = useLocalizePath();
   // Lo que llega del servidor solo inicia el estado: un refresco (tras un Me gusta) no
   // debe reordenar lo que ya se está leyendo.
   const [forYou, setForYou] = useState<FeedTab>({ list: firstPage, index: 0 });
@@ -392,7 +394,7 @@ export function QuoteFeed({
 
   async function share(item: FeedItem) {
     const url = new URL(
-      quoteReadLink(item).href,
+      localizePath(quoteReadLink(item).href),
       window.location.origin,
     ).toString();
     try {
@@ -660,9 +662,10 @@ function QuoteAuthorship({ item }: { item: FeedItem }) {
 /** Un fragmento de texto solo se busca en una carga completa: ahí va un `<a>`. */
 function ReadChapterLink({ item }: { item: FeedItem }) {
   const link = quoteReadLink(item);
+  const localizePath = useLocalizePath();
   if (link.kind === "text-fragment") {
     return (
-      <a href={link.href} className={readLinkClassName}>
+      <a href={localizePath(link.href)} className={readLinkClassName}>
         Leer este capítulo
       </a>
     );

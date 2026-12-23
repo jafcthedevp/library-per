@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@/components/ui/link";
 
 import { useDisclosure } from "@/components/ui/use-disclosure";
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
-import { publicPathname, routes } from "@/lib/routes";
+import { routes } from "@/lib/routes";
+import { useInternalPathname } from "@/lib/i18n/language-context";
 
 interface UserMenuProps {
   displayName: string;
@@ -31,7 +31,7 @@ export function UserMenu({
   signOut,
 }: UserMenuProps) {
   const { close, containerProps, buttonProps, panelProps } = useDisclosure();
-  const pathname = publicPathname(usePathname());
+  const pathname = useInternalPathname();
 
   return (
     <div {...containerProps} className="relative">

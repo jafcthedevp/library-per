@@ -38,6 +38,7 @@ import {
   COMMUNITY_MESSAGES,
   type CommunityOperation,
 } from "@/features/comments/community-errors";
+import { actionPath } from "@/lib/i18n/action-language";
 
 /** Abre un hilo en el libro y lleva a su página. */
 export async function openThread(
@@ -73,7 +74,7 @@ export async function openThread(
   }
   // El slug ya se buscó en la base al escribir: es el libro del hilo.
   updateTag(threadsTag(bookSlug));
-  redirect(routes.thread(bookSlug, result.value.id));
+  redirect(await actionPath(routes.thread(bookSlug, result.value.id)));
 }
 
 /** Lee un id de hilo que llega del cliente; `null` si no es un UUID. */
@@ -153,7 +154,10 @@ export async function removeThread(
     commentsTag({ kind: "thread", bookSlug: outcome.bookSlug, threadId }),
   );
   // `replace`: volver atrás no debe llevar a la página de un hilo que ya no existe.
-  redirect(routes.book(outcome.bookSlug), RedirectType.replace);
+  redirect(
+    await actionPath(routes.book(outcome.bookSlug)),
+    RedirectType.replace,
+  );
 }
 
 /** Reporta un hilo ajeno. */

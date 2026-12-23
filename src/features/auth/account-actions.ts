@@ -31,6 +31,7 @@ import type {
   CompleteAccountState,
   PhoneState,
 } from "@/features/auth/sign-in-model";
+import { actionPath } from "@/lib/i18n/action-language";
 
 /** Códigos de las migraciones `cuenta_con_contrasena`, `nombre_publico` y `perfiles_y_seguir`. */
 const INVALID_USERNAME_ERROR = "jf_invalid_username";
@@ -52,7 +53,8 @@ export async function completeAccount(
 
   const client = await createActionClient();
   const userId = await readSessionUserId(client);
-  if (userId === null) redirect(routes.signIn(routes.accountComplete(next)));
+  if (userId === null)
+    redirect(await actionPath(routes.signIn(routes.accountComplete(next))));
 
   const { data: profile, error: profileError } = await client
     .from("profiles")
@@ -68,7 +70,9 @@ export async function completeAccount(
   // Ya tiene `@usuario` (otra pestaña, o volvió atrás): no hay nada que pedir aquí. El
   // registro siempre trae nombre, así que solo falta si se creó desde el panel.
   if (profile.username !== null) {
-    redirect(profile.name_chosen ? next : routes.accountName(next));
+    redirect(
+      await actionPath(profile.name_chosen ? next : routes.accountName(next)),
+    );
   }
 
   const username = validateUsername(formText(formData, "username"));
@@ -103,7 +107,7 @@ export async function completeAccount(
     if (message === RESERVED_USERNAME_ERROR) {
       return fail({ username: AUTH_MESSAGES.usernameReserved });
     }
-    if (message === USERNAME_RECENT_ERROR) redirect(next);
+    if (message === USERNAME_RECENT_ERROR) redirect(await actionPath(next));
     console.error("[auth] no se pudo completar la cuenta", { code });
     return fail({}, AUTH_MESSAGES.unknown);
   }
@@ -114,7 +118,7 @@ export async function completeAccount(
   // Su perfil pudo quedar en caché como "no existe" (spec 0006).
   updateTag(usernameTag(username.value));
   updateTag(profileTag(userId));
-  redirect(next);
+  redirect(await actionPath(next));
 }
 
 /** Guarda el teléfono propio; vacío lo quita. */
@@ -127,7 +131,8 @@ export async function savePhone(
 
   const client = await createActionClient();
   const userId = await readSessionUserId(client);
-  if (userId === null) redirect(routes.signIn(routes.accountPhone()));
+  if (userId === null)
+    redirect(await actionPath(routes.signIn(routes.accountPhone())));
 
   const result =
     phone.value === null

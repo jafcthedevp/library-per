@@ -105,7 +105,7 @@ describe("Galería", () => {
     await user.keyboard("{Enter}");
 
     const link = screen.getByRole("link", { name: "Ver libro" });
-    expect(link).toHaveAttribute("href", `/libros/${second.slug}`);
+    expect(link).toHaveAttribute("href", `/es/libros/${second.slug}`);
     expect(link).toHaveFocus();
   });
 });

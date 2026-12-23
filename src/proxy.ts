@@ -1,7 +1,8 @@
 /**
- * Antes de renderizar (spec 0003): refresca la sesión de Supabase y responde 404 en el
- * Estudio a quien no es autor. No decide ningún otro permiso: cada Server Action y RLS
- * vuelven a comprobar la sesión por su cuenta.
+ * Antes de renderizar: lleva a su idioma las direcciones que no lo traen (spec 0011),
+ * refresca la sesión de Supabase y responde 404 en el Estudio a quien no es autor (spec
+ * 0003). No decide ningún otro permiso: cada Server Action y RLS vuelven a comprobar la
+ * sesión por su cuenta.
  */
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -10,9 +11,21 @@ import { isStudioPath } from "@/lib/auth/studio-path";
 import { readSessionUserId } from "@/lib/auth/session-user";
 import type { Database } from "@/lib/data/database.types";
 import { readSupabasePublicEnv, type CatalogClient } from "@/lib/data/supabase";
+import { LANGUAGE_HEADER } from "@/lib/i18n/action-language";
+import {
+  chooseLanguage,
+  DEFAULT_LANGUAGE,
+  LANGUAGE_COOKIE,
+  LANGUAGES,
+} from "@/lib/i18n/languages";
+import {
+  hasUnknownLanguage,
+  localizePath,
+  splitLanguage,
+} from "@/lib/i18n/paths";
 
 /** Ruta que no existe (las carpetas con `_` son privadas): Next responde su 404. */
-const NOT_FOUND_PATH = "/_no-encontrado";
+const NOT_FOUND_PATH = "/_no-encontrado/404";
 
 interface PendingCookie {
   name: string;
@@ -21,6 +34,15 @@ interface PendingCookie {
 }
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { language, pathname } = splitLanguage(request.nextUrl.pathname);
+  if (language === null) {
+    return hasUnknownLanguage(pathname)
+      ? notFoundResponse(request)
+      : redirectToLanguage(request);
+  }
+  // Las Server Actions no conocen la ruta: reciben aquí el idioma ya validado.
+  request.headers.set(LANGUAGE_HEADER, language);
+
   const env = readSupabasePublicEnv(process.env);
   const pendingCookies: PendingCookie[] = [];
   const pendingHeaders = new Map<string, string>();
@@ -49,12 +71,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const userId = await readSessionUserId(client);
 
   const allowed =
-    !isStudioPath(request.nextUrl.pathname) ||
+    !isStudioPath(pathname) ||
     (userId !== null && (await isAuthor(client, userId)));
 
   const response = allowed
     ? NextResponse.next({ request })
-    : NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { request });
+    : notFoundResponse(request);
 
   for (const { name, value, options } of pendingCookies) {
     response.cookies.set(name, value, options);
@@ -63,6 +85,25 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     response.headers.set(key, value);
   }
   return response;
+}
+
+function notFoundResponse(request: NextRequest): NextResponse {
+  return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), {
+    request,
+  });
+}
+
+/** Un enlace sin idioma: la misma página, con el elegido antes o el del navegador. */
+function redirectToLanguage(request: NextRequest): NextResponse {
+  const language = chooseLanguage({
+    chosen: request.cookies.get(LANGUAGE_COOKIE)?.value,
+    acceptLanguage: request.headers.get("accept-language"),
+    supported: LANGUAGES,
+    fallback: DEFAULT_LANGUAGE,
+  });
+  const url = request.nextUrl.clone();
+  url.pathname = localizePath(language, url.pathname);
+  return NextResponse.redirect(url);
 }
 
 async function isAuthor(

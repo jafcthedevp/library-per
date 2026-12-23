@@ -38,7 +38,8 @@ Tailwind CSS 4 · Supabase · Vitest + Testing Library.
 Next 16 cambia APIs respecto a versiones anteriores: antes de usar una API de Next,
 leer la guía en `node_modules/next/dist/docs/`. Puntos que ya nos afectan:
 
-- `params` y `searchParams` son **promesas**: `await params`. Tipar con `PageProps<"/ruta/[x]">` y `LayoutProps<"/ruta">` (globales, sin importar).
+- `params` y `searchParams` son **promesas**: `await params`. Tipar con `PageProps<"/[lang]/ruta/[x]">` y `LayoutProps<"/[lang]/ruta">` (globales, sin importar).
+- El idioma va en la dirección (`app/[lang]`): enlazar con `Link` de `@/components/ui/link` (no `next/link`) y redirigir con `redirect(await pagePath(…))` en páginas o `actionPath` en Server Actions.
 - `cacheComponents` está activo: las rutas dinámicas declaran `generateStaticParams`, y lo que lea `searchParams`, `cookies()` o `headers()` va dentro de `<Suspense>`.
 
 ## Estructura
@@ -49,7 +50,7 @@ src/
   features/<dominio>/  UI y lógica de una funcionalidad (gallery, book, reader, quotes, comments, cite, profile, moderation, studio, auth)
     *-model.ts         Lógica pura (sin React) → siempre con pruebas unitarias
     *.tsx              Componentes
-  components/ui/       Piezas reutilizables sin lógica de dominio (icons, avatar, pill-tabs, confirm-strip, use-disclosure, use-session-flag)
+  components/ui/       Piezas reutilizables sin lógica de dominio (link, icons, avatar, pill-tabs, confirm-strip, use-disclosure, use-session-flag)
   components/layout/   Cabeceras y marcos compartidos
   lib/domain/          Tipos del dominio (types.ts) y reglas de negocio puras
   lib/data/            ÚNICA puerta a los datos: catalog.ts (público, con caché como anónimo),
@@ -62,7 +63,8 @@ src/
   lib/auth/            Sesión (spec 0003): getViewer(), clientes con cookies, parseNextPath y reglas del acceso
   proxy.ts             Refresca la sesión y responde 404 en /estudio a quien no es autor
   test/                Constructores de datos para las pruebas de componentes
-  lib/routes.ts        Constructores de URL: nunca armar rutas a mano
+  lib/i18n/            Idiomas (spec 0011): diccionarios y el idioma en las direcciones
+  lib/routes.ts        Constructores de URL, sin idioma: nunca armar rutas a mano
   lib/form-data.ts     Lectura de campos de formulario en las Server Actions
 scripts/classics/      Comandos `pnpm classics:import` y `pnpm classics:sql` (ver spec 0002)
 scripts/db/            Comandos `pnpm db:run` y `pnpm db:test` (ver spec 0002)

@@ -24,7 +24,7 @@ import type {
 import type { ToggleQuoteLike } from "@/features/quotes/quote-like-button";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/quotes",
+  usePathname: () => "/es/quotes",
 }));
 
 const items = [feedItem(1, "a"), feedItem(2, "b"), feedItem(3, "a")];
@@ -95,7 +95,7 @@ describe("Feed de Quotes", () => {
 
     expect(screen.getByText("“Fragmento 1”")).toBeInTheDocument();
     expect(screen.getByText("Destacado por el autor")).toBeInTheDocument();
-    expect(readLink()).toHaveAttribute("href", "/libros/a/leer/1#quote-q-1");
+    expect(readLink()).toHaveAttribute("href", "/es/libros/a/leer/1#quote-q-1");
     expect(screen.getByText(/Fragmento 1 de 3/u)).toBeInTheDocument();
   });
 
@@ -110,12 +110,12 @@ describe("Feed de Quotes", () => {
     expect(screen.getByText("Porque sigues a @ana")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "@ana" })).toHaveAttribute(
       "href",
-      "/@ana",
+      "/es/@ana",
     );
     expect(screen.getByText("Me encantó")).toBeInTheDocument();
     expect(readLink()).toHaveAttribute(
       "href",
-      "/libros/a/leer/1#:~:text=Fragmento%201",
+      "/es/libros/a/leer/1#:~:text=Fragmento%201",
     );
   });
 
@@ -127,7 +127,7 @@ describe("Feed de Quotes", () => {
         "No encontramos este fragmento: el párrafo original se editó o se eliminó.",
       ),
     ).toBeVisible();
-    expect(readLink()).toHaveAttribute("href", "/libros/a/leer/1");
+    expect(readLink()).toHaveAttribute("href", "/es/libros/a/leer/1");
   });
 
   it("al final ya no da la vuelta: lo dice y mueve el foco al aviso", async () => {
@@ -144,10 +144,10 @@ describe("Feed de Quotes", () => {
     expect(end).toHaveFocus();
     expect(
       screen.getByRole("link", { name: "Ver los de quienes sigues" }),
-    ).toHaveAttribute("href", "/quotes/siguiendo");
+    ).toHaveAttribute("href", "/es/quotes/siguiendo");
     expect(
       screen.getByRole("link", { name: "Ir a los libros" }),
-    ).toHaveAttribute("href", "/");
+    ).toHaveAttribute("href", "/es");
   });
 
   it("cerca del final pide la página siguiente con lo ya visto", async () => {
@@ -248,7 +248,7 @@ describe("Feed de Quotes", () => {
     const tabs = within(screen.getByRole("group", { name: "Qué Quotes ver" }));
     expect(tabs.getByRole("link", { name: "Siguiendo" })).toHaveAttribute(
       "href",
-      "/quotes/siguiendo",
+      "/es/quotes/siguiendo",
     );
     expect(tabs.getByRole("button", { name: "Para ti" })).toHaveAttribute(
       "aria-pressed",
@@ -260,7 +260,7 @@ describe("Feed de Quotes", () => {
     renderFeed();
     expect(screen.getByRole("link", { name: "Citar" })).toHaveAttribute(
       "href",
-      "/libros/a/leer/1/citar?texto=Fragmento+1",
+      "/es/libros/a/leer/1/citar?texto=Fragmento+1",
     );
   });
 
@@ -271,10 +271,10 @@ describe("Feed de Quotes", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Ir a la galería" }),
-    ).toHaveAttribute("href", "/");
+    ).toHaveAttribute("href", "/es");
     expect(
       screen.getByRole("link", { name: "Ver los de quienes sigues" }),
-    ).toHaveAttribute("href", "/quotes/siguiendo");
+    ).toHaveAttribute("href", "/es/quotes/siguiendo");
   });
 });
 
@@ -283,7 +283,7 @@ describe("Me gusta de un Quote", () => {
     renderFeed();
     expect(
       screen.getByRole("link", { name: "Me gusta. Entra para dar Me gusta" }),
-    ).toHaveAttribute("href", "/entrar?siguiente=%2Fquotes");
+    ).toHaveAttribute("href", "/es/entrar?siguiente=%2Fquotes");
   });
 
   it("marca al instante solo el fragmento actual", async () => {
@@ -534,7 +534,7 @@ describe("Invitación de géneros", () => {
 
   it("lleva a los géneros de Editar perfil", () => {
     renderFeed({ viewer: member(), inviteToPickGenres: true });
-    expect(invite()).toHaveAttribute("href", "/cuenta/perfil#generos");
+    expect(invite()).toHaveAttribute("href", "/es/cuenta/perfil#generos");
   });
 
   it("sin invitación no aparece", () => {

@@ -21,6 +21,7 @@ import {
   type SaveChapterInput,
 } from "@/features/studio/chapter-editor-model";
 import { STUDIO_MESSAGES } from "@/features/studio/studio-errors";
+import { useLocalizePath } from "@/lib/i18n/language-context";
 
 type ChapterAction = "publish" | "discard" | "remove";
 
@@ -68,6 +69,7 @@ export function ChapterActions({
 }) {
   const draft = useChapterDraft();
   const router = useRouter();
+  const localizePath = useLocalizePath();
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
   const [notice, setNotice] = useState<Notice>(null);
   const publishRef = useRef<HTMLButtonElement>(null);
@@ -234,7 +236,9 @@ export function ChapterActions({
         // El capítulo ya no existe: se abre el anterior sin dejar el borrado en el
         // historial. El editor sigue ocupado hasta desmontarse (no guarda nada más).
         router.replace(
-          routes.studioChapter(bookSlug, result.previousChapterNumber),
+          localizePath(
+            routes.studioChapter(bookSlug, result.previousChapterNumber),
+          ),
         );
         return;
       case "conflict":

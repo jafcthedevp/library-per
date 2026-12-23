@@ -15,7 +15,7 @@ import type { EditCommentState } from "@/features/comments/comment-model";
 import { CommunityProvider } from "@/features/comments/community-context";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/libros/mi-libro",
+  usePathname: () => "/es/libros/mi-libro",
   useSearchParams: () => new URLSearchParams(),
 }));
 

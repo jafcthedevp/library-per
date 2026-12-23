@@ -18,13 +18,13 @@ describe("Estudio sin libros propios", () => {
     render(<StudioEmptyState />);
     expect(
       screen.getByRole("link", { name: "Crear un libro" }),
-    ).toHaveAttribute("href", "/estudio/nuevo");
+    ).toHaveAttribute("href", "/es/estudio/nuevo");
   });
 
   it("permite volver a la galería", () => {
     render(<StudioEmptyState />);
     expect(
       screen.getByRole("link", { name: "Volver a la galería" }),
-    ).toHaveAttribute("href", "/");
+    ).toHaveAttribute("href", "/es");
   });
 });

@@ -38,7 +38,7 @@ describe("Contraseña nueva", () => {
     expect(status).toHaveFocus();
     expect(screen.getByRole("link", { name: "Continuar" })).toHaveAttribute(
       "href",
-      "/quotes",
+      "/es/quotes",
     );
   });
 

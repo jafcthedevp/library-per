@@ -29,6 +29,7 @@ import {
   type RequestCodeState,
   type VerifyCodeState,
 } from "@/features/auth/sign-in-model";
+import { actionPath } from "@/lib/i18n/action-language";
 
 /** Código de error que lanza la base si el nombre no cumple la regla (migración `nombre_publico`). */
 const INVALID_NAME_ERROR = "jf_invalid_name";
@@ -107,9 +108,11 @@ export async function verifyCode(
     return { status: "error", message: AUTH_MESSAGES.unknown };
   }
   redirect(
-    afterSignInPath(
-      { username: profile.username, hasChosenName: profile.name_chosen },
-      next,
+    await actionPath(
+      afterSignInPath(
+        { username: profile.username, hasChosenName: profile.name_chosen },
+        next,
+      ),
     ),
   );
 }
@@ -125,7 +128,8 @@ export async function saveDisplayName(
 
   const client = await createActionClient();
   const userId = await readSessionUserId(client);
-  if (userId === null) redirect(routes.signIn(routes.accountName(next)));
+  if (userId === null)
+    redirect(await actionPath(routes.signIn(routes.accountName(next))));
 
   // RLS solo deja cambiar el perfil propio; la base recalcula las iniciales.
   const { data, error } = await client
@@ -160,7 +164,7 @@ export async function saveDisplayName(
   }
   // El perfil público muestra el nombre (spec 0006).
   updateTag(profileTag(userId));
-  redirect(next);
+  redirect(await actionPath(next));
 }
 
 export async function signOut(formData: FormData): Promise<void> {
@@ -173,5 +177,5 @@ export async function signOut(formData: FormData): Promise<void> {
     logAuthFailure("signOut", error);
   }
   // Sin sesión, el Estudio respondería 404: se vuelve a la galería.
-  redirect(isStudioPath(next) ? routes.gallery() : next);
+  redirect(await actionPath(isStudioPath(next) ? routes.gallery() : next));
 }

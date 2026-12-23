@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { pluralize } from "@/lib/domain/books";
 import type { LimitedList, Thread } from "@/lib/domain/types";
 import { cn } from "@/lib/cn";

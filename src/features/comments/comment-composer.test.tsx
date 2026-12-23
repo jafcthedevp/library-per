@@ -15,7 +15,7 @@ import { CommunityProvider } from "@/features/comments/community-context";
 
 let search = new URLSearchParams();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/libros/mi-libro",
+  usePathname: () => "/es/libros/mi-libro",
   useSearchParams: () => search,
 }));
 
@@ -61,7 +61,7 @@ describe("Caja de comentario", () => {
     });
     expect(link).toHaveAttribute(
       "href",
-      "/entrar?siguiente=%2Flibros%2Fmi-libro",
+      "/es/entrar?siguiente=%2Flibros%2Fmi-libro",
     );
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
@@ -72,7 +72,10 @@ describe("Caja de comentario", () => {
       await screen.findByRole("link", {
         name: "Elige tu nombre para comentar",
       }),
-    ).toHaveAttribute("href", "/cuenta/nombre?siguiente=%2Flibros%2Fmi-libro");
+    ).toHaveAttribute(
+      "href",
+      "/es/cuenta/nombre?siguiente=%2Flibros%2Fmi-libro",
+    );
   });
 
   it("publica en el destino de la página, vacía la caja y deja el foco en ella", async () => {

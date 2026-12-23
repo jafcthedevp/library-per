@@ -29,7 +29,7 @@ describe("Marco del lector", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Volver al libro" }),
-    ).toHaveAttribute("href", "/libros/libro-01");
+    ).toHaveAttribute("href", "/es/libros/libro-01");
   });
 
   it("alterna entre modo claro y oscuro", async () => {

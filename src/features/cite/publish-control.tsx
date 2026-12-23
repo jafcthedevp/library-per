@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { Suspense, use, useLayoutEffect, useRef } from "react";
 import { SITE_NAME } from "@/lib/site";
 import type { Viewer } from "@/lib/domain/types";

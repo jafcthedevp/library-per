@@ -45,7 +45,10 @@ describe("Menú de usuario", () => {
     expect(screen.getByText("Ana Pérez")).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Cambiar nombre" }),
-    ).toHaveAttribute("href", "/cuenta/nombre?siguiente=%2Flibros%2Fmi-libro");
+    ).toHaveAttribute(
+      "href",
+      "/es/cuenta/nombre?siguiente=%2Flibros%2Fmi-libro",
+    );
   });
 
   it("una cuenta sin @usuario ve Completa tu cuenta", async () => {
@@ -55,7 +58,7 @@ describe("Menú de usuario", () => {
       screen.getByRole("link", { name: "Completa tu cuenta" }),
     ).toHaveAttribute(
       "href",
-      "/cuenta/completar?siguiente=%2Flibros%2Fmi-libro",
+      "/es/cuenta/completar?siguiente=%2Flibros%2Fmi-libro",
     );
     expect(screen.queryByRole("link", { name: "Tu perfil" })).toBeNull();
   });
@@ -65,7 +68,7 @@ describe("Menú de usuario", () => {
     await user.click(renderMenu());
     expect(screen.getByRole("link", { name: "Tu perfil" })).toHaveAttribute(
       "href",
-      "/@ana_p",
+      "/es/@ana_p",
     );
   });
 
@@ -75,11 +78,11 @@ describe("Menú de usuario", () => {
     expect(screen.getByText("@ana_p")).toBeVisible();
     expect(screen.getByRole("link", { name: "Contraseña" })).toHaveAttribute(
       "href",
-      "/cuenta/contrasena?siguiente=%2Flibros%2Fmi-libro",
+      "/es/cuenta/contrasena?siguiente=%2Flibros%2Fmi-libro",
     );
     expect(screen.getByRole("link", { name: "Teléfono" })).toHaveAttribute(
       "href",
-      "/cuenta/telefono",
+      "/es/cuenta/telefono",
     );
   });
 
@@ -126,7 +129,7 @@ describe("Menú de usuario", () => {
     await user.click(renderMenu(true));
     expect(screen.getByRole("link", { name: "Estudio" })).toHaveAttribute(
       "href",
-      "/estudio",
+      "/es/estudio",
     );
   });
 
@@ -154,7 +157,7 @@ describe("Enlace Entrar", () => {
     render(<SignInLink />);
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
       "href",
-      "/entrar?siguiente=%2F%40beto",
+      "/es/entrar?siguiente=%2F%40beto",
     );
   });
 
@@ -162,7 +165,7 @@ describe("Enlace Entrar", () => {
     render(<SignInLink />);
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
       "href",
-      "/entrar?siguiente=%2Flibros%2Fmi-libro",
+      "/es/entrar?siguiente=%2Flibros%2Fmi-libro",
     );
   });
 });

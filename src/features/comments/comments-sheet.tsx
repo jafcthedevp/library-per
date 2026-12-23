@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useState } from "react";
 import { CloseIcon } from "@/components/ui/icons";
 import { PillTabs, type PillTab } from "@/components/ui/pill-tabs";

@@ -19,7 +19,7 @@ import {
 } from "@/features/comments/community-context";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/libros/mi-libro",
+  usePathname: () => "/es/libros/mi-libro",
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -55,7 +55,7 @@ describe("Quién escribe", () => {
     });
     expect(screen.getByRole("link", { name: "Lucía" })).toHaveAttribute(
       "href",
-      "/@lucia",
+      "/es/@lucia",
     );
   });
 
@@ -91,7 +91,7 @@ describe("Me gusta de un comentario", () => {
     });
     expect(link).toHaveAttribute(
       "href",
-      "/entrar?siguiente=%2Flibros%2Fmi-libro",
+      "/es/entrar?siguiente=%2Flibros%2Fmi-libro",
     );
     expect(
       screen.queryByRole("button", { name: "Responder" }),

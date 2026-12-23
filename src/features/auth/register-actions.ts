@@ -30,6 +30,7 @@ import type {
   RegisterState,
   ResendCodeState,
 } from "@/features/auth/sign-in-model";
+import { actionPath } from "@/lib/i18n/action-language";
 
 function readRegistrationForm(
   formData: FormData,
@@ -86,7 +87,7 @@ async function finishSignup(
       return { status: "phoneFailed", next };
     }
   }
-  redirect(next);
+  redirect(await actionPath(next));
 }
 
 export async function register(

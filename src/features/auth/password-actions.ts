@@ -31,6 +31,7 @@ import {
   type RequestCodeState,
   type VerifyCodeState,
 } from "@/features/auth/sign-in-model";
+import { actionPath } from "@/lib/i18n/action-language";
 
 /** Correo de un `@usuario`; null si no existe; undefined si no se pudo buscar. */
 async function emailForUsername(
@@ -127,9 +128,11 @@ export async function signInWithPassword(
     return { status: "error", message: AUTH_MESSAGES.unknown, field: null };
   }
   redirect(
-    afterSignInPath(
-      { username: profile.username, hasChosenName: profile.name_chosen },
-      next,
+    await actionPath(
+      afterSignInPath(
+        { username: profile.username, hasChosenName: profile.name_chosen },
+        next,
+      ),
     ),
   );
 }
@@ -178,7 +181,7 @@ export async function verifyResetCode(
     logAuthFailure("verifyOtp (recuperación)", error);
     return { status: "error", message: authErrorMessage(error) };
   }
-  redirect(routes.accountPassword(next));
+  redirect(await actionPath(routes.accountPassword(next)));
 }
 
 /** Crear o cambiar la contraseña con la sesión abierta (también tras recuperarla). */
@@ -192,7 +195,8 @@ export async function updatePassword(
 
   const client = await createActionClient();
   const userId = await readSessionUserId(client);
-  if (userId === null) redirect(routes.signIn(routes.accountPassword(next)));
+  if (userId === null)
+    redirect(await actionPath(routes.signIn(routes.accountPassword(next))));
 
   const { error } = await client.auth.updateUser({ password: password.value });
   if (error) {

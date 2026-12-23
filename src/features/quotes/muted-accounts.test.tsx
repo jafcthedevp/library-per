@@ -42,7 +42,7 @@ describe("Cuentas silenciadas", () => {
     renderList([ana, luis], vi.fn<Unmute>());
     expect(screen.getByRole("link", { name: "@ana" })).toHaveAttribute(
       "href",
-      "/@ana",
+      "/es/@ana",
     );
     expect(stopButton("Luis")).toBeInTheDocument();
   });

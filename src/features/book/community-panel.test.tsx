@@ -13,7 +13,7 @@ import { renderSettled } from "@/test/render-settled";
 import { CommunityPanel } from "@/features/book/community-panel";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/libros/mi-libro",
+  usePathname: () => "/es/libros/mi-libro",
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -58,7 +58,7 @@ describe("Panel de comunidad del libro", () => {
       screen.getByRole("link", {
         name: "Me encantó · 3. Entra para reaccionar",
       }),
-    ).toHaveAttribute("href", "/entrar?siguiente=%2Flibros%2Fmi-libro");
+    ).toHaveAttribute("href", "/es/entrar?siguiente=%2Flibros%2Fmi-libro");
     expect(
       screen.getByRole("link", { name: "Me hizo reír. Entra para reaccionar" }),
     ).toBeInTheDocument();

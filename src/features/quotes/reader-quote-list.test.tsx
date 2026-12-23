@@ -18,7 +18,7 @@ import {
   type QuotePageResult,
 } from "@/features/quotes/reader-quote-model";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/perfil/lucia" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/es/perfil/lucia" }));
 
 const loadPage = vi.fn<(cursor: QuoteCursor) => Promise<QuotePageResult>>();
 
@@ -101,11 +101,11 @@ describe("Lista de Quotes de lectores", () => {
       screen.getByRole("link", { name: "Amor en Lima · Capítulo 2" }),
     ).toHaveAttribute(
       "href",
-      "/libros/amor-en-lima/leer/2#:~:text=Era%20tarde",
+      "/es/libros/amor-en-lima/leer/2#:~:text=Era%20tarde",
     );
     expect(screen.getByRole("link", { name: "Comentarios" })).toHaveAttribute(
       "href",
-      "/quotes/a/comentarios",
+      "/es/quotes/a/comentarios",
     );
     // En un perfil el nombre sobra.
     expect(screen.queryByRole("link", { name: /Lector/u })).toBeNull();
@@ -126,7 +126,7 @@ describe("Lista de Quotes de lectores", () => {
     );
     expect(screen.getByRole("link", { name: "Lucía" })).toHaveAttribute(
       "href",
-      "/@lucia",
+      "/es/@lucia",
     );
   });
 
@@ -160,7 +160,7 @@ describe("Me gusta con su número", () => {
     await renderList(page("a"), { viewer: ANONYMOUS });
     expect(
       screen.getByRole("link", { name: "Me gusta. Entra para dar Me gusta" }),
-    ).toHaveAttribute("href", "/entrar?siguiente=%2F%40lucia");
+    ).toHaveAttribute("href", "/es/entrar?siguiente=%2F%40lucia");
     expect(screen.queryByRole("button")).toBeNull();
   });
 

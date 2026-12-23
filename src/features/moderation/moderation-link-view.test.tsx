@@ -8,7 +8,7 @@ describe("ModerationLinkView", () => {
     render(<ModerationLinkView count={3} />);
     const link = screen.getByRole("link", { name: "Moderación, 3 pendientes" });
     expect(link).toHaveTextContent("Moderación · 3");
-    expect(link).toHaveAttribute("href", "/estudio/moderacion");
+    expect(link).toHaveAttribute("href", "/es/estudio/moderacion");
   });
 
   it("sin pendientes o sin el número, solo el nombre", () => {

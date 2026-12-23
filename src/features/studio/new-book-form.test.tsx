@@ -53,7 +53,7 @@ describe("Nuevo libro", () => {
     );
     expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute(
       "href",
-      "/estudio",
+      "/es/estudio",
     );
   });
 

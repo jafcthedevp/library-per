@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@/components/ui/link";
 
-import { publicPathname, routes } from "@/lib/routes";
+import { routes } from "@/lib/routes";
+import { useInternalPathname } from "@/lib/i18n/language-context";
 
 /** "Entrar" en la cabecera: al terminar se vuelve a la página actual. */
 export function SignInLink() {
-  const pathname = publicPathname(usePathname());
+  const pathname = useInternalPathname();
   return (
     <Link
       href={routes.signIn(pathname)}

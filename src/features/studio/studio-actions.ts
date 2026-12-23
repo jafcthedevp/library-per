@@ -71,6 +71,7 @@ import {
   readStudioQuery,
   studioFailureMessage,
 } from "@/features/studio/studio-session";
+import { actionPath } from "@/lib/i18n/action-language";
 
 /** Crea un libro propio con su capítulo 1 y abre ese capítulo. */
 export async function createBook(
@@ -105,7 +106,7 @@ export async function createBook(
   if (!result.ok) {
     return failed(studioFailureMessage("create-book", result.error));
   }
-  redirect(routes.studioChapter(result.value, 1));
+  redirect(await actionPath(routes.studioChapter(result.value, 1)));
 }
 
 /** Añade un capítulo en borrador al final del libro y lo abre. */
@@ -130,7 +131,7 @@ export async function createChapter(
       message: studioFailureMessage("create-chapter", result.error),
     };
   }
-  redirect(routes.studioChapter(bookSlug, result.value));
+  redirect(await actionPath(routes.studioChapter(bookSlug, result.value)));
 }
 
 /**

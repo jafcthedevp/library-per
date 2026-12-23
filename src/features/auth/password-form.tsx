@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useActionState, useLayoutEffect, useRef, useState } from "react";
 
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";

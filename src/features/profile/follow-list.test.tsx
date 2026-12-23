@@ -55,7 +55,7 @@ describe("Lista de seguidores", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Lector a @usuario_a" }),
-    ).toHaveAttribute("href", "/@usuario_a");
+    ).toHaveAttribute("href", "/es/@usuario_a");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByRole("button")).toBeNull();
   });

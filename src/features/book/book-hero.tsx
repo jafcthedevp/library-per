@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { PlayIcon } from "@/components/ui/icons";
 import {
   bookReadingMinutes,
