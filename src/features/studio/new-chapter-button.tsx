@@ -30,12 +30,12 @@ export function NewChapterButton({
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-[10px] border border-dashed border-stone-400 bg-transparent text-sm font-medium text-ink disabled:cursor-wait disabled:opacity-70"
+        className="min-h-11 w-full rounded-[10px] border border-dashed border-control bg-transparent text-sm font-medium text-fg disabled:cursor-wait disabled:opacity-70"
       >
         {pending ? "Creando capítulo…" : "+ Nuevo capítulo"}
       </button>
       {state.status === "error" && (
-        <p role="alert" className="mt-1.5 text-[13px] text-rose-ink-deep">
+        <p role="alert" className="mt-1.5 text-[13px] text-accent">
           {state.message}
         </p>
       )}

@@ -85,13 +85,13 @@ export function MutedAccounts({ muted, unmute }: MutedAccountsProps) {
         ref={headingRef}
         id={headingId}
         tabIndex={-1}
-        className="text-sm font-medium text-snow"
+        className="text-sm font-medium text-fg"
       >
         {MUTED_TITLE}
       </h2>
-      <p className="text-sm text-zinc-400">{MUTED_HINT}</p>
+      <p className="text-sm text-fg-muted">{MUTED_HINT}</p>
       {items.length === 0 ? (
-        <p className="text-sm text-zinc-300">{MUTED_EMPTY}</p>
+        <p className="text-sm text-fg-soft">{MUTED_EMPTY}</p>
       ) : (
         <ul className="flex list-none flex-col gap-1 p-0">
           {items.map((person) => (
@@ -99,16 +99,16 @@ export function MutedAccounts({ muted, unmute }: MutedAccountsProps) {
               <Avatar
                 reader={person}
                 size="lg"
-                toneClassName={avatarToneFor(person, "dark")}
+                toneClassName={avatarToneFor(person)}
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold text-snow">
+                <span className="block truncate font-semibold text-fg">
                   {person.displayName}
                 </span>
                 {person.username !== null && (
                   <Link
                     href={routes.profile(person.username)}
-                    className="block truncate text-sm text-zinc-400 underline-offset-2 hover:underline"
+                    className="block truncate text-sm text-fg-muted underline-offset-2 hover:underline"
                   >
                     @{person.username}
                   </Link>
@@ -125,7 +125,7 @@ export function MutedAccounts({ muted, unmute }: MutedAccountsProps) {
                 }}
                 aria-disabled={pending}
                 aria-label={`Dejar de silenciar a ${person.displayName}`}
-                className="min-h-11 shrink-0 cursor-pointer rounded-full border border-zinc-600 bg-transparent px-4 text-sm font-semibold text-snow hover:border-zinc-400 aria-disabled:cursor-wait aria-disabled:opacity-70"
+                className="min-h-11 shrink-0 cursor-pointer rounded-full border border-control bg-transparent px-4 text-sm font-semibold text-fg hover:border-fg aria-disabled:cursor-wait aria-disabled:opacity-70"
               >
                 Dejar de silenciar
               </button>
@@ -134,15 +134,15 @@ export function MutedAccounts({ muted, unmute }: MutedAccountsProps) {
         </ul>
       )}
       {muted.hasMore && (
-        <p className="text-sm text-zinc-400">Se muestran las más recientes.</p>
+        <p className="text-sm text-fg-muted">Se muestran las más recientes.</p>
       )}
       {notice !== null && (
         <p
           role={notice.tone === "error" ? "alert" : "status"}
           className={
             notice.tone === "error"
-              ? "text-sm text-rose"
-              : "text-sm text-zinc-200"
+              ? "text-sm text-accent"
+              : "text-sm text-fg-soft"
           }
         >
           {notice.text}

@@ -11,8 +11,8 @@ export default async function GalleryPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-night text-snow">
-      <SiteHeader />
+    <div className="min-h-screen bg-canvas text-fg">
+      <SiteHeader current="books" />
       <main>
         <Gallery
           shelves={{
@@ -21,17 +21,8 @@ export default async function GalleryPage() {
           }}
         />
       </main>
-      <footer
-        id="sobre"
-        className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-6 border-t border-zinc-800 px-8 pb-16"
-      >
-        <div className="max-w-[640px] pt-8">
-          <h2 className="mb-2 font-serif text-[28px] font-normal">Sobre mí</h2>
-          <p className="text-base leading-[1.55] text-zinc-400">
-            [Breve presentación del autor: quién eres, qué escribes y por qué]
-          </p>
-        </div>
-        <p className="mt-8 text-[13px] text-zinc-400">© {SITE_NAME}</p>
+      <footer className="mx-auto w-full max-w-[1320px] px-4 pb-10 text-[13px] text-fg-muted sm:px-8">
+        © {SITE_NAME}
       </footer>
     </div>
   );

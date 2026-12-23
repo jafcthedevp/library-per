@@ -21,11 +21,11 @@ export const metadata: Metadata = { title: "Quotes" };
 /** Para ti (spec 0007): con sesión se calcula para cada persona, así que va en Suspense. */
 export default function QuotesPage() {
   return (
-    <div className="bg-night">
+    <div className="bg-canvas">
       <Suspense
         fallback={
           <div className="flex min-h-dvh items-center justify-center">
-            <LoadingText className="text-zinc-400" />
+            <LoadingText className="text-fg-muted" />
           </div>
         }
       >

@@ -31,22 +31,22 @@ import { useInternalPathname } from "@/lib/i18n/language-context";
 
 const toneStyles = {
   dark: {
-    toggle: "min-h-11 border-zinc-600 text-snow",
-    label: "text-zinc-200",
-    input: "border-zinc-700 bg-night text-snow placeholder:text-zinc-400",
-    primary: "border-snow bg-snow text-night",
-    secondary: "border-zinc-600 bg-transparent text-snow",
-    note: "text-zinc-400",
-    error: "text-rose",
+    toggle: "min-h-11 border-control text-fg",
+    label: "text-fg-soft",
+    input: "border-control bg-canvas text-fg placeholder:text-fg-muted",
+    primary: "border-fg bg-fg text-canvas",
+    secondary: "border-control bg-transparent text-fg",
+    note: "text-fg-muted",
+    error: "text-accent",
   },
   light: {
-    toggle: "min-h-12 border-stone-400 text-zinc-900",
-    label: "text-zinc-800",
-    input: "border-stone-300 bg-white text-zinc-900 placeholder:text-stone-500",
-    primary: "border-zinc-900 bg-zinc-900 text-white",
-    secondary: "border-stone-400 bg-transparent text-zinc-900",
-    note: "text-stone-600",
-    error: "text-rose-ink-deep",
+    toggle: "min-h-12 border-control text-fg",
+    label: "text-fg",
+    input: "border-control bg-surface text-fg placeholder:text-fg-muted",
+    primary: "border-fg bg-fg text-canvas",
+    secondary: "border-control bg-transparent text-fg",
+    note: "text-fg-muted",
+    error: "text-accent",
   },
 } as const satisfies Record<CommentTone, Record<string, string>>;
 

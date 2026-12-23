@@ -10,7 +10,7 @@ export function ModerationLinkView({ count }: { count: number | null }) {
     <Link
       href={routes.studioModeration()}
       aria-label={label}
-      className="flex min-h-11 items-center rounded-[10px] px-3 text-sm text-ink underline-offset-2 hover:underline"
+      className="flex min-h-11 items-center rounded-[10px] px-3 text-sm text-fg underline-offset-2 hover:underline"
     >
       {text}
     </Link>

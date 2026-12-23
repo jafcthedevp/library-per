@@ -32,13 +32,15 @@ describe("Marco del lector", () => {
     ).toHaveAttribute("href", "/es/libros/libro-01");
   });
 
-  it("alterna entre modo claro y oscuro", async () => {
+  it("sigue el tema del sitio hasta que se elige otro para leer", async () => {
     const user = userEvent.setup();
     const root = renderShell();
+    expect(root).not.toHaveAttribute("data-theme");
+
+    await user.click(screen.getByRole("button", { name: "Modo claro" }));
     expect(root).toHaveAttribute("data-theme", "light");
 
     await user.click(screen.getByRole("button", { name: "Modo oscuro" }));
-
     expect(root).toHaveAttribute("data-theme", "dark");
     expect(screen.getByRole("button", { name: "Modo claro" })).toHaveAttribute(
       "aria-pressed",

@@ -284,7 +284,7 @@ export function ChapterActions({
   };
 
   const secondary =
-    "min-h-11 rounded-[10px] border border-sand-border bg-white px-4 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60";
+    "min-h-11 rounded-[10px] border border-control bg-surface px-4 text-sm text-fg disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -315,14 +315,14 @@ export function ChapterActions({
           {offer.publish !== null && (
             <>
               {publishReason !== null && (
-                <p className="text-[13px] text-ink-muted">{publishReason}</p>
+                <p className="text-[13px] text-fg-muted">{publishReason}</p>
               )}
               <button
                 ref={publishRef}
                 type="button"
                 disabled={blocked || publishReason !== null}
                 onClick={() => open("publish")}
-                className="min-h-11 rounded-[10px] border-0 bg-ink px-[18px] text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-11 rounded-[10px] border-0 bg-fg px-[18px] text-sm font-semibold text-canvas disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {offer.publish === "changes"
                   ? "Publicar cambios"
@@ -339,7 +339,7 @@ export function ChapterActions({
           onCancel={() => cancel(mode.action)}
           pending={mode.kind === "running" || saving}
           className="max-w-md text-sm"
-          buttonClassName="border-sand-border bg-white text-ink"
+          buttonClassName="border-control bg-surface text-fg"
         />
       )}
       {notice !== null && (
@@ -349,7 +349,7 @@ export function ChapterActions({
           role={notice.kind === "error" ? "alert" : "status"}
           className={cn(
             "basis-full text-right text-[13px]",
-            notice.kind === "error" ? "text-rose-ink-deep" : "text-moss",
+            notice.kind === "error" ? "text-accent" : "text-success",
           )}
         >
           {notice.message}

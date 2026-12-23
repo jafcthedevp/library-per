@@ -6,12 +6,12 @@ export function CommentsSheetLoading() {
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col pt-[180px]">
       <section
         aria-labelledby="comentarios-cargando"
-        className="flex min-h-[650px] flex-1 flex-col gap-4 rounded-t-[22px] bg-stone-50 px-4 pt-7 text-zinc-900"
+        className="flex min-h-[650px] flex-1 flex-col gap-4 rounded-t-[22px] bg-surface px-4 pt-7 text-fg"
       >
         <h1 id="comentarios-cargando" className="text-[17px] font-semibold">
           Comentarios
         </h1>
-        <LoadingText className="text-stone-600" />
+        <LoadingText className="text-fg-muted" />
       </section>
     </div>
   );

@@ -1,55 +1,101 @@
 @import "tailwindcss";
 
 /*
- * Tokens de diseño del sitio (fuente: maqueta "Jflores – Maquetación de pantallas").
- * Regla: ningún color en hexadecimal dentro de los componentes; se usan estos tokens
- * (o la paleta zinc de Tailwind, que coincide con la maqueta).
+ * Tokens de diseño del sitio (specs 0005 y 0010).
+ * Regla: ningún color en hexadecimal dentro de los componentes. Los colores se nombran por
+ * su función (`canvas`, `fg`, `line`…) y cada uno tiene dos valores, oscuro y claro, según
+ * el `data-theme` más cercano. Lo que va sobre una portada lleva `data-theme="dark"`: ahí
+ * manda la imagen y no cambia con el tema.
  * Única excepción: colores que vienen de los datos (portada de cada libro).
  */
-@theme {
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-fg-muted: var(--fg-muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-accent-wash: var(--accent-wash);
+  --color-accent-ink: var(--accent-ink);
+  --color-gold: var(--gold);
+  --color-success: var(--success);
+  --color-success-wash: var(--success-wash);
+  --color-warning: var(--warning);
+  --color-warning-wash: var(--warning-wash);
+  --color-highlight: var(--highlight);
+
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, ui-serif, serif;
+  --font-display: var(--font-poiret), var(--font-inter), sans-serif;
+}
 
-  /* Superficies oscuras: galería, vista del libro, feed */
+/*
+ * Windows suaviza la letra con subpíxeles de color; en un trazo tan fino se ven como flecos.
+ * En una capa propia el navegador usa solo grises.
+ */
+@utility font-display {
+  font-family: var(--font-display);
+  will-change: transform;
+}
+
+/* Oscuro: el tema por defecto, también sin JavaScript. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #000000;
+  --surface: #141416;
+  --surface-strong: #232326;
+  --fg: #f4f4f5;
+  --fg-soft: #cfcfd6;
+  --fg-muted: #a1a1aa;
+  --line: #2e2e33;
+  --control: #75757e;
+  --accent: #f0909e;
+  --accent-wash: #4a2a30;
+  --accent-ink: #f7c7cf;
+  --gold: #e3b96a;
+  --success: #9fd3a2;
+  --success-wash: #1d3320;
+  --warning: #f0c48a;
+  --warning-wash: #3b2a14;
+  --highlight: rgb(194 64 90 / 0.22);
+}
+
+/* Claro: la misma sala con las luces encendidas. */
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f7f4ee;
+  --surface: #fffdf9;
+  --surface-strong: #eae4da;
+  --fg: #1c1a19;
+  --fg-soft: #35312e;
+  --fg-muted: #5f5954;
+  --line: #d9d1c5;
+  --control: #7f766d;
+  --accent: #9b2c44;
+  --accent-wash: #f1e3e6;
+  --accent-ink: #8e2a3e;
+  --gold: #7a4b12;
+  --success: #2f5e32;
+  --success-wash: #e3efe3;
+  --warning: #7a4b12;
+  --warning-wash: #f3e8d9;
+  --highlight: rgb(194 64 90 / 0.1);
+}
+
+@theme {
+  /* Fijos: sobre portadas y colores de los libros. */
   --color-night: #0e0e10;
-  --color-night-raised: #18181b;
-  --color-night-panel: #232326;
   --color-snow: #f2f2f2;
-  --color-snow-soft: #f7f7f7;
-
-  /* Acentos */
-  --color-rose: #f0909e;
-  --color-rose-deep: #4a2a30;
-  --color-rose-soft: #f7c7cf;
-  --color-rose-ink: #a3324a;
-  --color-rose-ink-deep: #8e2a3e;
-  --color-rose-wash: #f1e3e6;
-  --color-gold: #e3b96a;
   --color-crimson: #c2405a;
-  --color-clay-wash: #f6eee9;
-  --color-clay-ink: #8a4a30;
-
-  /* Superficies claras: lector, citar, estudio */
-  --color-paper: #fbf8f4;
-  --color-paper-strong: #f1ece6;
-  --color-paper-studio: #f5f3f0;
-  --color-ink: #1c1a19;
-  --color-ink-muted: #6b6560;
-  --color-sand-line: #e4ddd5;
-  --color-sand-subtle: #eee8e1;
-  --color-sand-border: #d6cec4;
-  --color-moss: #4d7a4f;
-  --color-moss-wash: #e3efe3;
-  --color-moss-ink: #2f5e32;
-  --color-amber-wash: #f3e8d9;
-  --color-amber-ink: #7a4b12;
-
-  /* Avatares de lectores */
   --color-avatar-wine: #4a2a30;
   --color-avatar-teal: #2a3e40;
-  --color-avatar-rose: #e7d3d6;
-  --color-avatar-sky: #d9e4e5;
-  --color-avatar-lilac: #ddd9ec;
+
+  /* La curva de la galería; también la respuesta de los botones. */
+  --ease-stage: cubic-bezier(0.4, 0, 0.2, 1);
 
   --animate-book-zoom: book-zoom 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-panel-slide: panel-slide 0.5s ease 0.2s both;
@@ -77,32 +123,11 @@
   }
 }
 
-/* Tema del lector: claro por defecto, oscuro con data-theme="dark" */
-@theme inline {
-  --color-reader-bg: var(--reader-bg);
-  --color-reader-fg: var(--reader-fg);
-  --color-reader-muted: var(--reader-muted);
-  --color-reader-line: var(--reader-line);
-  --color-reader-current: var(--reader-current);
-  --color-reader-highlight: var(--reader-highlight);
-}
-
-.reader-theme {
-  --reader-bg: var(--color-paper);
-  --reader-fg: var(--color-ink);
-  --reader-muted: var(--color-ink-muted);
-  --reader-line: var(--color-sand-line);
-  --reader-current: var(--color-paper-strong);
-  --reader-highlight: rgb(194 64 90 / 0.1);
-}
-
-.reader-theme[data-theme="dark"] {
-  --reader-bg: #141416;
-  --reader-fg: #ececec;
-  --reader-muted: var(--color-zinc-400);
-  --reader-line: #33333a;
-  --reader-current: var(--color-zinc-800);
-  --reader-highlight: rgb(194 64 90 / 0.18);
+html {
+  /* Poiret One tiene un solo peso: nunca se engrosa artificialmente. */
+  font-synthesis: style;
+  /* La cabecera fija no tapa el elemento con foco (WCAG 2.4.11). */
+  scroll-padding-top: 5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

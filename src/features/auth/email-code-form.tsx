@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button-styles";
 import {
   useActionState,
   useId,
@@ -15,11 +16,7 @@ import {
   type RequestCodeState,
   type VerifyCodeState,
 } from "@/features/auth/sign-in-model";
-import {
-  FieldError,
-  fieldClassName,
-  primaryButtonClassName,
-} from "@/features/auth/form-styles";
+import { FieldError, fieldClassName } from "@/features/auth/form-styles";
 
 type RequestCodeAction = (
   previous: RequestCodeState,
@@ -151,7 +148,7 @@ function EmailStep({
   return (
     <form action={requestAction} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-2">
-        <label htmlFor={inputId} className="text-sm font-medium text-snow">
+        <label htmlFor={inputId} className="text-sm font-medium text-fg">
           Correo
         </label>
         <input
@@ -172,7 +169,7 @@ function EmailStep({
       <button
         type="submit"
         disabled={requesting}
-        className={primaryButtonClassName}
+        className={buttonClassName("primary")}
       >
         {requesting ? "Enviando…" : "Enviarme un código"}
       </button>

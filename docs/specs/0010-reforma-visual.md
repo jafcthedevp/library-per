@@ -1,6 +1,6 @@
 # 0010 · Reforma visual y de movimiento
 
-- **Estado:** Aprobada (2026-12-23)
+- **Estado:** En curso (aprobada el 2026-12-23)
 - **Fecha:** 2026-12-22
 - **Depende de:** 0001 (pantallas), 0005 (sistema de diseño), 0007 (funciones de Para ti)
 - **Maqueta interactiva (escritorio):** https://claude.ai/artifact/SaB9j4bwyntXQnw8Nh5iLS
@@ -274,6 +274,18 @@ navegador a 1440 y 390 px, con teclado.
   (vacías, inválidas), avanzar y volver en el feed.
 - Integración: lista de capítulos, tema recordado, índice en móvil, "Anterior", errores.
 - E2E: pendiente (Playwright no está instalado); las transiciones se revisan en navegador.
+
+## Resultado del bloque 1 (2026-12-23)
+
+- Hecho: tokens por función con tema claro y oscuro en todo el sitio, selector de tema, Poiret One,
+  cabecera compartida (galería, ficha, hilo, acceso, perfiles), botones, esqueletos (lector y
+  acceso) y página de error.
+- `BookArt` pasa al bloque 2, que es donde se usa. Los demás esqueletos y las transiciones entre
+  páginas llegan con cada pantalla.
+- Una sola página de error: al compartir colores, ya no hacen falta una de noche y otra de papel.
+- "Sobre mí" ya no se muestra (era un texto de relleno).
+- Quotes, el lector y el Estudio siguen el tema, pero reciben la cabecera con el selector en sus bloques.
+- El Estudio y las pantallas con cuenta abierta están sin revisar en navegador: falta una sesión.
 
 ## Decisiones y desviaciones
 

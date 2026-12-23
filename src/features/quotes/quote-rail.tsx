@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 /** Botones y enlaces del carril lateral del feed (icono redondo con su nombre debajo). */
 export const railItemClass =
-  "flex w-16 cursor-pointer flex-col items-center gap-1 border-0 bg-transparent text-[11px] font-medium text-snow-soft no-underline";
+  "flex w-16 cursor-pointer flex-col items-center gap-1 border-0 bg-transparent text-[11px] font-medium text-fg no-underline";
 
 export function RailIcon({ children }: { children: ReactNode }) {
   return (

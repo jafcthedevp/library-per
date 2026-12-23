@@ -17,7 +17,7 @@ interface ProfileHeaderProps {
 }
 
 const countClassName =
-  "inline-flex min-h-11 items-center text-zinc-300 no-underline hover:text-white hover:underline";
+  "inline-flex min-h-11 items-center text-fg-soft no-underline hover:text-fg hover:underline";
 
 /** Cabecera del perfil: iniciales, nombre, `@usuario`, biografía, conteos y la acción. */
 export function ProfileHeader({ profile, action }: ProfileHeaderProps) {
@@ -30,25 +30,25 @@ export function ProfileHeader({ profile, action }: ProfileHeaderProps) {
       <Avatar
         reader={profile}
         size="xl"
-        toneClassName={avatarToneFor(profile, "dark")}
+        toneClassName={avatarToneFor(profile)}
       />
       <div className="min-w-0 flex-1">
         <h1
           id="perfil-nombre"
-          className="font-serif text-[34px] leading-tight font-normal break-words"
+          className="font-display text-[34px] leading-tight break-words"
         >
           {displayName}
         </h1>
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-zinc-400">
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-fg-muted">
           <span>@{username}</span>
           {profile.isAuthor && (
-            <span className="rounded-full bg-rose-deep px-2 py-0.5 text-[11px] font-semibold text-rose-soft">
+            <span className="rounded-full bg-accent-wash px-2 py-0.5 text-[11px] font-semibold text-accent-ink">
               Autor
             </span>
           )}
         </p>
         {bio !== null && (
-          <p className="mt-4 leading-relaxed break-words whitespace-pre-line text-zinc-200">
+          <p className="mt-4 leading-relaxed break-words whitespace-pre-line text-fg-soft">
             {bio}
           </p>
         )}

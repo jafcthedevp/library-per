@@ -7,8 +7,9 @@ import {
   FONT_SIZES,
   nextFontSize,
   type FontSizeId,
-  type ReaderTheme,
 } from "@/features/reader/reader-model";
+import type { Theme } from "@/lib/theme/theme-model";
+import { useSiteTheme } from "@/lib/theme/theme-store";
 
 interface ReaderShellProps {
   backHref: string;
@@ -28,19 +29,21 @@ export function ReaderShell({
   progressPercent,
   children,
 }: ReaderShellProps) {
-  const [theme, setTheme] = useState<ReaderTheme>("light");
+  // Sin elegir nada aquí, el lector sigue el tema del sitio.
+  const [ownTheme, setOwnTheme] = useState<Theme | null>(null);
+  const siteTheme = useSiteTheme();
   const [fontSize, setFontSize] = useState<FontSizeId>("normal");
-  const isDark = theme === "dark";
+  const isDark = (ownTheme ?? siteTheme) === "dark";
   const fontSizeConfig =
     FONT_SIZES.find((size) => size.id === fontSize) ?? FONT_SIZES[0];
 
   return (
     <div
-      data-theme={theme}
+      data-theme={ownTheme ?? undefined}
       style={{ "--reader-text-size": fontSizeConfig.size }}
-      className="reader-theme min-h-screen bg-reader-bg font-sans text-reader-fg transition-colors duration-300"
+      className="min-h-screen bg-canvas font-sans text-fg transition-colors duration-300"
     >
-      <header className="relative flex flex-wrap items-center justify-between gap-3 border-b border-reader-line px-6 py-3.5">
+      <header className="relative flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-3.5">
         <Link
           href={backHref}
           className="flex min-h-11 items-center gap-1.5 text-sm text-inherit no-underline hover:opacity-80"
@@ -49,8 +52,8 @@ export function ReaderShell({
           Volver al libro
         </Link>
         <div className="text-center">
-          <p className="font-serif text-lg">{bookTitle}</p>
-          <p className="text-xs text-reader-muted">
+          <p className="font-display text-xl">{bookTitle}</p>
+          <p className="text-xs text-fg-muted">
             Capítulo {position} de {totalChapters} · {progressPercent} % leído
           </p>
         </div>
@@ -59,15 +62,15 @@ export function ReaderShell({
             type="button"
             onClick={() => setFontSize(nextFontSize)}
             aria-label={`Tamaño de letra: ${fontSizeConfig.label}`}
-            className="size-11 cursor-pointer rounded-[10px] border border-reader-line bg-transparent font-serif text-[15px] font-semibold text-inherit"
+            className="size-11 cursor-pointer rounded-[10px] border border-line bg-transparent font-serif text-[15px] font-semibold text-inherit"
           >
             Aa
           </button>
           <button
             type="button"
             aria-pressed={isDark}
-            onClick={() => setTheme(isDark ? "light" : "dark")}
-            className="h-11 cursor-pointer rounded-[10px] border border-reader-line bg-transparent px-3.5 text-[13px] font-medium text-inherit"
+            onClick={() => setOwnTheme(isDark ? "light" : "dark")}
+            className="h-11 cursor-pointer rounded-[10px] border border-line bg-transparent px-3.5 text-[13px] font-medium text-inherit"
           >
             {isDark ? "Modo claro" : "Modo oscuro"}
           </button>

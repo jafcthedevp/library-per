@@ -55,11 +55,11 @@ async function RegisterContent({
         confirmSignup={confirmSignup}
         resendSignupCode={resendSignupCode}
       />
-      <p className="mt-6 text-sm text-zinc-400">
+      <p className="mt-6 text-sm text-fg-muted">
         ¿Ya tienes cuenta?{" "}
         <Link
           href={routes.signIn(next)}
-          className="text-snow underline underline-offset-4"
+          className="text-fg underline underline-offset-4"
         >
           Entrar
         </Link>

@@ -97,10 +97,10 @@ const GENRE_INVITE_KEY = "para-ti-invitacion-generos";
 const LOADING_MORE = "Cargando más Quotes…";
 
 const emptyLinkClassName =
-  "inline-flex min-h-11 items-center rounded-full border border-white/45 px-6 text-[15px] text-snow no-underline";
+  "inline-flex min-h-11 items-center rounded-full border border-white/45 px-6 text-[15px] text-fg no-underline";
 
 const readLinkClassName =
-  "flex h-[52px] items-center justify-center rounded-full bg-snow-soft text-[15px] font-semibold text-zinc-900 no-underline";
+  "flex h-[52px] items-center justify-center rounded-full bg-fg text-[15px] font-semibold text-canvas no-underline";
 
 interface BookTab extends FeedTab {
   bookId: string;
@@ -197,7 +197,7 @@ export function QuoteFeed({
 
   if (scope === "for-you" && firstPage.items.length === 0 && atEnd) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-night p-8 text-center text-snow">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-canvas p-8 text-center text-fg">
         <p>Todavía no hay Quotes publicados.</p>
         <Link href={routes.quotesFollowing()} className={emptyLinkClassName}>
           Ver los de quienes sigues
@@ -420,7 +420,8 @@ export function QuoteFeed({
 
   return (
     <div
-      className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col overflow-hidden bg-night text-snow-soft transition-colors duration-400"
+      data-theme="dark"
+      className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col overflow-hidden bg-canvas text-fg transition-colors duration-400"
       style={
         current
           ? { backgroundColor: deepCoverColor(current.coverColor) }
@@ -446,7 +447,7 @@ export function QuoteFeed({
           <FeedEnd scope={scope} headingRef={endRef} />
         ) : (
           <main className="flex flex-1 items-center justify-center p-8">
-            <p role="status" className="text-zinc-300">
+            <p role="status" className="text-fg-soft">
               {LOADING_MORE}
             </p>
           </main>
@@ -458,7 +459,7 @@ export function QuoteFeed({
             tabIndex={-1}
             className="mx-6 mt-[130px] flex flex-col items-start gap-3"
           >
-            <p className="text-[17px] text-snow">{DISMISSED_NOTICE}</p>
+            <p className="text-[17px] text-fg">{DISMISSED_NOTICE}</p>
             <button
               type="button"
               onClick={() => undoDismiss(current)}
@@ -494,11 +495,11 @@ export function QuoteFeed({
             )}
           >
             {scope === "for-you" && (
-              <p className="mb-2 text-[13px] text-zinc-100">
+              <p className="mb-2 text-[13px] text-fg">
                 {feedReasonLabel(current.reason)}
               </p>
             )}
-            <p className="mb-4 text-xs tracking-[0.1em] text-zinc-200 uppercase">
+            <p className="mb-4 text-xs tracking-[0.1em] text-fg-soft uppercase">
               Libro {current.bookNumberLabel} · {current.category} · Cap.{" "}
               {current.chapterNumber}
             </p>
@@ -507,7 +508,7 @@ export function QuoteFeed({
             </blockquote>
             <QuoteAuthorship item={current} />
             {current.fragmentMissing && (
-              <p className="mt-4 text-sm text-zinc-200">
+              <p className="mt-4 text-sm text-fg-soft">
                 {FRAGMENT_MISSING_NOTICE}
               </p>
             )}
@@ -580,8 +581,8 @@ export function QuoteFeed({
             onNext={goNext}
           >
             <div>
-              <p className="font-serif text-[22px]">{current.bookTitle}</p>
-              <p className="mt-0.5 text-sm text-zinc-300">
+              <p className="font-display text-[22px]">{current.bookTitle}</p>
+              <p className="mt-0.5 text-sm text-fg-soft">
                 Capítulo {current.chapterNumber} · {current.chapterTitle}
               </p>
             </div>
@@ -611,15 +612,12 @@ function FeedFooter({
 }: FeedFooterProps) {
   return (
     <div className="mt-auto flex flex-col gap-3 px-4 pb-5">
-      <p
-        role="status"
-        className="min-h-5 text-center text-[13px] text-zinc-200"
-      >
+      <p role="status" className="min-h-5 text-center text-[13px] text-fg-soft">
         {status}
       </p>
       {children}
       <div className="flex items-center justify-between">
-        <span className="text-[13px] text-zinc-200">
+        <span className="text-[13px] text-fg-soft">
           {position} · desliza para ver más
         </span>
         <button
@@ -628,7 +626,7 @@ function FeedFooter({
           aria-label="Siguiente fragmento"
           // Sin `disabled`: al deshabilitarse perdería el foco mientras carga.
           aria-disabled={waitingForMore}
-          className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-transparent text-snow-soft aria-disabled:cursor-wait aria-disabled:opacity-70"
+          className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-transparent text-fg aria-disabled:cursor-wait aria-disabled:opacity-70"
         >
           <ChevronDownIcon size={20} />
         </button>
@@ -643,17 +641,17 @@ function QuoteAuthorship({ item }: { item: FeedItem }) {
   if (username === null) return null;
   return (
     <>
-      <p className="mt-3 text-sm text-zinc-200">
+      <p className="mt-3 text-sm text-fg-soft">
         Publicado por{" "}
         <Link
           href={routes.profile(username)}
-          className="inline-flex min-h-11 items-center text-snow underline underline-offset-2"
+          className="inline-flex min-h-11 items-center text-fg underline underline-offset-2"
         >
           @{username}
         </Link>
       </p>
       {item.note !== null && (
-        <p className="text-[15px] leading-relaxed text-zinc-100">{item.note}</p>
+        <p className="text-[15px] leading-relaxed text-fg">{item.note}</p>
       )}
     </>
   );
@@ -685,12 +683,8 @@ interface FeedEndProps {
 /** El final de una pestaña: ya no hay más Quotes que mostrar. */
 function FeedEnd({ scope, headingRef }: FeedEndProps) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center text-snow">
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="font-serif text-[24px] font-normal"
-      >
+    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center text-fg">
+      <h1 ref={headingRef} tabIndex={-1} className="font-display text-[24px]">
         {scope === "for-you"
           ? "Ya viste todos los Quotes por ahora"
           : "Ya viste todos los Quotes de este libro"}
@@ -700,7 +694,7 @@ function FeedEnd({ scope, headingRef }: FeedEndProps) {
           Ver los de quienes sigues
         </Link>
       ) : (
-        <p className="text-zinc-300">Sigue con otros libros en Para ti.</p>
+        <p className="text-fg-soft">Sigue con otros libros en Para ti.</p>
       )}
       <Link href={routes.gallery()} className={emptyLinkClassName}>
         Ir a los libros

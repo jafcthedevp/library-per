@@ -8,8 +8,8 @@ import {
 } from "@/features/comments/comment-model";
 
 const toneStyles = {
-  dark: { list: "gap-[18px]", note: "text-xs text-zinc-400" },
-  light: { list: "gap-5", note: "text-[13px] text-stone-600" },
+  dark: { list: "gap-[18px]", note: "text-xs text-fg-muted" },
+  light: { list: "gap-5", note: "text-[13px] text-fg-muted" },
 } as const satisfies Record<CommentTone, Record<string, string>>;
 
 interface CommentListProps {

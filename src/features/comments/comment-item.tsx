@@ -46,32 +46,32 @@ const toneStyles = {
   dark: {
     avatarSize: "md",
     replyAvatarSize: "sm",
-    authorBadge: "bg-rose-deep text-rose-soft",
-    meta: "text-zinc-400",
-    body: "text-sm text-zinc-200",
-    replyBody: "text-[13px] text-zinc-200",
-    citationBox: "bg-night-panel",
+    authorBadge: "bg-accent-wash text-accent-ink",
+    meta: "text-fg-muted",
+    body: "text-sm text-fg-soft",
+    replyBody: "text-[13px] text-fg-soft",
+    citationBox: "bg-surface-strong",
     citationText: "text-[15px]",
-    citationSource: "text-[11px] text-zinc-400",
-    threadToggle: "text-rose",
-    action: "text-zinc-400",
-    error: "text-rose",
-    name: "text-snow",
+    citationSource: "text-[11px] text-fg-muted",
+    threadToggle: "text-accent",
+    action: "text-fg-muted",
+    error: "text-accent",
+    name: "text-fg",
   },
   light: {
     avatarSize: "lg",
     replyAvatarSize: "sm",
-    authorBadge: "bg-rose-wash text-rose-ink-deep",
-    meta: "text-stone-500",
+    authorBadge: "bg-accent-wash text-accent",
+    meta: "text-fg-muted",
     body: "text-[15px]",
     replyBody: "text-sm",
-    citationBox: "bg-paper-strong",
+    citationBox: "bg-surface-strong",
     citationText: "text-base",
-    citationSource: "text-xs text-stone-600",
-    threadToggle: "text-rose-ink",
-    action: "text-stone-600",
-    error: "text-rose-ink-deep",
-    name: "text-zinc-900",
+    citationSource: "text-xs text-fg-muted",
+    threadToggle: "text-accent",
+    action: "text-fg-muted",
+    error: "text-accent",
+    name: "text-fg",
   },
 } as const satisfies Record<CommentTone, Record<string, unknown>>;
 
@@ -292,7 +292,7 @@ function ReplyItem({ reply, tone }: { reply: Comment; tone: CommentTone }) {
       <Avatar
         reader={reply.author}
         size={styles.replyAvatarSize}
-        toneClassName={avatarToneFor(reply.author, tone)}
+        toneClassName={avatarToneFor(reply.author)}
       />
       <div className="min-w-0 flex-1">
         <CommentHeader
@@ -360,7 +360,7 @@ export function CommentItem({
       <Avatar
         reader={comment.author}
         size={styles.avatarSize}
-        toneClassName={avatarToneFor(comment.author, tone)}
+        toneClassName={avatarToneFor(comment.author)}
       />
       <div className="min-w-0 flex-1">
         <CommentHeader

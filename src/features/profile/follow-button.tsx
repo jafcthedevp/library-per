@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button-styles";
 import { Link } from "@/components/ui/link";
 import { Suspense, use, useOptimistic, useState, useTransition } from "react";
 
@@ -18,11 +19,8 @@ interface FollowButtonProps {
   ) => Promise<CommunityActionResult>;
 }
 
-const PILL =
-  "inline-flex min-h-11 min-w-32 items-center justify-center rounded-full border px-6 text-sm font-semibold no-underline";
-const FILLED = "border-snow bg-snow text-night hover:bg-white";
-const OUTLINED =
-  "border-zinc-600 bg-transparent text-snow hover:border-zinc-400";
+const FILLED = cn(buttonClassName("primary"), "min-w-32");
+const OUTLINED = cn(buttonClassName("secondary"), "min-w-32");
 
 /**
  * Seguir / Siguiendo. Sin sesión lleva a entrar y vuelve al perfil; una cuenta sin
@@ -32,7 +30,7 @@ export function FollowButton(props: FollowButtonProps) {
   return (
     <Suspense
       fallback={
-        <span aria-hidden="true" className={cn(PILL, OUTLINED, "opacity-60")} />
+        <span aria-hidden="true" className={cn(OUTLINED, "opacity-60")} />
       }
     >
       <FollowForViewer {...props} />
@@ -54,7 +52,7 @@ function FollowForViewer({
 
   if (viewer.kind === "member" && viewer.id === person.id) {
     return (
-      <Link href={routes.accountProfile()} className={cn(PILL, OUTLINED)}>
+      <Link href={routes.accountProfile()} className={OUTLINED}>
         Editar perfil
       </Link>
     );
@@ -68,7 +66,7 @@ function FollowForViewer({
             ? routes.signIn(profile)
             : routes.accountComplete(profile)
         }
-        className={cn(PILL, FILLED)}
+        className={FILLED}
       >
         Seguir {toPerson}
       </Link>
@@ -91,12 +89,12 @@ function FollowForViewer({
         type="button"
         aria-pressed={following}
         onClick={toggle}
-        className={cn(PILL, "cursor-pointer", following ? OUTLINED : FILLED)}
+        className={cn("cursor-pointer", following ? OUTLINED : FILLED)}
       >
         {following ? "Siguiendo" : "Seguir"} {toPerson}
       </button>
       {error !== null && (
-        <p role="alert" className="text-sm text-rose">
+        <p role="alert" className="text-sm text-accent">
           {error}
         </p>
       )}

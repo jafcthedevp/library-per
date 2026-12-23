@@ -12,7 +12,9 @@ import { UserMenu } from "@/features/auth/user-menu";
  */
 export function HeaderAccount() {
   return (
-    <Suspense fallback={<div aria-hidden="true" className="h-11 w-24" />}>
+    <Suspense
+      fallback={<div aria-hidden="true" className="h-11 w-19 sm:w-21" />}
+    >
       <AccountArea />
     </Suspense>
   );

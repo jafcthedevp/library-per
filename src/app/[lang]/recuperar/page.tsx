@@ -54,10 +54,10 @@ async function PasswordResetContent({
         codeSubmitLabel="Continuar"
         codePendingLabel="Comprobando…"
       />
-      <p className="mt-6 text-sm text-zinc-400">
+      <p className="mt-6 text-sm text-fg-muted">
         <Link
           href={routes.signIn(next)}
-          className="text-snow underline underline-offset-4"
+          className="text-fg underline underline-offset-4"
         >
           Volver a entrar
         </Link>

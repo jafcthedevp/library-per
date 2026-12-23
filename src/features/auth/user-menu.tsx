@@ -17,7 +17,7 @@ interface UserMenuProps {
 }
 
 const itemClassName =
-  "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-snow no-underline hover:bg-night-panel";
+  "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-fg no-underline hover:bg-surface-strong";
 
 /**
  * Menú de la cuenta en la cabecera (spec 0003): botón que despliega los enlaces.
@@ -39,20 +39,20 @@ export function UserMenu({
         {...buttonProps}
         type="button"
         aria-label={`Cuenta de ${displayName}`}
-        className="flex size-11 items-center justify-center rounded-full bg-avatar-wine text-[13px] font-semibold text-snow hover:outline-2 hover:outline-zinc-500"
+        className="flex size-11 items-center justify-center rounded-full bg-avatar-wine text-[13px] font-semibold text-snow hover:outline-2 hover:outline-control"
       >
         <span aria-hidden="true">{initials}</span>
       </button>
       <div
         {...panelProps}
-        className="absolute right-0 z-20 mt-2 w-60 rounded-2xl border border-zinc-700 bg-night-raised p-2 shadow-xl"
+        className="absolute right-0 z-20 mt-2 w-60 rounded-2xl border border-control bg-surface p-2 shadow-xl"
       >
         <div className="px-3 py-2">
-          <p className="truncate text-sm font-semibold text-snow">
+          <p className="truncate text-sm font-semibold text-fg">
             {displayName}
           </p>
           {username !== null ? (
-            <p className="truncate text-sm text-zinc-400">@{username}</p>
+            <p className="truncate text-sm text-fg-muted">@{username}</p>
           ) : null}
         </div>
         <ul className="flex flex-col">

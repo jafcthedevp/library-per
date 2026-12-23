@@ -27,7 +27,7 @@ const shelfIntro: Record<
 > = {
   mine: {
     eyebrow: "Biblioteca personal",
-    eyebrowClass: "text-rose",
+    eyebrowClass: "text-accent",
     title: "Romance, anécdotas e historias",
     text: "Haz clic en “Ver libro” para verlo de cerca con sus comentarios y reacciones, o en “Ver Quotes” para descubrirlo en fragmentos.",
   },
@@ -67,7 +67,7 @@ export function Gallery({ shelves }: GalleryProps) {
         <div
           role="group"
           aria-label="Estantes"
-          className="flex gap-8 border-b border-zinc-800"
+          className="flex gap-8 border-b border-line"
         >
           {SHELVES.map(({ id, label }) => {
             const selected = id === shelf;
@@ -80,8 +80,8 @@ export function Gallery({ shelves }: GalleryProps) {
                 className={cn(
                   "-mb-px min-h-12 cursor-pointer border-0 border-b-2 bg-transparent px-0.5 text-base font-semibold",
                   selected
-                    ? "border-snow text-snow"
-                    : "border-transparent text-zinc-400 hover:text-zinc-200",
+                    ? "border-fg text-fg"
+                    : "border-transparent text-fg-muted hover:text-fg-soft",
                 )}
               >
                 {label}
@@ -101,10 +101,10 @@ export function Gallery({ shelves }: GalleryProps) {
           >
             {intro.eyebrow}
           </p>
-          <h1 className="font-serif text-[40px] leading-[1.05] font-normal text-snow sm:text-[56px]">
+          <h1 className="font-display text-[40px] leading-[1.05] text-fg sm:text-[56px]">
             {intro.title}
           </h1>
-          <p className="mt-4 text-[17px] leading-normal text-zinc-400">
+          <p className="mt-4 text-[17px] leading-normal text-fg-muted">
             {intro.text}
           </p>
         </div>
@@ -118,10 +118,10 @@ export function Gallery({ shelves }: GalleryProps) {
                 aria-pressed={selected}
                 onClick={() => selectFilter(option)}
                 className={cn(
-                  "min-h-11 cursor-pointer rounded-full border border-zinc-700 px-[18px] text-sm font-medium",
+                  "min-h-11 cursor-pointer rounded-full border border-control px-[18px] text-sm font-medium",
                   selected
-                    ? "bg-snow text-night"
-                    : "bg-transparent text-zinc-300",
+                    ? "bg-fg text-canvas"
+                    : "bg-transparent text-fg-soft",
                 )}
               >
                 {option}
@@ -137,7 +137,7 @@ export function Gallery({ shelves }: GalleryProps) {
         className="mx-auto w-full max-w-7xl px-8 pt-4 pb-14"
       >
         {cards.length === 0 ? (
-          <p className="text-zinc-400">
+          <p className="text-fg-muted">
             {emptyGalleryMessage(shelves[shelf].length)}
           </p>
         ) : (
@@ -159,7 +159,7 @@ export function Gallery({ shelves }: GalleryProps) {
           </ul>
         )}
         {shelf === "classics" && (
-          <p className="mt-4 text-[13px] leading-normal text-zinc-400">
+          <p className="mt-4 text-[13px] leading-normal text-fg-muted">
             Textos originales de autores fallecidos hace más de 70 años, con el
             crédito completo de cada autor.
           </p>
@@ -199,6 +199,7 @@ function BookCard({
   return (
     <li
       onMouseEnter={onHover}
+      data-theme="dark"
       style={{ backgroundColor: card.coverColor }}
       className={cn(
         "relative overflow-hidden rounded-[20px] transition-[flex-grow,filter] duration-500 ease-out",
@@ -209,38 +210,38 @@ function BookCard({
     >
       <span
         aria-hidden="true"
-        className="absolute top-[18px] left-[22px] font-serif text-[56px] leading-none text-white/40"
+        className="absolute top-[18px] left-[22px] font-display text-[56px] leading-none text-white/40"
       >
         {card.numberLabel}
       </span>
 
       {active ? (
         <>
-          <span className="absolute top-5 right-5 flex items-center gap-1.5 rounded-full bg-night/50 px-3 py-1.5 text-xs text-snow">
+          <span className="absolute top-5 right-5 flex items-center gap-1.5 rounded-full bg-night/50 px-3 py-1.5 text-xs text-fg">
             <PlayIcon />
             {card.badge}
           </span>
           <div className="absolute inset-x-4 bottom-4 flex flex-col gap-2.5 rounded-[14px] border border-white/20 bg-night/50 p-[22px] backdrop-blur-[14px]">
-            <p className="text-xs tracking-[0.1em] text-zinc-200 uppercase">
+            <p className="text-xs tracking-[0.1em] text-fg-soft uppercase">
               {card.eyebrow}
             </p>
-            <h2 className="font-serif text-[34px] leading-[1.1] font-normal text-snow">
+            <h2 className="font-display text-[34px] leading-[1.1] text-fg">
               {card.title}
             </h2>
-            <p className="text-[15px] leading-[1.45] text-zinc-200">
+            <p className="text-[15px] leading-[1.45] text-fg-soft">
               {card.line}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-2.5">
               <Link
                 ref={primaryLinkRef}
                 href={routes.book(card.slug)}
-                className="rounded-full bg-snow px-5 py-[13px] text-sm font-semibold text-night no-underline"
+                className="rounded-full bg-fg px-5 py-[13px] text-sm font-semibold text-canvas no-underline"
               >
                 Ver libro
               </Link>
               <Link
                 href={routes.quotes()}
-                className="rounded-full border border-white/45 px-5 py-3 text-sm text-snow no-underline"
+                className="rounded-full border border-white/45 px-5 py-3 text-sm text-fg no-underline"
               >
                 Ver Quotes
               </Link>
@@ -254,7 +255,7 @@ function BookCard({
           aria-label={`Mostrar ${card.title} (${card.sideLabel})`}
           className="absolute inset-0 flex cursor-pointer items-end justify-center border-0 bg-transparent pb-7"
         >
-          <span className="rotate-180 font-serif text-[22px] text-snow [writing-mode:vertical-rl]">
+          <span className="rotate-180 font-display text-[22px] text-fg [writing-mode:vertical-rl]">
             {card.sideLabel}
           </span>
         </button>

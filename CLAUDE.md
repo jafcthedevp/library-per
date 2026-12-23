@@ -50,7 +50,7 @@ src/
   features/<dominio>/  UI y lógica de una funcionalidad (gallery, book, reader, quotes, comments, cite, profile, moderation, studio, auth)
     *-model.ts         Lógica pura (sin React) → siempre con pruebas unitarias
     *.tsx              Componentes
-  components/ui/       Piezas reutilizables sin lógica de dominio (link, icons, avatar, pill-tabs, confirm-strip, use-disclosure, use-session-flag)
+  components/ui/       Piezas reutilizables sin lógica de dominio (link, back-link, button-styles, skeleton, icons, avatar, pill-tabs, confirm-strip, use-disclosure, use-session-flag)
   components/layout/   Cabeceras y marcos compartidos
   lib/domain/          Tipos del dominio (types.ts) y reglas de negocio puras
   lib/data/            ÚNICA puerta a los datos: catalog.ts (público, con caché como anónimo),
@@ -64,6 +64,7 @@ src/
   proxy.ts             Refresca la sesión y responde 404 en /estudio a quien no es autor
   test/                Constructores de datos para las pruebas de componentes
   lib/i18n/            Idiomas (spec 0011): diccionarios y el idioma en las direcciones
+  lib/theme/           Tema oscuro, claro o del sistema (spec 0010)
   lib/routes.ts        Constructores de URL, sin idioma: nunca armar rutas a mano
   lib/form-data.ts     Lectura de campos de formulario en las Server Actions
 scripts/classics/      Comandos `pnpm classics:import` y `pnpm classics:sql` (ver spec 0002)
@@ -112,9 +113,9 @@ docs/specs/            Especificaciones funcionales y técnicas
 
 ### 4. Estilos y diseño
 
-- Tailwind 4. Los colores y fuentes viven como tokens en `src/app/globals.css` (`@theme`). **Prohibido escribir colores en hexadecimal dentro de componentes**; usar tokens o la paleta `zinc`/`stone` de Tailwind. Lo comprueba ESLint en `src/**/*.tsx` (salvo pruebas); los colores que son datos (portadas, tarjetas de cita) llegan por props.
+- Tailwind 4. Los colores y fuentes viven como tokens en `src/app/globals.css` (`@theme`). **Prohibido escribir colores en hexadecimal dentro de componentes**; usar los tokens por función (`canvas`, `surface`, `fg`, `line`, `accent`…; ver spec 0005), nunca la paleta `zinc`/`stone`: no cambia con el tema. Lo que va sobre una portada lleva `data-theme="dark"`. Lo comprueba ESLint en `src/**/*.tsx` (salvo pruebas); los colores que son datos (portadas, tarjetas de cita) llegan por props.
 - `style={{}}` solo para valores calculados en tiempo de ejecución, de los datos o del estado (color de portada de un libro, porcentaje de progreso, posición de la barra de selección).
-- Fuentes: Inter (texto) y Newsreader (títulos y lectura) vía `next/font`.
+- Fuentes vía `next/font`: Poiret One (`font-display`: logo, menú y títulos desde 18 px, sin negrita), Inter (interfaz) y Newsreader (`font-serif`: texto de los libros).
 - Fidelidad a la maqueta: cualquier desviación intencional se anota en la spec correspondiente.
 
 ### 5. Accesibilidad (WCAG 2.2 AA)

@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button-styles";
 import {
   useActionState,
   useId,
@@ -9,10 +10,7 @@ import {
 } from "react";
 
 import { BOOK_CATEGORIES, type BookCategory } from "@/lib/domain/types";
-import {
-  FieldError,
-  primaryButtonClassName,
-} from "@/features/auth/form-styles";
+import { FieldError } from "@/features/auth/form-styles";
 import { IDLE } from "@/features/auth/sign-in-model";
 import {
   GENRE_MESSAGES,
@@ -64,10 +62,10 @@ export function FavoriteGenresForm({
         aria-describedby={error === null ? hintId : `${hintId} ${errorId}`}
         className="m-0 flex flex-col gap-2 border-0 p-0"
       >
-        <legend className="mb-2 p-0 text-sm font-medium text-snow">
+        <legend className="mb-2 p-0 text-sm font-medium text-fg">
           {GENRE_MESSAGES.legend}
         </legend>
-        <p id={hintId} className="text-sm text-zinc-400">
+        <p id={hintId} className="text-sm text-fg-muted">
           {GENRE_MESSAGES.hint}
         </p>
         <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
@@ -76,7 +74,7 @@ export function FavoriteGenresForm({
             return (
               <label
                 key={category}
-                className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-snow has-disabled:cursor-not-allowed has-disabled:text-zinc-400"
+                className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-fg has-disabled:cursor-not-allowed has-disabled:text-fg-muted"
               >
                 <input
                   type="checkbox"
@@ -87,7 +85,7 @@ export function FavoriteGenresForm({
                   onChange={() =>
                     setSelected((value) => toggleGenre(value, category))
                   }
-                  className="size-5 accent-snow"
+                  className="size-5 accent-fg"
                 />
                 {category}
               </label>
@@ -101,7 +99,7 @@ export function FavoriteGenresForm({
           ref={statusRef}
           role="status"
           tabIndex={-1}
-          className="text-sm text-snow"
+          className="text-sm text-fg"
         >
           {GENRE_MESSAGES.saved}
         </p>
@@ -109,7 +107,7 @@ export function FavoriteGenresForm({
       <button
         type="submit"
         disabled={saving}
-        className={primaryButtonClassName}
+        className={buttonClassName("primary")}
       >
         {saving ? "Guardando…" : "Guardar géneros"}
       </button>

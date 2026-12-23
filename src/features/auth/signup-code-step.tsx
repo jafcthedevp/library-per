@@ -5,7 +5,7 @@ import { useActionState, useLayoutEffect, useRef } from "react";
 
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
 import { CodeStep } from "@/features/auth/code-step";
-import { primaryButtonClassName } from "@/features/auth/form-styles";
+import { buttonClassName } from "@/components/ui/button-styles";
 import {
   IDLE,
   type ConfirmSignupState,
@@ -109,13 +109,10 @@ export function PhoneFailedNotice({ next }: { next: string }) {
   }, []);
   return (
     <div className="flex flex-col gap-4">
-      <p ref={ref} role="status" tabIndex={-1} className="text-sm text-snow">
+      <p ref={ref} role="status" tabIndex={-1} className="text-sm text-fg">
         {PHONE_FAILED_MESSAGE}
       </p>
-      <Link
-        href={next}
-        className={`${primaryButtonClassName} flex items-center justify-center no-underline`}
-      >
+      <Link href={next} className={buttonClassName("primary")}>
         Continuar
       </Link>
     </div>

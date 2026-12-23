@@ -5,8 +5,6 @@ import type {
   ChapterSummary,
 } from "@/lib/domain/types";
 
-export type ReaderTheme = "light" | "dark";
-
 export const FONT_SIZES = [
   { id: "normal", label: "normal", size: "20px" },
   { id: "grande", label: "grande", size: "22px" },

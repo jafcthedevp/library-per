@@ -64,7 +64,7 @@ export function FollowList({
 
   if (entries.length === 0) {
     return (
-      <p className="text-zinc-400">{emptyFollowList(kind, displayName)}</p>
+      <p className="text-fg-muted">{emptyFollowList(kind, displayName)}</p>
     );
   }
 
@@ -99,18 +99,18 @@ export function FollowList({
             <Link
               ref={person.id === loaded?.firstNewId ? firstNewRef : undefined}
               href={routes.profile(person.username)}
-              className="flex min-h-14 items-center gap-3 rounded-xl px-3 py-2 text-snow no-underline hover:bg-night-raised"
+              className="flex min-h-14 items-center gap-3 rounded-xl px-3 py-2 text-fg no-underline hover:bg-surface"
             >
               <Avatar
                 reader={person}
                 size="lg"
-                toneClassName={avatarToneFor(person, "dark")}
+                toneClassName={avatarToneFor(person)}
               />
               <span className="min-w-0">
                 <span className="block truncate font-semibold">
                   {person.displayName}
                 </span>{" "}
-                <span className="block truncate text-sm text-zinc-400">
+                <span className="block truncate text-sm text-fg-muted">
                   @{person.username}
                 </span>
               </span>
@@ -119,7 +119,7 @@ export function FollowList({
         ))}
       </ul>
       {error !== null && (
-        <p role="alert" className="mt-4 text-sm text-rose">
+        <p role="alert" className="mt-4 text-sm text-accent">
           {error}
         </p>
       )}
@@ -131,7 +131,7 @@ export function FollowList({
           }}
           // Sin `disabled`: al deshabilitarse perdería el foco si la carga falla.
           aria-disabled={pending}
-          className="mt-4 min-h-11 cursor-pointer rounded-full border border-zinc-600 bg-transparent px-6 text-sm font-semibold text-snow hover:border-zinc-400 aria-disabled:cursor-wait aria-disabled:opacity-70"
+          className="mt-4 min-h-11 cursor-pointer rounded-full border border-control bg-transparent px-6 text-sm font-semibold text-fg hover:border-fg aria-disabled:cursor-wait aria-disabled:opacity-70"
         >
           {pending ? "Cargando…" : "Ver más"}
         </button>

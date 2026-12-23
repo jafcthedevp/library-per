@@ -36,7 +36,7 @@ export async function generateStaticParams() {
 
 export default function QuoteCommentsPage({ params }: QuoteCommentsPageProps) {
   return (
-    <div className="bg-night">
+    <div className="bg-canvas">
       <Suspense fallback={<CommentsSheetLoading />}>
         <QuoteComments params={params} />
       </Suspense>

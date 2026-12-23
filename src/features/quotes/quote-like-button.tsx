@@ -71,7 +71,7 @@ export function QuoteLike({
 
   return (
     <RailButton label={LABEL} pressed={shown} onClick={toggle}>
-      <HeartIcon filled={shown} className={shown ? "text-rose" : undefined} />
+      <HeartIcon filled={shown} className={shown ? "text-accent" : undefined} />
     </RailButton>
   );
 }

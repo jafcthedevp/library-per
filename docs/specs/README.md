@@ -46,5 +46,5 @@ Reglas para no cerrar puertas a la fase 3:
 | 0007 | [Feed Para ti](0007-feed-para-ti.md)                     | 2    | Implementada |
 | 0008 | [Cuenta con contraseña](0008-cuenta-con-contrasena.md)   | 1    | Implementada |
 | 0009 | [Cola de moderación](0009-cola-de-moderacion.md)         | 1    | Implementada |
-| 0010 | [Reforma visual y de movimiento](0010-reforma-visual.md) | 2    | Aprobada     |
-| 0011 | [Idiomas](0011-idiomas.md)                               | 2    | Aprobada     |
+| 0010 | [Reforma visual y de movimiento](0010-reforma-visual.md) | 2    | En curso     |
+| 0011 | [Idiomas](0011-idiomas.md)                               | 2    | En curso     |

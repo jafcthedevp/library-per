@@ -13,7 +13,7 @@ interface EmptyProfileQuotesProps {
 /** Un perfil sin Quotes: a su dueño le dice cómo publicar el primero. */
 export function EmptyProfileQuotes(props: EmptyProfileQuotesProps) {
   return (
-    <p className="text-zinc-400">
+    <p className="text-fg-muted">
       <Suspense fallback={emptyProfileQuotes(false)}>
         <EmptyTextForViewer {...props} />
       </Suspense>

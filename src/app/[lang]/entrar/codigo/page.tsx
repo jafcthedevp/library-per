@@ -51,10 +51,10 @@ async function SignInWithCodeContent({
         codeSubmitLabel="Entrar"
         codePendingLabel="Entrando…"
       />
-      <p className="mt-6 text-sm text-zinc-400">
+      <p className="mt-6 text-sm text-fg-muted">
         <Link
           href={routes.signIn(next)}
-          className="text-snow underline underline-offset-4"
+          className="text-fg underline underline-offset-4"
         >
           Entrar con contraseña
         </Link>

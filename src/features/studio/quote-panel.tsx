@@ -83,7 +83,7 @@ export function QuotePanel({
   if (status === "borrador") {
     return (
       <PanelFrame headingId={headingId}>
-        <p className="text-[13px] leading-[1.45] text-ink-muted">
+        <p className="text-[13px] leading-[1.45] text-fg-muted">
           {STUDIO_MESSAGES.quotesNeedPublished}
         </p>
       </PanelFrame>
@@ -158,16 +158,16 @@ export function QuotePanel({
 
   return (
     <PanelFrame headingId={headingId}>
-      <p className="text-[13px] leading-[1.45] text-ink-muted">
+      <p className="text-[13px] leading-[1.45] text-fg-muted">
         Marca los pasajes que se volverán Quotes. Salen del texto publicado.
       </p>
       {items.length === 0 ? (
-        <p className="text-[13px] text-ink-muted">{NO_CANDIDATES}</p>
+        <p className="text-[13px] text-fg-muted">{NO_CANDIDATES}</p>
       ) : (
         <ul className="flex list-none flex-col gap-2.5 p-0">
           {items.map((text) => (
             <li key={text}>
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-sand-subtle px-3 py-2.5">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-line px-3 py-2.5">
                 <input
                   type="checkbox"
                   checked={picker.checked.includes(text)}
@@ -200,7 +200,7 @@ export function QuotePanel({
           role={notice.kind === "error" ? "alert" : "status"}
           className={cn(
             "text-[13px]",
-            notice.kind === "error" ? "text-rose-ink-deep" : "text-moss",
+            notice.kind === "error" ? "text-accent" : "text-success",
           )}
         >
           {notice.message}
@@ -209,25 +209,25 @@ export function QuotePanel({
 
       <h3 className="mt-2 text-[13px] font-semibold">
         Quotes de este capítulo
-        <span className="font-normal text-ink-muted">
+        <span className="font-normal text-fg-muted">
           {" "}
           · {pluralize(quotes.length, "Quote", "Quotes")}
         </span>
       </h3>
       {quotes.length === 0 ? (
-        <p className="text-[13px] text-ink-muted">{NO_QUOTES}</p>
+        <p className="text-[13px] text-fg-muted">{NO_QUOTES}</p>
       ) : (
         <ul className="flex list-none flex-col gap-2.5 p-0">
           {quotes.map((quote) => (
             <li
               key={quote.id}
-              className="flex flex-col gap-2 rounded-[10px] bg-paper px-3 py-2.5"
+              className="flex flex-col gap-2 rounded-[10px] bg-canvas px-3 py-2.5"
             >
               <p className="font-serif text-[15px] leading-[1.4] whitespace-pre-line">
                 “{quote.text}”
               </p>
               {quote.fragmentMissing && (
-                <p className="text-[13px] text-amber-ink">
+                <p className="text-[13px] text-warning">
                   {FRAGMENT_MISSING_NOTICE}
                 </p>
               )}
@@ -239,7 +239,7 @@ export function QuotePanel({
                   onCancel={() => cancelRemove(quote.id)}
                   pending={removing}
                   className="text-[13px]"
-                  buttonClassName="border-sand-border bg-white text-ink"
+                  buttonClassName="border-control bg-surface text-fg"
                 />
               ) : (
                 <button
@@ -253,7 +253,7 @@ export function QuotePanel({
                     setNotice(null);
                     setConfirming(quote.id);
                   }}
-                  className="min-h-11 self-start rounded-[10px] border border-sand-border bg-white px-3 text-[13px] text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-h-11 self-start rounded-[10px] border border-control bg-surface px-3 text-[13px] text-fg disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Quitar
                 </button>
@@ -276,7 +276,7 @@ function PanelFrame({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-2.5 rounded-2xl border border-sand-line bg-white p-4"
+      className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4"
     >
       <h2 id={headingId} className="text-[15px] font-semibold">
         Fragmentos para Quotes
@@ -300,12 +300,12 @@ function UseSelectionButton({ onUse }: { onUse: (text: string) => void }) {
         onClick={() => {
           if (fragment.ok) onUse(fragment.text);
         }}
-        className="min-h-11 rounded-[10px] border border-sand-border bg-white text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-11 rounded-[10px] border border-control bg-surface text-sm text-fg disabled:cursor-not-allowed disabled:opacity-60"
       >
         Usar la selección
       </button>
       {!fragment.ok && (
-        <p id={reasonId} className="text-[13px] text-ink-muted">
+        <p id={reasonId} className="text-[13px] text-fg-muted">
           {fragment.reason}
         </p>
       )}

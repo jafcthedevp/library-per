@@ -70,7 +70,7 @@ async function Reader({ params }: Pick<ReaderPageProps, "params">) {
           aria-label="Índice de capítulos"
           className="max-w-[260px] flex-[1_1_220px]"
         >
-          <p className="mb-3 text-xs tracking-[0.1em] text-reader-muted uppercase">
+          <p className="mb-3 text-xs tracking-[0.1em] text-fg-muted uppercase">
             Índice
           </p>
           <ol className="list-none p-0">
@@ -82,16 +82,14 @@ async function Reader({ params }: Pick<ReaderPageProps, "params">) {
                   className={cn(
                     "flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 text-sm text-inherit no-underline",
                     item.mark === "current" &&
-                      "bg-reader-current font-semibold",
+                      "bg-surface-strong font-semibold",
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
                       "w-[18px]",
-                      item.mark === "current"
-                        ? "text-crimson"
-                        : "text-reader-muted",
+                      item.mark === "current" ? "text-accent" : "text-fg-muted",
                     )}
                   >
                     {markSymbol[item.mark]}
@@ -107,10 +105,10 @@ async function Reader({ params }: Pick<ReaderPageProps, "params">) {
         </nav>
 
         <article className="max-w-[680px] min-w-0 flex-[999_1_560px]">
-          <p className="mb-2 text-[13px] tracking-[0.1em] text-crimson uppercase">
+          <p className="mb-2 text-[13px] tracking-[0.1em] text-accent uppercase">
             Capítulo {chapter.number}
           </p>
-          <h1 className="mb-8 font-serif text-[36px] leading-[1.1] font-normal sm:text-[44px]">
+          <h1 className="mb-8 font-display text-[36px] leading-[1.1] sm:text-[44px]">
             {chapter.title}
           </h1>
           <SelectableChapterText
@@ -127,7 +125,7 @@ async function Reader({ params }: Pick<ReaderPageProps, "params">) {
           <section
             id="reacciones"
             aria-labelledby="reacciones-capitulo"
-            className="mt-12 scroll-mt-24 border-t border-reader-line pt-7"
+            className="mt-12 scroll-mt-24 border-t border-line pt-7"
           >
             <h2 id="reacciones-capitulo" className="mb-3 text-sm font-semibold">
               ¿Qué te pareció este capítulo?
@@ -152,7 +150,7 @@ async function Reader({ params }: Pick<ReaderPageProps, "params">) {
               {previous ? (
                 <Link
                   href={routes.chapter(book.slug, previous.number)}
-                  className="flex min-h-12 items-center rounded-full border border-reader-line px-5 text-sm text-inherit no-underline"
+                  className="flex min-h-12 items-center rounded-full border border-line px-5 text-sm text-inherit no-underline"
                 >
                   ← Capítulo {previous.number}
                 </Link>
@@ -164,7 +162,7 @@ async function Reader({ params }: Pick<ReaderPageProps, "params">) {
                   href={routes.chapter(book.slug, next.number)}
                   // Es lo más probable que se abra: con el texto ya traído, no se ve la carga.
                   prefetch
-                  className="flex min-h-12 items-center rounded-full bg-reader-fg px-[22px] text-sm font-semibold text-reader-bg no-underline"
+                  className="flex min-h-12 items-center rounded-full bg-fg px-[22px] text-sm font-semibold text-canvas no-underline"
                 >
                   Capítulo {next.number} →
                 </Link>

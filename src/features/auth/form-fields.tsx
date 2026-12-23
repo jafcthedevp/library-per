@@ -42,7 +42,7 @@ export function TextField({
   const errorId = useId();
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-sm font-medium text-snow">
+      <label htmlFor={inputId} className="text-sm font-medium text-fg">
         {label}
       </label>
       <input
@@ -91,7 +91,7 @@ export function PasswordField({
   const [visible, setVisible] = useState(false);
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-sm font-medium text-snow">
+      <label htmlFor={inputId} className="text-sm font-medium text-fg">
         {label}
       </label>
       <div className="relative">
@@ -114,7 +114,7 @@ export function PasswordField({
           aria-label="Mostrar contraseña"
           aria-pressed={visible}
           onClick={() => setVisible((shown) => !shown)}
-          className="absolute inset-y-0 right-1 my-auto h-11 rounded-lg px-3 text-sm text-zinc-300 underline underline-offset-4 hover:text-white"
+          className="absolute inset-y-0 right-1 my-auto h-11 rounded-lg px-3 text-sm text-fg-soft underline underline-offset-4 hover:text-fg"
         >
           Mostrar
         </button>
@@ -128,7 +128,7 @@ export function PasswordField({
 function FieldHint({ id, hint }: { id: string; hint: string | undefined }) {
   if (hint === undefined) return null;
   return (
-    <p id={id} className="text-sm text-zinc-400">
+    <p id={id} className="text-sm text-fg-muted">
       {hint}
     </p>
   );

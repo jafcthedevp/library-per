@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Link } from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeftIcon } from "@/components/ui/icons";
+import { SiteHeader } from "@/components/layout/site-header";
+import { BackLink } from "@/components/ui/back-link";
 import { LoadingText } from "@/components/ui/loading-text";
 import { BookHero } from "@/features/book/book-hero";
 import { CommunityPanel } from "@/features/book/community-panel";
@@ -20,9 +20,7 @@ import {
 } from "@/lib/data/placeholder-params";
 import type { CommentTarget } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
-import { HeaderAccount } from "@/features/auth/header-account";
 import { communityFor } from "@/features/comments/community-props";
-import { SITE_NAME } from "@/lib/site";
 
 type BookPageProps = PageProps<"/[lang]/libros/[slug]">;
 
@@ -44,23 +42,14 @@ export async function generateMetadata({
 
 export default function BookPage({ params }: BookPageProps) {
   return (
-    <div className="min-h-screen bg-night text-snow">
-      <header className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-8 py-5">
-        <Link
-          href={routes.gallery()}
-          className="flex min-h-11 items-center gap-1.5 text-sm text-zinc-300 no-underline hover:text-white"
-        >
-          <ChevronLeftIcon />
-          Volver a la galería
-        </Link>
-        <span className="font-serif text-[26px] font-semibold">
-          {SITE_NAME}
-        </span>
-        <HeaderAccount />
-      </header>
+    <div className="min-h-screen bg-canvas text-fg">
+      <SiteHeader />
 
+      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-8">
+        <BackLink href={routes.gallery()} label="Volver a la galería" />
+      </div>
       <main className="mx-auto flex w-full max-w-[1320px] flex-wrap items-stretch gap-7 px-8 pt-2 pb-12">
-        <Suspense fallback={<LoadingText className="text-zinc-400" />}>
+        <Suspense fallback={<LoadingText className="text-fg-muted" />}>
           <BookDetails params={params} />
         </Suspense>
       </main>

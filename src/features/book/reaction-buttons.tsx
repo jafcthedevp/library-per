@@ -39,16 +39,16 @@ export type ReactionAppearance =
 
 const styles = {
   panel: {
-    pill: "min-h-11 rounded-full border px-3.5 text-[13px] font-medium text-snow",
-    idle: "border-zinc-700 bg-transparent",
-    selected: "border-rose bg-rose-deep",
-    error: "text-rose",
+    pill: "min-h-11 rounded-full border px-3.5 text-[13px] font-medium text-fg",
+    idle: "border-control bg-transparent",
+    selected: "border-accent bg-accent-wash",
+    error: "text-accent",
   },
   reader: {
     pill: "min-h-11 rounded-full border px-4 text-sm text-inherit",
-    idle: "border-reader-line bg-transparent",
-    selected: "border-crimson bg-reader-highlight",
-    error: "text-reader-fg",
+    idle: "border-line bg-transparent",
+    selected: "border-accent bg-highlight",
+    error: "text-fg",
   },
 } as const;
 

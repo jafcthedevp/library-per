@@ -74,7 +74,7 @@ interface ReaderQuoteCardProps {
 
 const styles = manageToneStyles.dark;
 const actionClassName =
-  "inline-flex min-h-11 items-center px-2 text-inherit no-underline hover:text-snow";
+  "inline-flex min-h-11 items-center px-2 text-inherit no-underline hover:text-fg";
 
 type Mode = "view" | "delete" | "report";
 type Notice = { tone: "info" | "error"; text: string };
@@ -148,20 +148,20 @@ export function ReaderQuoteCard({
     <article
       ref={articleRef}
       tabIndex={-1}
-      className="rounded-2xl border border-zinc-800 bg-night-raised p-4"
+      className="rounded-2xl border border-line bg-surface p-4"
     >
-      <div className="mb-3 flex items-center gap-2.5 text-zinc-400">
+      <div className="mb-3 flex items-center gap-2.5 text-fg-muted">
         {showOwner && (
           <Avatar
             reader={quote.owner}
             size="md"
-            toneClassName={avatarToneFor(quote.owner, "dark")}
+            toneClassName={avatarToneFor(quote.owner)}
           />
         )}
         <p className="min-w-0 flex-1 text-[13px]">
           {showOwner && (
             <>
-              <span className="text-snow">
+              <span className="text-fg">
                 <AuthorName reader={quote.owner} tone="dark" />
               </span>{" "}
               ·{" "}
@@ -193,18 +193,18 @@ export function ReaderQuoteCard({
       </figure>
 
       {quote.isHidden && (
-        <p className="mt-3 text-sm text-rose">{HIDDEN_QUOTE_NOTICE}</p>
+        <p className="mt-3 text-sm text-accent">{HIDDEN_QUOTE_NOTICE}</p>
       )}
       {quote.fragmentMissing && (
-        <p className="mt-3 text-sm text-zinc-400">{FRAGMENT_MISSING_NOTICE}</p>
+        <p className="mt-3 text-sm text-fg-muted">{FRAGMENT_MISSING_NOTICE}</p>
       )}
       {quote.note !== null && (
-        <p className="mt-3 text-[15px] leading-relaxed break-words whitespace-pre-line text-zinc-200">
+        <p className="mt-3 text-[15px] leading-relaxed break-words whitespace-pre-line text-fg-soft">
           {quote.note}
         </p>
       )}
 
-      <div className="mt-1.5 -ml-2 flex flex-wrap items-center gap-x-3 text-[13px] text-zinc-400">
+      <div className="mt-1.5 -ml-2 flex flex-wrap items-center gap-x-3 text-[13px] text-fg-muted">
         {!quote.isHidden && (
           <Suspense
             fallback={
@@ -360,7 +360,7 @@ function ReaderQuoteLike({
         className={cn(
           actionClassName,
           "cursor-pointer border-0 bg-transparent",
-          liked && "font-semibold text-rose",
+          liked && "font-semibold text-accent",
         )}
       >
         {likeLabel(likeCountShown(quote.likeCount, likedOnServer, liked))}

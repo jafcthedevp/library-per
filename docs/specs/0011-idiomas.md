@@ -1,6 +1,6 @@
 # 0011 · Idiomas
 
-- **Estado:** Aprobada (2026-12-23)
+- **Estado:** En curso (aprobada el 2026-12-23)
 - **Fecha:** 2026-12-23
 - **Depende de:** 0001 (rutas), 0003 (sesión y correos), 0010 (reforma visual: comparten trabajo)
 - **Maqueta interactiva:** https://claude.ai/artifact/SaB9j4bwyntXQnw8Nh5iLS

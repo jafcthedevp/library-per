@@ -62,22 +62,22 @@ async function AccountProfileContent() {
   return (
     <div className="flex flex-col gap-8">
       <BioForm currentBio={bio} saveBio={saveBio} />
-      <div className="border-t border-zinc-800 pt-8">
+      <div className="border-t border-line pt-8">
         <UsernameForm
           currentUsername={username}
           availableAt={availableAt?.toISOString() ?? null}
           saveUsername={saveUsername}
         />
       </div>
-      <div className="border-t border-zinc-800 pt-8">
+      <div className="border-t border-line pt-8">
         <FavoriteGenresForm current={genres} saveGenres={saveFavoriteGenres} />
       </div>
-      <div className="border-t border-zinc-800 pt-8">
+      <div className="border-t border-line pt-8">
         <MutedAccounts muted={muted} unmute={unmuteProfile} />
       </div>
       <Link
         href={routes.profile(username)}
-        className="flex min-h-11 items-center self-start text-sm text-zinc-300 underline underline-offset-4 hover:text-white"
+        className="flex min-h-11 items-center self-start text-sm text-fg-soft underline underline-offset-4 hover:text-fg"
       >
         Ver tu perfil
       </Link>

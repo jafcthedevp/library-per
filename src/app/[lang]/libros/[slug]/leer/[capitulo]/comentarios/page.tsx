@@ -26,7 +26,7 @@ export default function ChapterCommentsPage({
   params,
 }: ChapterCommentsPageProps) {
   return (
-    <div className="bg-night">
+    <div className="bg-canvas">
       <Suspense fallback={<CommentsSheetLoading />}>
         <ChapterComments params={params} />
       </Suspense>

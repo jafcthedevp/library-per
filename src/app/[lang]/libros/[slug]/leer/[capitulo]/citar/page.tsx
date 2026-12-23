@@ -28,15 +28,15 @@ async function loadChapter(params: CitePageProps["params"]) {
 
 export default function CitePage({ params, searchParams }: CitePageProps) {
   return (
-    <div className="min-h-dvh bg-night">
-      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-paper text-ink">
-        <header className="flex items-center gap-1 border-b border-sand-line px-2 py-3">
+    <div className="min-h-dvh bg-canvas">
+      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas text-fg">
+        <header className="flex items-center gap-1 border-b border-line px-2 py-3">
           <Suspense fallback={<span className="size-11" />}>
             <BackToChapter params={params} />
           </Suspense>
           <h1 className="text-[17px] font-semibold">Citar un fragmento</h1>
         </header>
-        <Suspense fallback={<LoadingText className="p-5 text-ink-muted" />}>
+        <Suspense fallback={<LoadingText className="p-5 text-fg-muted" />}>
           <ChapterQuoteComposer params={params} searchParams={searchParams} />
         </Suspense>
       </div>
@@ -52,7 +52,7 @@ async function BackToChapter({ params }: Pick<CitePageProps, "params">) {
     <Link
       href={routes.chapter(context.book.slug, context.chapter.number)}
       aria-label="Volver al capítulo"
-      className="flex size-11 items-center justify-center text-ink"
+      className="flex size-11 items-center justify-center text-fg"
     >
       <ChevronLeftIcon size={22} />
     </Link>

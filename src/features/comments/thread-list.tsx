@@ -12,14 +12,14 @@ import { NewThread } from "@/features/comments/thread-form";
 
 const toneStyles = {
   dark: {
-    item: "rounded-xl bg-night-panel p-3.5 text-snow",
+    item: "rounded-xl bg-surface-strong p-3.5 text-fg",
     topic: "text-sm",
-    meta: "text-xs text-zinc-400",
+    meta: "text-xs text-fg-muted",
   },
   light: {
-    item: "rounded-[14px] border border-stone-200 bg-white px-4 py-3.5 text-zinc-900",
+    item: "rounded-[14px] border border-line bg-surface px-4 py-3.5 text-fg",
     topic: "text-[15px]",
-    meta: "text-[13px] text-stone-600",
+    meta: "text-[13px] text-fg-muted",
   },
 } as const satisfies Record<CommentTone, Record<string, string>>;
 

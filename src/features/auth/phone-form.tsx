@@ -3,7 +3,7 @@
 import { useActionState, useLayoutEffect, useRef, useState } from "react";
 
 import { TextField } from "@/features/auth/form-fields";
-import { primaryButtonClassName } from "@/features/auth/form-styles";
+import { buttonClassName } from "@/components/ui/button-styles";
 import { IDLE, type PhoneState } from "@/features/auth/sign-in-model";
 
 export const PHONE_SAVED_MESSAGE = "Teléfono guardado.";
@@ -46,7 +46,7 @@ export function PhoneForm({ currentPhone, savePhone }: PhoneFormProps) {
           ref={statusRef}
           role="status"
           tabIndex={-1}
-          className="text-sm text-snow"
+          className="text-sm text-fg"
         >
           {state.phone === null ? PHONE_REMOVED_MESSAGE : PHONE_SAVED_MESSAGE}
         </p>
@@ -54,7 +54,7 @@ export function PhoneForm({ currentPhone, savePhone }: PhoneFormProps) {
       <button
         type="submit"
         disabled={saving}
-        className={primaryButtonClassName}
+        className={buttonClassName("primary")}
       >
         {saving ? "Guardando…" : "Guardar"}
       </button>

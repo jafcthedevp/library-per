@@ -23,7 +23,7 @@ export async function ProfileQuotes({
       <h2
         id={QUOTES_TITLE_ID}
         tabIndex={-1}
-        className="mb-5 font-serif text-[24px] font-normal"
+        className="mb-5 font-display text-[24px]"
       >
         Quotes
       </h2>
@@ -58,10 +58,7 @@ export async function HiddenProfileQuotes({
   if (items.length === 0) return null;
   return (
     <section aria-labelledby={HIDDEN_TITLE_ID} className="mt-12">
-      <h2
-        id={HIDDEN_TITLE_ID}
-        className="mb-5 font-serif text-[24px] font-normal"
-      >
+      <h2 id={HIDDEN_TITLE_ID} className="mb-5 font-display text-[24px]">
         Ocultos por reportes
       </h2>
       <ReaderQuoteList
@@ -75,7 +72,7 @@ export async function HiddenProfileQuotes({
         empty={null}
       />
       {hasMore && (
-        <p className="mt-4 text-sm text-zinc-400">
+        <p className="mt-4 text-sm text-fg-muted">
           Se muestran los {COMMUNITY_LIST_LIMIT} más recientes.
         </p>
       )}

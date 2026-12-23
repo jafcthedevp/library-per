@@ -8,27 +8,11 @@ export interface PillTab<T extends string> {
   label: string;
 }
 
-type Tone = "dark" | "light";
-
-const toneClasses: Record<Tone, { base: string; on: string; off: string }> = {
-  dark: {
-    base: "border-zinc-700",
-    on: "bg-snow text-night",
-    off: "bg-transparent text-zinc-300",
-  },
-  light: {
-    base: "border-stone-300",
-    on: "bg-zinc-900 text-white",
-    off: "bg-transparent text-zinc-900",
-  },
-};
-
 interface PillTabsProps<T extends string> {
   label: string;
   tabs: readonly PillTab<T>[];
   selected: T;
   onSelect: (id: T) => void;
-  tone: Tone;
   className?: string;
   /** Contenido del panel de la pestaña seleccionada. */
   children: ReactNode;
@@ -44,14 +28,12 @@ export function PillTabs<T extends string>({
   tabs,
   selected,
   onSelect,
-  tone,
   className,
   children,
   panelClassName,
 }: PillTabsProps<T>) {
   const baseId = useId();
   const tabRefs = useRef(new Map<T, HTMLButtonElement>());
-  const colors = toneClasses[tone];
 
   function focusTab(index: number) {
     const tab = tabs[(index + tabs.length) % tabs.length];
@@ -109,9 +91,10 @@ export function PillTabs<T extends string>({
               onClick={() => onSelect(tab.id)}
               onKeyDown={handleKeyDown}
               className={cn(
-                "min-h-10 cursor-pointer rounded-full border px-4 text-sm font-medium",
-                colors.base,
-                isSelected ? colors.on : colors.off,
+                "min-h-10 cursor-pointer rounded-full border border-control px-4 text-sm font-medium",
+                isSelected
+                  ? "bg-fg text-canvas"
+                  : "bg-transparent text-fg-soft",
               )}
             >
               {tab.label}

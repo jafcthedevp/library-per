@@ -110,7 +110,7 @@ export function ModerationQueueView({
 
   return (
     <div className="flex flex-col gap-8">
-      <p role="status" className="text-sm text-moss-ink empty:hidden">
+      <p role="status" className="text-sm text-success empty:hidden">
         {status}
       </p>
 
@@ -118,7 +118,7 @@ export function ModerationQueueView({
         <p
           id={MODERATION_SECTION_IDS.empty}
           tabIndex={-1}
-          className="rounded-2xl border border-sand-line bg-white p-8 text-[15px] text-ink-muted"
+          className="rounded-2xl border border-line bg-surface p-8 text-[15px] text-fg-muted"
         >
           {MODERATION_MESSAGES.empty}
         </p>
@@ -160,7 +160,7 @@ export function ModerationQueueView({
       )}
 
       {visible.hasMore && (
-        <p className="text-sm text-ink-muted">{MODERATION_MESSAGES.hasMore}</p>
+        <p className="text-sm text-fg-muted">{MODERATION_MESSAGES.hasMore}</p>
       )}
     </div>
   );
@@ -180,10 +180,10 @@ function QueueSection({
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id={id} tabIndex={-1} className="font-serif text-2xl font-normal">
+        <h2 id={id} tabIndex={-1} className="font-display text-2xl">
           {title}
         </h2>
-        {help !== null && <p className="text-sm text-ink-muted">{help}</p>}
+        {help !== null && <p className="text-sm text-fg-muted">{help}</p>}
       </div>
       <ul className="flex flex-col gap-4">{children}</ul>
     </section>
@@ -191,7 +191,7 @@ function QueueSection({
 }
 
 const buttonClassName =
-  "min-h-11 cursor-pointer rounded-[10px] border border-sand-border bg-white px-4 text-sm text-ink disabled:cursor-wait disabled:opacity-60";
+  "min-h-11 cursor-pointer rounded-[10px] border border-control bg-surface px-4 text-sm text-fg disabled:cursor-wait disabled:opacity-60";
 
 function ModerationCard({
   item,
@@ -242,7 +242,7 @@ function ModerationCard({
     <li>
       <article
         aria-labelledby={headingId}
-        className="flex flex-col gap-3 rounded-2xl border border-sand-line bg-white p-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
+        className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
       >
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h3
@@ -250,23 +250,23 @@ function ModerationCard({
             tabIndex={-1}
             className="text-[15px] leading-snug font-semibold"
           >
-            <Link href={itemHref(item)} className="text-ink underline-offset-2">
+            <Link href={itemHref(item)} className="text-fg underline-offset-2">
               {itemHeading(item)}
             </Link>
           </h3>
           {item.hiddenAt !== null && (
-            <p className="w-fit rounded-full bg-amber-wash px-3 py-1 text-xs text-amber-ink">
+            <p className="w-fit rounded-full bg-warning-wash px-3 py-1 text-xs text-warning">
               {MODERATION_MESSAGES.hiddenNotice}
             </p>
           )}
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm text-fg-muted">
             {writerLabel(item)} · Escrito el{" "}
             <time dateTime={item.createdAt}>
               {formatDateTime(item.createdAt)}
             </time>
           </p>
           {item.kind === "comment" && item.citationText !== null && (
-            <blockquote className="border-l-2 border-sand-border pl-3 font-serif text-[15px] text-ink-muted italic">
+            <blockquote className="border-l-2 border-control pl-3 font-serif text-[15px] text-fg-muted italic">
               {item.citationText}
             </blockquote>
           )}
@@ -284,10 +284,10 @@ function ModerationCard({
           )}
           {item.kind === "quote" && item.note !== null && (
             <p className="text-[15px] leading-relaxed whitespace-pre-line">
-              <span className="text-ink-muted">Nota:</span> {item.note}
+              <span className="text-fg-muted">Nota:</span> {item.note}
             </p>
           )}
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm text-fg-muted">
             {reportCountLabel(item)}
             {item.lastReportedAt !== null && (
               <>
@@ -300,7 +300,7 @@ function ModerationCard({
             )}
           </p>
           {error !== null && (
-            <p role="alert" className="text-sm text-rose-ink-deep">
+            <p role="alert" className="text-sm text-accent">
               {error}
             </p>
           )}
@@ -315,7 +315,7 @@ function ModerationCard({
               onCancel={cancelDelete}
               pending={pending}
               className="text-sm"
-              buttonClassName="border-sand-border bg-white text-ink"
+              buttonClassName="border-control bg-surface text-fg"
             />
           ) : (
             availableActions(item).map((action) => (

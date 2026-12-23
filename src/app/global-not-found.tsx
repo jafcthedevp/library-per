@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { NotFoundMessage } from "@/components/layout/not-found-message";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { DEFAULT_LANGUAGE } from "@/lib/i18n/languages";
+import { THEME_SCRIPT } from "@/lib/theme/theme-model";
 import { SITE_NAME } from "@/lib/site";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -21,9 +22,14 @@ export default async function GlobalNotFound() {
   return (
     <html
       lang={DEFAULT_LANGUAGE}
+      data-theme="dark"
+      suppressHydrationWarning
       className={`${fontVariables} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-night font-sans">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col bg-canvas font-sans text-fg">
         <NotFoundMessage texts={notFound} />
       </body>
     </html>

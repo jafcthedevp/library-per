@@ -11,7 +11,7 @@ import {
 import type { RegistrationField } from "@/lib/auth/auth-model";
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
 import { PasswordField, TextField } from "@/features/auth/form-fields";
-import { primaryButtonClassName } from "@/features/auth/form-styles";
+import { buttonClassName } from "@/components/ui/button-styles";
 import { IDLE, type RegisterState } from "@/features/auth/sign-in-model";
 import {
   PhoneFailedNotice,
@@ -226,7 +226,7 @@ function DetailsStep({
           ref={generalRef}
           role="alert"
           tabIndex={-1}
-          className="text-sm text-rose"
+          className="text-sm text-accent"
         >
           {generalError}
         </p>
@@ -234,7 +234,7 @@ function DetailsStep({
       <button
         type="submit"
         disabled={registering}
-        className={primaryButtonClassName}
+        className={buttonClassName("primary")}
       >
         {registering ? "Creando la cuenta…" : "Crear cuenta"}
       </button>

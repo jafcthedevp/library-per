@@ -31,25 +31,25 @@ import { useInternalPathname } from "@/lib/i18n/language-context";
 
 const toneStyles = {
   dark: {
-    form: "px-[18px] pt-3 pb-4 border-zinc-800",
-    input: "border-zinc-700 bg-night text-snow placeholder:text-zinc-400",
-    button: "bg-snow text-night",
-    link: "border-zinc-700 text-snow",
-    note: "text-zinc-400",
-    error: "text-rose",
-    citation: "bg-night-panel",
-    secondary: "text-zinc-300",
+    form: "px-[18px] pt-3 pb-4 border-line",
+    input: "border-control bg-canvas text-fg placeholder:text-fg-muted",
+    button: "bg-fg text-canvas",
+    link: "border-control text-fg",
+    note: "text-fg-muted",
+    error: "text-accent",
+    citation: "bg-surface-strong",
+    secondary: "text-fg-soft",
   },
   light: {
-    form: "px-4 pt-3 pb-5 border-stone-200",
+    form: "px-4 pt-3 pb-5 border-line",
     input:
-      "border-stone-300 bg-white text-zinc-900 placeholder:text-stone-500 text-[15px]",
-    button: "bg-zinc-900 text-white",
-    link: "border-stone-300 text-zinc-900",
-    note: "text-stone-600",
-    error: "text-rose-ink-deep",
-    citation: "bg-paper-strong",
-    secondary: "text-stone-700",
+      "border-control bg-surface text-fg placeholder:text-fg-muted text-[15px]",
+    button: "bg-fg text-canvas",
+    link: "border-control text-fg",
+    note: "text-fg-muted",
+    error: "text-accent",
+    citation: "bg-surface-strong",
+    secondary: "text-fg-soft",
   },
 } as const satisfies Record<CommentTone, Record<string, string>>;
 

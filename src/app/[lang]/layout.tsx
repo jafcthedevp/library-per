@@ -5,6 +5,8 @@ import { getDictionary } from "@/lib/i18n/dictionary";
 import { LanguageProvider } from "@/lib/i18n/language-context";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { getPageLanguage } from "@/lib/i18n/page-language";
+import { THEME_SCRIPT } from "@/lib/theme/theme-model";
+import { ThemeSync } from "@/features/theme/theme-sync";
 import { SITE_NAME } from "@/lib/site";
 import "@/app/globals.css";
 
@@ -25,10 +27,23 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const language = await getPageLanguage();
+  const { error } = await getDictionary(language);
   return (
-    <html lang={language} className={`${fontVariables} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-night font-sans">
-        <LanguageProvider language={language}>{children}</LanguageProvider>
+    // El script cambia `data-theme` antes de que React llegue: por eso no se compara.
+    <html
+      lang={language}
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${fontVariables} h-full antialiased`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col bg-canvas font-sans text-fg">
+        <ThemeSync />
+        <LanguageProvider language={language} errorTexts={error}>
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );

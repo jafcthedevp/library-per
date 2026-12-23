@@ -32,7 +32,7 @@ import {
 export const FIELD_ERRORS_SUMMARY = "Revisa los campos marcados.";
 
 const inputStyles =
-  "w-full rounded-[10px] border bg-white px-3 text-[15px] text-ink placeholder:text-ink-muted";
+  "w-full rounded-[10px] border bg-surface px-3 text-[15px] text-fg placeholder:text-fg-muted";
 
 /**
  * Formulario de "Nuevo libro" (spec 0004). Valida en el navegador para avisar antes de
@@ -111,7 +111,7 @@ export function NewBookForm({
           ref={alertRef}
           role="alert"
           tabIndex={-1}
-          className="rounded-[10px] bg-rose-wash px-4 py-3 text-sm text-rose-ink-deep"
+          className="rounded-[10px] bg-accent-wash px-4 py-3 text-sm text-accent"
         >
           {alert}
         </p>
@@ -186,7 +186,7 @@ export function NewBookForm({
           {OWN_CATEGORIES.map((category, index) => (
             <label
               key={category}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-sand-border bg-white px-3.5 text-sm"
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-control bg-surface px-3.5 text-sm"
             >
               <input
                 ref={index === 0 ? categoryRef : undefined}
@@ -195,7 +195,7 @@ export function NewBookForm({
                 value={category}
                 defaultChecked={values.category === category}
                 aria-describedby={describedBy("category", false)}
-                className="size-5 accent-ink"
+                className="size-5 accent-fg"
               />
               {category}
             </label>
@@ -210,7 +210,7 @@ export function NewBookForm({
           {COVER_PALETTE.map((cover, index) => (
             <label
               key={cover.id}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-sand-border bg-white px-3.5 text-sm"
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-control bg-surface px-3.5 text-sm"
             >
               <input
                 ref={index === 0 ? coverRef : undefined}
@@ -219,7 +219,7 @@ export function NewBookForm({
                 value={cover.id}
                 defaultChecked={values.cover === cover.id}
                 aria-describedby={describedBy("cover", false)}
-                className="size-5 accent-ink"
+                className="size-5 accent-fg"
               />
               <span
                 aria-hidden="true"
@@ -236,13 +236,13 @@ export function NewBookForm({
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 rounded-[10px] border-0 bg-ink px-[18px] text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-70"
+          className="min-h-11 rounded-[10px] border-0 bg-fg px-[18px] text-sm font-semibold text-canvas disabled:cursor-wait disabled:opacity-70"
         >
           {pending ? "Creando…" : "Crear libro"}
         </button>
         <Link
           href={routes.studio()}
-          className="flex min-h-11 items-center rounded-[10px] border border-sand-border px-4 text-sm text-ink no-underline"
+          className="flex min-h-11 items-center rounded-[10px] border border-control px-4 text-sm text-fg no-underline"
         >
           Cancelar
         </Link>
@@ -252,7 +252,7 @@ export function NewBookForm({
 }
 
 function fieldBorder(error: string | undefined): string {
-  return error ? "border-rose-ink-deep" : "border-sand-border";
+  return error ? "border-accent" : "border-control";
 }
 
 function Field({
@@ -278,7 +278,7 @@ function Field({
         {label}
       </label>
       {children}
-      <p id={hintId} className="text-[13px] text-ink-muted">
+      <p id={hintId} className="text-[13px] text-fg-muted">
         {hint}
       </p>
       <FieldError id={errorId} error={error} />
@@ -289,7 +289,7 @@ function Field({
 function FieldError({ id, error }: { id: string; error: string | undefined }) {
   if (!error) return null;
   return (
-    <p id={id} className="text-[13px] font-medium text-rose-ink-deep">
+    <p id={id} className="text-[13px] font-medium text-accent">
       {error}
     </p>
   );

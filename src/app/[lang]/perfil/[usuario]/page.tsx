@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/back-link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -14,10 +15,7 @@ import {
   HiddenProfileQuotes,
   ProfileQuotes,
 } from "@/features/profile/profile-quotes";
-import {
-  ProfileBackLink,
-  ProfilePageFrame,
-} from "@/features/profile/profile-page-frame";
+import { ProfilePageFrame } from "@/features/profile/profile-page-frame";
 
 type ProfilePageProps = PageProps<"/[lang]/perfil/[usuario]">;
 
@@ -43,11 +41,9 @@ export async function generateMetadata({
 export default function ProfilePage({ params }: ProfilePageProps) {
   return (
     <ProfilePageFrame
-      back={
-        <ProfileBackLink href={routes.gallery()} label="Volver a la galería" />
-      }
+      back={<BackLink href={routes.gallery()} label="Volver a la galería" />}
     >
-      <Suspense fallback={<LoadingText className="text-zinc-400" />}>
+      <Suspense fallback={<LoadingText className="text-fg-muted" />}>
         <ProfileDetails params={params} />
       </Suspense>
     </ProfilePageFrame>

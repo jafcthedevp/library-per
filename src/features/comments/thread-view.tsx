@@ -176,7 +176,7 @@ function ThreadHeader({ thread }: { thread: ThreadDetail }) {
     <article aria-labelledby="hilo-tema">
       <h1
         id="hilo-tema"
-        className="font-serif text-[30px] leading-[1.15] font-normal sm:text-[36px]"
+        className="font-display text-[30px] leading-[1.15] sm:text-[36px]"
       >
         {thread.topic}
       </h1>
@@ -184,10 +184,10 @@ function ThreadHeader({ thread }: { thread: ThreadDetail }) {
         <Avatar
           reader={thread.openedBy}
           size="lg"
-          toneClassName={avatarToneFor(thread.openedBy, "light")}
+          toneClassName={avatarToneFor(thread.openedBy)}
         />
-        <p className="min-w-0 flex-1 text-[13px] text-stone-600">
-          <span className="text-zinc-900">
+        <p className="min-w-0 flex-1 text-[13px] text-fg-muted">
+          <span className="text-fg">
             <AuthorName reader={thread.openedBy} tone="light" />
           </span>{" "}
           ·{" "}
@@ -234,7 +234,7 @@ export function ThreadView({ thread, comments, community }: ThreadViewProps) {
       <ThreadHeader thread={thread} />
       <section
         aria-labelledby="respuestas-titulo"
-        className="mt-10 border-t border-stone-200 pt-6"
+        className="mt-10 border-t border-line pt-6"
       >
         <h2 id="respuestas-titulo" className="mb-4 text-[17px] font-semibold">
           Respuestas
@@ -245,7 +245,7 @@ export function ThreadView({ thread, comments, community }: ThreadViewProps) {
           emptyMessage={EMPTY_THREAD_REPLIES_MESSAGE}
         />
       </section>
-      <div className="mt-6 border-t border-stone-200">
+      <div className="mt-6 border-t border-line">
         <CommentComposer tone="light" />
       </div>
     </CommunityProvider>

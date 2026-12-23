@@ -25,11 +25,11 @@ export const metadata: Metadata = {
  */
 export default function ModerationPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-paper-studio font-sans text-ink">
+    <div className="flex min-h-screen flex-col bg-canvas font-sans text-fg">
       <StudioHeader>
         <Link
           href={routes.studio()}
-          className="flex min-h-11 items-center rounded-[10px] border border-sand-border px-4 text-sm text-ink no-underline"
+          className="flex min-h-11 items-center rounded-[10px] border border-control px-4 text-sm text-fg no-underline"
         >
           Volver al Estudio
         </Link>
@@ -39,11 +39,11 @@ export default function ModerationPage() {
           <h1
             id={MODERATION_TITLE_ID}
             tabIndex={-1}
-            className="font-serif text-[30px] leading-tight font-normal"
+            className="font-display text-[30px] leading-tight"
           >
             {MODERATION_MESSAGES.title}
           </h1>
-          <Suspense fallback={<LoadingText className="text-ink-muted" />}>
+          <Suspense fallback={<LoadingText className="text-fg-muted" />}>
             <PendingItems />
           </Suspense>
         </div>

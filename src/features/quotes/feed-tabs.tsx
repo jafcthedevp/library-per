@@ -7,8 +7,8 @@ import { routes } from "@/lib/routes";
 
 const tabClassName =
   "inline-flex min-h-11 items-center border-0 border-b-2 bg-transparent";
-const selectedClassName = "border-snow-soft font-semibold text-snow-soft";
-const idleClassName = "border-transparent text-zinc-300";
+const selectedClassName = "border-fg font-semibold text-fg";
+const idleClassName = "border-transparent text-fg-soft";
 
 /** Cabecera del feed: volver y las pestañas (Para ti, Siguiendo, Este libro). */
 export function FeedHeader({ children }: { children: ReactNode }) {
@@ -17,7 +17,7 @@ export function FeedHeader({ children }: { children: ReactNode }) {
       <Link
         href={routes.gallery()}
         aria-label="Volver a la galería"
-        className="flex size-11 items-center justify-center text-snow-soft"
+        className="flex size-11 items-center justify-center text-fg"
       >
         <ChevronLeftIcon size={22} />
       </Link>

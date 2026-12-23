@@ -19,7 +19,7 @@ interface PublishControlProps {
 const PUBLISH_LABEL = `Publicar en ${SITE_NAME}`;
 
 const publishClassName =
-  "flex h-[52px] items-center justify-center rounded-full border-0 bg-ink px-5 text-center text-[15px] font-semibold text-white no-underline";
+  "flex h-[52px] items-center justify-center rounded-full border-0 bg-fg px-5 text-center text-[15px] font-semibold text-canvas no-underline";
 
 /**
  * Botón de publicar de Citar. Sin sesión es un enlace a entrar y sin `@usuario`, a
@@ -100,12 +100,12 @@ function PublishedNotice({ username }: { username: string }) {
       ref={noticeRef}
       role="status"
       tabIndex={-1}
-      className="flex min-h-[52px] flex-wrap items-center justify-center gap-x-3 rounded-2xl bg-moss-wash px-4 text-[15px] text-moss-ink"
+      className="flex min-h-[52px] flex-wrap items-center justify-center gap-x-3 rounded-2xl bg-success-wash px-4 text-[15px] text-success"
     >
       <span className="font-semibold">Quote publicado.</span>{" "}
       <Link
         href={routes.profile(username)}
-        className="inline-flex min-h-11 items-center font-semibold text-moss-ink underline"
+        className="inline-flex min-h-11 items-center font-semibold text-success underline"
       >
         Ver en tu perfil
       </Link>

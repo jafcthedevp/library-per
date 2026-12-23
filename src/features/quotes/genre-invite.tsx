@@ -16,7 +16,7 @@ export function GenreInvite({ onClose }: { onClose: () => void }) {
     >
       <Link
         href={`${routes.accountProfile()}#${GENRES_ANCHOR}`}
-        className="flex min-h-11 flex-1 items-center text-[15px] text-snow underline underline-offset-4"
+        className="flex min-h-11 flex-1 items-center text-[15px] text-fg underline underline-offset-4"
       >
         {GENRE_MESSAGES.invite}
       </Link>
@@ -24,7 +24,7 @@ export function GenreInvite({ onClose }: { onClose: () => void }) {
         type="button"
         onClick={onClose}
         aria-label="Cerrar la invitación"
-        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-snow-soft"
+        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-fg"
       >
         <CloseIcon size={18} />
       </button>

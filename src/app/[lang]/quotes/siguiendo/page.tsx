@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { buttonClassName } from "@/components/ui/button-styles";
 import { Link } from "@/components/ui/link";
 import { Suspense, type ReactNode } from "react";
 
 import { LoadingText } from "@/components/ui/loading-text";
 import { getFollowingFeed } from "@/lib/data/viewer-state";
+import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 import { FeedHeader, FeedTabLink } from "@/features/quotes/feed-tabs";
 import { loadFollowingQuotes } from "@/features/quotes/quote-actions";
@@ -18,7 +20,7 @@ const TITLE_ID = "siguiendo-titulo";
 /** La pestaña Siguiendo del feed: necesita la sesión y no se guarda en caché. */
 export default function FollowingQuotesPage() {
   return (
-    <div className="min-h-dvh bg-night text-snow">
+    <div className="min-h-dvh bg-canvas text-fg">
       <div className="mx-auto max-w-[600px]">
         <FeedHeader>
           <FeedTabLink href={routes.quotes()} label="Para ti" />
@@ -32,11 +34,11 @@ export default function FollowingQuotesPage() {
           <h1
             id={TITLE_ID}
             tabIndex={-1}
-            className="mb-5 font-serif text-[24px] font-normal"
+            className="mb-5 font-display text-[24px]"
           >
             Quotes de quienes sigues
           </h1>
-          <Suspense fallback={<LoadingText className="text-zinc-400" />}>
+          <Suspense fallback={<LoadingText className="text-fg-muted" />}>
             <FollowingQuotes />
           </Suspense>
         </main>
@@ -46,7 +48,7 @@ export default function FollowingQuotesPage() {
 }
 
 function EmptyNote({ children }: { children: ReactNode }) {
-  return <p className="leading-relaxed text-zinc-300">{children}</p>;
+  return <p className="leading-relaxed text-fg-soft">{children}</p>;
 }
 
 async function FollowingQuotes() {
@@ -57,7 +59,7 @@ async function FollowingQuotes() {
         <EmptyNote>{FOLLOWING_MESSAGES.anonymous}</EmptyNote>
         <Link
           href={routes.signIn(routes.quotesFollowing())}
-          className="mt-5 inline-flex min-h-11 items-center rounded-full border border-snow bg-snow px-6 text-sm font-semibold text-night no-underline hover:bg-white"
+          className={cn(buttonClassName("primary"), "mt-5")}
         >
           Entrar
         </Link>

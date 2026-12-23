@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const linkClassName = "text-snow underline underline-offset-4";
+const linkClassName = "text-fg underline underline-offset-4";
 
 export default function SignInPage({
   searchParams,
@@ -57,7 +57,7 @@ async function SignInContent({
         confirmSignup={confirmSignup}
         resendSignupCode={resendSignupCode}
       />
-      <ul className="mt-6 flex flex-col gap-3 text-sm text-zinc-400">
+      <ul className="mt-6 flex flex-col gap-3 text-sm text-fg-muted">
         <li>
           <Link href={routes.passwordReset(next)} className={linkClassName}>
             ¿Olvidaste tu contraseña?

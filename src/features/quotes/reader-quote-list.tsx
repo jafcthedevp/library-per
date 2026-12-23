@@ -128,7 +128,7 @@ export function ReaderQuoteList({
         ))}
       </ul>
       {error !== null && (
-        <p role="alert" className="mt-4 text-sm text-rose">
+        <p role="alert" className="mt-4 text-sm text-accent">
           {error}
         </p>
       )}
@@ -140,7 +140,7 @@ export function ReaderQuoteList({
           }}
           // Sin `disabled`: al deshabilitarse perdería el foco si la carga falla.
           aria-disabled={pending}
-          className="mt-4 min-h-11 cursor-pointer rounded-full border border-zinc-600 bg-transparent px-6 text-sm font-semibold text-snow hover:border-zinc-400 aria-disabled:cursor-wait aria-disabled:opacity-70"
+          className="mt-4 min-h-11 cursor-pointer rounded-full border border-control bg-transparent px-6 text-sm font-semibold text-fg hover:border-fg aria-disabled:cursor-wait aria-disabled:opacity-70"
         >
           {pending ? "Cargando…" : "Ver más"}
         </button>

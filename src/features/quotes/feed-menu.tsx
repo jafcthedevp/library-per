@@ -41,7 +41,7 @@ export function FeedMenu({ options, pending, buttonRef }: FeedMenuProps) {
       </button>
       <div
         {...panelProps}
-        className="absolute top-0 right-full z-20 mr-2 w-60 rounded-xl border border-zinc-700 bg-night-raised p-1.5 text-snow shadow-lg"
+        className="absolute top-0 right-full z-20 mr-2 w-60 rounded-xl border border-control bg-surface p-1.5 text-fg shadow-lg"
       >
         {open && (
           <ul className="flex list-none flex-col p-0">
@@ -54,7 +54,7 @@ export function FeedMenu({ options, pending, buttonRef }: FeedMenuProps) {
                     close();
                     option.onSelect();
                   }}
-                  className="flex min-h-11 w-full cursor-pointer items-center rounded-lg border-0 bg-transparent px-3 text-left text-sm text-inherit hover:bg-night-panel disabled:cursor-wait disabled:opacity-60"
+                  className="flex min-h-11 w-full cursor-pointer items-center rounded-lg border-0 bg-transparent px-3 text-left text-sm text-inherit hover:bg-surface-strong disabled:cursor-wait disabled:opacity-60"
                 >
                   {option.label}
                 </button>

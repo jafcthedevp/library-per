@@ -4,7 +4,7 @@ import { useActionState, useLayoutEffect, useRef, useState } from "react";
 
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
 import { TextField } from "@/features/auth/form-fields";
-import { primaryButtonClassName } from "@/features/auth/form-styles";
+import { buttonClassName } from "@/components/ui/button-styles";
 import {
   IDLE,
   type CompleteAccountField,
@@ -74,7 +74,7 @@ export function CompleteAccountForm({
           ref={generalRef}
           role="alert"
           tabIndex={-1}
-          className="text-sm text-rose"
+          className="text-sm text-accent"
         >
           {state.message}
         </p>
@@ -82,7 +82,7 @@ export function CompleteAccountForm({
       <button
         type="submit"
         disabled={saving}
-        className={primaryButtonClassName}
+        className={buttonClassName("primary")}
       >
         {saving ? "Guardando…" : "Guardar"}
       </button>

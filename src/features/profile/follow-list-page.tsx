@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/back-link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -8,10 +9,7 @@ import { routes } from "@/lib/routes";
 import { FollowList } from "@/features/profile/follow-list";
 import { loadFollowPage } from "@/features/profile/profile-actions";
 import { followListTitle } from "@/features/profile/profile-model";
-import {
-  ProfileBackLink,
-  ProfilePageFrame,
-} from "@/features/profile/profile-page-frame";
+import { ProfilePageFrame } from "@/features/profile/profile-page-frame";
 
 interface FollowListPageProps {
   /** Sin esperar: el marco se muestra antes de saber de quién es la lista. */
@@ -29,7 +27,7 @@ export function FollowListPage({ params, kind }: FollowListPageProps) {
         </Suspense>
       }
     >
-      <Suspense fallback={<LoadingText className="text-zinc-400" />}>
+      <Suspense fallback={<LoadingText className="text-fg-muted" />}>
         <FollowListDetails params={params} kind={kind} />
       </Suspense>
     </ProfilePageFrame>
@@ -41,7 +39,7 @@ async function BackToProfile({ params }: Pick<FollowListPageProps, "params">) {
   const profile = await getPublicProfile((await params).usuario);
   if (profile === null) return null;
   return (
-    <ProfileBackLink
+    <BackLink
       href={routes.profile(profile.username)}
       label={`Volver a @${profile.username}`}
     />
@@ -54,7 +52,7 @@ async function FollowListDetails({ params, kind }: FollowListPageProps) {
   const firstPage = await getFollowPage(profile.id, kind, null);
   return (
     <>
-      <h1 className="mb-6 font-serif text-[30px] leading-tight font-normal break-words">
+      <h1 className="mb-6 font-display text-[30px] leading-tight break-words">
         {followListTitle(kind, profile.displayName)}
       </h1>
       <FollowList

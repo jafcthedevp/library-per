@@ -16,11 +16,11 @@ export function StudioHeader({
   children: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-sand-line bg-white px-6 py-3">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-6 py-3">
       <div className="flex flex-wrap items-center gap-3.5">
-        <span className="font-serif text-[22px] font-semibold">
+        <span className="font-display text-[22px]">
           {SITE_NAME}{" "}
-          <span className="font-sans text-[13px] font-medium text-ink-muted">
+          <span className="font-sans text-[13px] font-medium text-fg-muted">
             Estudio
           </span>
         </span>

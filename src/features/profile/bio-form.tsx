@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button-styles";
 import {
   useActionState,
   useId,
@@ -9,11 +10,7 @@ import {
 } from "react";
 
 import { cn } from "@/lib/cn";
-import {
-  FieldError,
-  fieldClassName,
-  primaryButtonClassName,
-} from "@/features/auth/form-styles";
+import { FieldError, fieldClassName } from "@/features/auth/form-styles";
 import { IDLE } from "@/features/auth/sign-in-model";
 import {
   bioCounterLabel,
@@ -44,7 +41,7 @@ export function BioForm({ currentBio, saveBio }: BioFormProps) {
   return (
     <form action={action} className="flex flex-col gap-3" noValidate>
       <div className="flex flex-col gap-2">
-        <label htmlFor={inputId} className="text-sm font-medium text-snow">
+        <label htmlFor={inputId} className="text-sm font-medium text-fg">
           Biografía
         </label>
         <textarea
@@ -60,7 +57,7 @@ export function BioForm({ currentBio, saveBio }: BioFormProps) {
           }
           className={cn(fieldClassName, "resize-y py-3")}
         />
-        <p id={counterId} className="text-sm text-zinc-400">
+        <p id={counterId} className="text-sm text-fg-muted">
           {bioCounterLabel(bio)} caracteres
         </p>
         <FieldError id={errorId} message={error} />
@@ -70,7 +67,7 @@ export function BioForm({ currentBio, saveBio }: BioFormProps) {
           ref={statusRef}
           role="status"
           tabIndex={-1}
-          className="text-sm text-snow"
+          className="text-sm text-fg"
         >
           Biografía guardada.
         </p>
@@ -78,7 +75,7 @@ export function BioForm({ currentBio, saveBio }: BioFormProps) {
       <button
         type="submit"
         disabled={saving}
-        className={primaryButtonClassName}
+        className={buttonClassName("primary")}
       >
         {saving ? "Guardando…" : "Guardar biografía"}
       </button>

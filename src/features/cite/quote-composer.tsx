@@ -39,7 +39,7 @@ interface QuoteComposerProps {
 }
 
 const sectionTitleClassName =
-  "mb-2 block text-xs font-normal tracking-[0.08em] text-ink-muted uppercase";
+  "mb-2 block text-xs font-normal tracking-[0.08em] text-fg-muted uppercase";
 
 /**
  * Pantalla "Citar un fragmento": selección, vista previa de la tarjeta, comentario y
@@ -93,9 +93,9 @@ export function QuoteComposer({
           1 · Selecciona en el texto
         </h2>
         {text !== null && (
-          <p className="font-serif text-[17px] leading-[1.6] text-ink-muted">
+          <p className="font-serif text-[17px] leading-[1.6] text-fg-muted">
             […]{" "}
-            <mark className="rounded-[3px] bg-crimson/20 text-ink">{text}</mark>{" "}
+            <mark className="rounded-[3px] bg-crimson/20 text-fg">{text}</mark>{" "}
             […]
           </p>
         )}
@@ -104,20 +104,20 @@ export function QuoteComposer({
             id={problemId}
             className={cn(
               "text-[15px] leading-normal",
-              text === null ? "text-ink-muted" : "mt-2 text-rose-ink-deep",
+              text === null ? "text-fg-muted" : "mt-2 text-accent",
             )}
           >
             {problem.reason}{" "}
             <Link
               href={routes.chapter(bookSlug, chapterNumber)}
-              className="font-semibold text-ink"
+              className="font-semibold text-fg"
             >
               Vuelve al capítulo
             </Link>{" "}
             {problem.advice}
           </p>
         )}
-        <p className="mt-1.5 text-xs text-ink-muted">
+        <p className="mt-1.5 text-xs text-fg-muted">
           Máximo {QUOTE_MAX_LENGTH} caracteres por cita
         </p>
       </section>
@@ -160,7 +160,7 @@ export function QuoteComposer({
                 style={{ backgroundColor: option.color }}
                 className={cn(
                   "size-11 cursor-pointer rounded-full border-[3px] disabled:cursor-default",
-                  selected ? "border-crimson" : "border-transparent",
+                  selected ? "border-accent" : "border-transparent",
                 )}
               />
             );
@@ -185,9 +185,9 @@ export function QuoteComposer({
           aria-describedby={
             error === null ? counterId : `${counterId} ${errorId}`
           }
-          className="field-sizing-content max-h-48 min-h-20 w-full resize-none rounded-xl border border-sand-border bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-ink-muted"
+          className="field-sizing-content max-h-48 min-h-20 w-full resize-none rounded-xl border border-control bg-surface px-3.5 py-3 text-[15px] text-fg placeholder:text-fg-muted"
         />
-        <p id={counterId} className="mt-1 text-xs text-ink-muted">
+        <p id={counterId} className="mt-1 text-xs text-fg-muted">
           {noteCounterLabel(note)} caracteres
         </p>
       </section>
@@ -197,7 +197,7 @@ export function QuoteComposer({
           <p
             id={errorId}
             role="alert"
-            className="text-center text-sm text-rose-ink-deep"
+            className="text-center text-sm text-accent"
           >
             {error}
           </p>
@@ -217,11 +217,11 @@ export function QuoteComposer({
           type="button"
           disabled
           title="Disponible pronto"
-          className="h-[52px] cursor-not-allowed rounded-full border border-ink bg-transparent text-[15px] font-medium text-ink"
+          className="h-[52px] cursor-not-allowed rounded-full border border-fg bg-transparent text-[15px] font-medium text-fg"
         >
           Compartir en redes como imagen
         </button>
-        <p className="text-center text-xs text-ink-muted">
+        <p className="text-center text-xs text-fg-muted">
           Compartir como imagen estará disponible pronto.
         </p>
       </div>

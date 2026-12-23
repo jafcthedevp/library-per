@@ -62,17 +62,15 @@ export function CommentsSheet({
           “{contextText}”
         </p>
         {contextNotice !== null && (
-          <p className="mx-6 -mt-3 mb-6 text-sm text-zinc-200">
-            {contextNotice}
-          </p>
+          <p className="mx-6 -mt-3 mb-6 text-sm text-snow">{contextNotice}</p>
         )}
 
         <section
           aria-labelledby="comentarios-titulo"
-          className="flex min-h-[650px] flex-1 flex-col rounded-t-[22px] bg-stone-50 text-zinc-900"
+          className="flex min-h-[650px] flex-1 flex-col rounded-t-[22px] bg-surface text-fg"
         >
           <div className="flex flex-col items-center px-4 pt-2.5">
-            <span aria-hidden="true" className="h-1 w-10 rounded bg-zinc-300" />
+            <span aria-hidden="true" className="h-1 w-10 rounded bg-control" />
             <div className="mt-1 flex w-full items-center justify-between">
               <h1 id="comentarios-titulo" className="text-[17px] font-semibold">
                 Comentarios
@@ -80,7 +78,7 @@ export function CommentsSheet({
               <Link
                 href={closeHref}
                 aria-label="Cerrar comentarios"
-                className="flex size-11 items-center justify-center text-zinc-900"
+                className="flex size-11 items-center justify-center text-fg"
               >
                 <CloseIcon size={20} />
               </Link>
@@ -92,8 +90,7 @@ export function CommentsSheet({
             tabs={TABS}
             selected={tab}
             onSelect={setTab}
-            tone="light"
-            className="border-b border-stone-200 px-4 pt-1 pb-3"
+            className="border-b border-line px-4 pt-1 pb-3"
             panelClassName="flex-1 overflow-y-auto p-4"
           >
             {tab === "comments" ? (

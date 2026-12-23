@@ -8,6 +8,24 @@ export const es = {
     description:
       "Libros propios y clásicos peruanos de dominio público para leer, comentar y citar.",
   },
+  header: {
+    menu: "Principal",
+    books: "Libros",
+    quotes: "Quotes",
+  },
+  theme: {
+    label: "Tema",
+    dark: "Oscuro",
+    light: "Claro",
+    system: "Sistema",
+  },
+  error: {
+    title: "No pudimos abrir esta página",
+    description:
+      "Puede ser un fallo pasajero o de la conexión. Inténtalo de nuevo en un momento.",
+    retry: "Reintentar",
+    back: "Volver a la galería",
+  },
   notFound: {
     code: "Error 404",
     title: "Esta página no existe",

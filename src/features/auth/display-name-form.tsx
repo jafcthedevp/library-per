@@ -1,15 +1,12 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button-styles";
 import { useActionState, useLayoutEffect, useId, useRef } from "react";
 
 import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/auth/auth-model";
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
 import { IDLE, type DisplayNameState } from "@/features/auth/sign-in-model";
-import {
-  FieldError,
-  fieldClassName,
-  primaryButtonClassName,
-} from "@/features/auth/form-styles";
+import { FieldError, fieldClassName } from "@/features/auth/form-styles";
 
 interface DisplayNameFormProps {
   /** Nombre actual si ya lo eligió; vacío la primera vez (no se propone "Lector"). */
@@ -42,7 +39,7 @@ export function DisplayNameForm({
     <form action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name={NEXT_PATH_PARAM} value={next} />
       <div className="flex flex-col gap-2">
-        <label htmlFor={inputId} className="text-sm font-medium text-snow">
+        <label htmlFor={inputId} className="text-sm font-medium text-fg">
           Nombre público
         </label>
         <input
@@ -57,7 +54,7 @@ export function DisplayNameForm({
           aria-describedby={error !== null ? `${hintId} ${errorId}` : hintId}
           className={fieldClassName}
         />
-        <p id={hintId} className="text-sm text-zinc-400">
+        <p id={hintId} className="text-sm text-fg-muted">
           Así aparecerás en los comentarios. Hasta {DISPLAY_NAME_MAX_LENGTH}{" "}
           caracteres.
         </p>
@@ -66,7 +63,7 @@ export function DisplayNameForm({
       <button
         type="submit"
         disabled={saving}
-        className={primaryButtonClassName}
+        className={buttonClassName("primary")}
       >
         {saving ? "Guardando…" : "Guardar"}
       </button>

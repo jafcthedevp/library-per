@@ -3,7 +3,7 @@
 import { useActionState, useLayoutEffect, useRef, useState } from "react";
 
 import { TextField } from "@/features/auth/form-fields";
-import { primaryButtonClassName } from "@/features/auth/form-styles";
+import { buttonClassName } from "@/components/ui/button-styles";
 import { IDLE } from "@/features/auth/sign-in-model";
 import {
   usernameChangeWarning,
@@ -63,7 +63,7 @@ export function UsernameForm({
           ref={statusRef}
           role="status"
           tabIndex={-1}
-          className="text-sm text-snow"
+          className="text-sm text-fg"
         >
           Tu @usuario ahora es @{state.username}.
         </p>
@@ -72,7 +72,7 @@ export function UsernameForm({
         <button
           type="submit"
           disabled={saving}
-          className={primaryButtonClassName}
+          className={buttonClassName("primary")}
         >
           {saving ? "Guardando…" : "Cambiar @usuario"}
         </button>

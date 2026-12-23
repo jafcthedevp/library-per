@@ -49,11 +49,11 @@ function QuoteAnchor({
   children: ReactNode;
 }) {
   return (
-    <div className="group -mx-5 rounded-xl px-5 has-[:target]:bg-reader-highlight has-[:target]:py-[18px]">
+    <div className="group -mx-5 rounded-xl px-5 has-[:target]:bg-highlight has-[:target]:py-[18px]">
       {quoteIds.map((id) => (
         <span key={id} id={quoteAnchorId(id)} className="block scroll-mt-24" />
       ))}
-      <p className="mb-1.5 hidden font-sans text-xs font-semibold text-crimson group-has-[:target]:block">
+      <p className="mb-1.5 hidden font-sans text-xs font-semibold text-accent group-has-[:target]:block">
         Llegaste aquí desde este Quote
       </p>
       {children}

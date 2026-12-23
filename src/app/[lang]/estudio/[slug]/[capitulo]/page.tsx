@@ -116,22 +116,22 @@ async function ChapterStudio({
   const lastChapterNumber = Math.max(...book.chapters.map((c) => c.number));
 
   const page = (
-    <div className="min-h-screen bg-paper-studio font-sans text-ink">
+    <div className="min-h-screen bg-canvas font-sans text-fg">
       <StudioHeader
         context={
-          <span className="text-sm text-ink-muted">
+          <span className="text-sm text-fg-muted">
             {book.title} / Capítulo {chapter.number}
           </span>
         }
         nav={<StudioModerationLink />}
       >
-        <span className="text-[13px] text-moss">
+        <span className="text-[13px] text-success">
           {chapterHeaderStatus(chapter.status, pending !== null)}
         </span>
         {chapter.status === "publicado" && (
           <Link
             href={routes.chapter(book.slug, chapter.number)}
-            className="flex min-h-11 items-center rounded-[10px] border border-sand-border px-4 text-sm text-ink no-underline"
+            className="flex min-h-11 items-center rounded-[10px] border border-control px-4 text-sm text-fg no-underline"
           >
             Vista previa
           </Link>
@@ -158,7 +158,7 @@ async function ChapterStudio({
           <nav aria-labelledby="estudio-libros">
             <h2
               id="estudio-libros"
-              className="mb-2 text-xs font-normal tracking-[0.08em] text-ink-muted uppercase"
+              className="mb-2 text-xs font-normal tracking-[0.08em] text-fg-muted uppercase"
             >
               Mis libros
             </h2>
@@ -177,20 +177,20 @@ async function ChapterStudio({
                         )}
                         aria-current={isCurrent ? "page" : undefined}
                         className={cn(
-                          "flex flex-col gap-0.5 rounded-[10px] px-3 py-2.5 text-sm text-ink no-underline",
+                          "flex flex-col gap-0.5 rounded-[10px] px-3 py-2.5 text-sm text-fg no-underline",
                           isCurrent &&
-                            "border border-sand-line bg-white font-semibold",
+                            "border border-line bg-surface font-semibold",
                         )}
                       >
                         {ownBook.title}
-                        <span className="text-xs font-normal text-ink-muted">
+                        <span className="text-xs font-normal text-fg-muted">
                           {details}
                         </span>
                       </Link>
                     ) : (
-                      <p className="flex flex-col gap-0.5 px-3 py-2.5 text-sm text-ink">
+                      <p className="flex flex-col gap-0.5 px-3 py-2.5 text-sm text-fg">
                         {ownBook.title}
-                        <span className="text-xs text-ink-muted">
+                        <span className="text-xs text-fg-muted">
                           {details} · Sin capítulos
                         </span>
                       </p>
@@ -201,7 +201,7 @@ async function ChapterStudio({
             </ul>
             <Link
               href={routes.studioNewBook()}
-              className="mt-1.5 flex min-h-11 w-full items-center justify-center rounded-[10px] border border-dashed border-stone-400 text-sm font-medium text-ink no-underline"
+              className="mt-1.5 flex min-h-11 w-full items-center justify-center rounded-[10px] border border-dashed border-control text-sm font-medium text-fg no-underline"
             >
               + Nuevo libro
             </Link>
@@ -209,7 +209,7 @@ async function ChapterStudio({
           <nav aria-labelledby="estudio-capitulos">
             <h2
               id="estudio-capitulos"
-              className="mb-2 text-xs font-normal tracking-[0.08em] text-ink-muted uppercase"
+              className="mb-2 text-xs font-normal tracking-[0.08em] text-fg-muted uppercase"
             >
               Capítulos
             </h2>
@@ -223,8 +223,8 @@ async function ChapterStudio({
                       href={routes.studioChapter(book.slug, item.number)}
                       aria-current={isCurrent ? "page" : undefined}
                       className={cn(
-                        "flex min-h-10 items-center justify-between rounded-[10px] px-3 text-sm text-ink no-underline",
-                        isCurrent && "bg-white",
+                        "flex min-h-10 items-center justify-between rounded-[10px] px-3 text-sm text-fg no-underline",
+                        isCurrent && "bg-surface",
                       )}
                     >
                       <span>Cap. {item.number}</span>
@@ -232,8 +232,8 @@ async function ChapterStudio({
                         className={cn(
                           "rounded-full px-2 py-0.5 text-[11px] font-semibold",
                           published
-                            ? "bg-moss-wash text-moss-ink"
-                            : "bg-amber-wash text-amber-ink",
+                            ? "bg-success-wash text-success"
+                            : "bg-warning-wash text-warning",
                         )}
                       >
                         {chapterStatusLabel[item.status]}
@@ -247,7 +247,7 @@ async function ChapterStudio({
           </nav>
         </aside>
 
-        <main className="flex min-w-0 flex-[999_1_560px] flex-col rounded-2xl border border-sand-line bg-white">
+        <main className="flex min-w-0 flex-[999_1_560px] flex-col rounded-2xl border border-line bg-surface">
           {source.kind === "editable" ? (
             <ChapterEditor>
               <SelectionToolbar />
@@ -266,7 +266,7 @@ async function ChapterStudio({
           aria-label="Asistente Claude"
           className="flex max-w-[360px] flex-[1_1_300px] flex-col gap-4"
         >
-          <section className="flex flex-col gap-3 rounded-2xl border border-sand-line bg-white p-4">
+          <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
             <h2 className="text-[15px] font-semibold">Asistente Claude</h2>
             <div className="grid grid-cols-2 gap-2">
               {assistantActions.map((action) => (
@@ -275,14 +275,14 @@ async function ChapterStudio({
                   type="button"
                   disabled
                   title={PENDING_TITLE}
-                  className="min-h-11 cursor-not-allowed rounded-[10px] border border-sand-line bg-paper p-2 text-[13px] text-ink"
+                  className="min-h-11 cursor-not-allowed rounded-[10px] border border-line bg-canvas p-2 text-[13px] text-fg"
                 >
                   {action}
                 </button>
               ))}
             </div>
-            <div className="rounded-xl bg-clay-wash p-3.5">
-              <p className="mb-1.5 text-xs font-semibold text-clay-ink">
+            <div className="rounded-xl bg-warning-wash p-3.5">
+              <p className="mb-1.5 text-xs font-semibold text-warning">
                 Propuesta de Claude
               </p>
               <p className="font-serif text-base leading-normal">
@@ -291,7 +291,7 @@ async function ChapterStudio({
             </div>
             <label
               htmlFor="pedido-claude"
-              className="text-[13px] text-ink-muted"
+              className="text-[13px] text-fg-muted"
             >
               Pídele algo sobre este capítulo
             </label>
@@ -301,14 +301,14 @@ async function ChapterStudio({
                 type="text"
                 disabled
                 placeholder="Ej.: dale más tensión al final"
-                className="h-11 min-w-0 flex-1 rounded-[10px] border border-sand-border px-3 text-sm placeholder:text-ink-muted"
+                className="h-11 min-w-0 flex-1 rounded-[10px] border border-control px-3 text-sm placeholder:text-fg-muted"
               />
               <button
                 type="button"
                 disabled
                 title={PENDING_TITLE}
                 aria-label="Enviar a Claude"
-                className="flex size-11 cursor-not-allowed items-center justify-center rounded-[10px] border-0 bg-ink text-white"
+                className="flex size-11 cursor-not-allowed items-center justify-center rounded-[10px] border-0 bg-fg text-canvas"
               >
                 <ArrowRightIcon />
               </button>
@@ -351,7 +351,7 @@ function SelectionToolbar() {
     <div
       role="toolbar"
       aria-label="Claude sobre la selección"
-      className="mb-3 flex w-fit flex-wrap gap-0.5 rounded-xl bg-ink p-1"
+      className="mb-3 flex w-fit flex-wrap gap-0.5 rounded-xl bg-fg p-1"
     >
       {selectionActions.map((action) => (
         <button
@@ -359,7 +359,7 @@ function SelectionToolbar() {
           type="button"
           disabled
           title={PENDING_TITLE}
-          className="cursor-not-allowed rounded-lg border-0 bg-transparent px-3 py-2 text-[13px] text-white"
+          className="cursor-not-allowed rounded-lg border-0 bg-transparent px-3 py-2 text-[13px] text-canvas"
         >
           {action}
         </button>
@@ -382,12 +382,12 @@ function UnsupportedChapter({
 }) {
   return (
     <>
-      <p className="border-b border-sand-subtle bg-amber-wash px-6 py-3 text-sm text-amber-ink">
+      <p className="border-b border-line bg-warning-wash px-6 py-3 text-sm text-warning">
         {UNSUPPORTED_CHAPTER_NOTICE}
       </p>
       <div className="mx-auto box-border w-full max-w-[760px] flex-1 px-6 py-10 sm:px-14">
-        <p className="mb-1.5 text-[13px] text-ink-muted">Capítulo {number}</p>
-        <h1 className="mb-7 font-serif text-[38px] leading-[1.15] font-normal">
+        <p className="mb-1.5 text-[13px] text-fg-muted">Capítulo {number}</p>
+        <h1 className="mb-7 font-display text-[38px] leading-[1.15]">
           {title}
         </h1>
         <div className="flex flex-col gap-5 font-serif text-[19px] leading-[1.7]">
@@ -409,7 +409,7 @@ function UnsupportedChapter({
           )}
         </div>
       </div>
-      <p className="border-t border-sand-subtle px-6 py-3 text-[13px] text-ink-muted">
+      <p className="border-t border-line px-6 py-3 text-[13px] text-fg-muted">
         {pluralize(wordCount, "palabra", "palabras")} ·{" "}
         {estimateReadingMinutes(wordCount)} min de lectura
       </p>

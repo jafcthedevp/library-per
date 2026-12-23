@@ -75,12 +75,12 @@ export function SelectableChapterText({
           aria-label="Acciones sobre la selección"
           // Evita que el clic borre la selección antes de seguir el enlace.
           onMouseDown={(event) => event.preventDefault()}
-          className="absolute z-10 flex gap-0.5 rounded-full bg-night-raised p-1 font-sans"
+          className="absolute z-10 flex gap-0.5 rounded-full border border-control bg-surface p-1 font-sans"
           style={{ top: selection.top, left: selection.left }}
         >
           <Link
             href={routes.chapterCite(bookSlug, chapterNumber, selection.text)}
-            className="rounded-full px-3.5 py-2 text-[13px] text-white no-underline hover:bg-white/10"
+            className="rounded-full px-3.5 py-2 text-[13px] text-fg no-underline hover:bg-surface-strong"
           >
             Citar
           </Link>
@@ -90,13 +90,13 @@ export function SelectableChapterText({
               chapterNumber,
               selection.text,
             )}
-            className="rounded-full px-3.5 py-2 text-[13px] text-white no-underline hover:bg-white/10"
+            className="rounded-full px-3.5 py-2 text-[13px] text-fg no-underline hover:bg-surface-strong"
           >
             Comentar
           </Link>
           <a
             href="#reacciones"
-            className="rounded-full px-3.5 py-2 text-[13px] text-white no-underline hover:bg-white/10"
+            className="rounded-full px-3.5 py-2 text-[13px] text-fg no-underline hover:bg-surface-strong"
           >
             Reaccionar
           </a>

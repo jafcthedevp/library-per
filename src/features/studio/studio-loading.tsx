@@ -8,11 +8,11 @@ import { StudioHeader } from "@/features/studio/studio-header";
  */
 export function StudioLoading() {
   return (
-    <div className="flex min-h-screen flex-col bg-paper-studio font-sans text-ink">
+    <div className="flex min-h-screen flex-col bg-canvas font-sans text-fg">
       <StudioHeader>{null}</StudioHeader>
       <main className="flex flex-1 flex-col px-6 pt-5 pb-12">
-        <div className="flex flex-1 justify-center rounded-2xl border border-sand-line bg-white px-6 py-10">
-          <LoadingText className="text-ink-muted" />
+        <div className="flex flex-1 justify-center rounded-2xl border border-line bg-surface px-6 py-10">
+          <LoadingText className="text-fg-muted" />
         </div>
       </main>
     </div>

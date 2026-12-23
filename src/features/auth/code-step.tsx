@@ -1,17 +1,14 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button-styles";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { OTP_LENGTH } from "@/lib/auth/auth-model";
 import { resendLabel, resendSecondsLeft } from "@/features/auth/sign-in-model";
-import {
-  FieldError,
-  fieldClassName,
-  primaryButtonClassName,
-} from "@/features/auth/form-styles";
+import { FieldError, fieldClassName } from "@/features/auth/form-styles";
 
 const linkButtonClassName =
-  "min-h-11 text-sm text-zinc-300 underline underline-offset-4 hover:text-white disabled:cursor-not-allowed disabled:no-underline disabled:opacity-70";
+  "min-h-11 text-sm text-fg-soft underline underline-offset-4 hover:text-fg disabled:cursor-not-allowed disabled:no-underline disabled:opacity-70";
 
 interface CodeStepProps {
   email: string;
@@ -67,15 +64,15 @@ export function CodeStep({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-zinc-300">
-        Te enviamos un código a <strong className="text-snow">{email}</strong>.
+      <p className="text-sm text-fg-soft">
+        Te enviamos un código a <strong className="text-fg">{email}</strong>.
         Revisa también la carpeta de spam.
       </p>
       <form action={verifyAction} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="email" value={email} />
         <HiddenFields fields={hiddenFields} />
         <div className="flex flex-col gap-2">
-          <label htmlFor={inputId} className="text-sm font-medium text-snow">
+          <label htmlFor={inputId} className="text-sm font-medium text-fg">
             Código de {OTP_LENGTH} dígitos
           </label>
           <input
@@ -96,7 +93,7 @@ export function CodeStep({
         <button
           type="submit"
           disabled={verifying}
-          className={primaryButtonClassName}
+          className={buttonClassName("primary")}
         >
           {verifying ? pendingLabel : submitLabel}
         </button>
