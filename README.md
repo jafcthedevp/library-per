@@ -1,6 +1,6 @@
-# Jflores
+# Flars
 
-Sitio de lectura de Jflores: libros propios y clásicos peruanos de dominio público, con
+Sitio de lectura de Flars: libros propios y clásicos peruanos de dominio público, con
 lector, Quotes, comentarios, citas y un Estudio de escritura.
 
 ## Empezar

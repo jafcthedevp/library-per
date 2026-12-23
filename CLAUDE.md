@@ -7,7 +7,7 @@ dominio público, con lector, Quotes (fragmentos estilo feed), comentarios, hilo
 un Estudio de escritura (el asistente Claude queda para más adelante). Empieza con un solo autor y se abrirá a más
 autores (ver la hoja de ruta en `docs/specs/README.md`).
 
-- **Nombre provisional:** vive solo en `SITE_NAME` (`src/lib/site.ts`). Nunca escribir el
+- **Nombre del sitio:** Flars. Vive solo en `SITE_NAME` (`src/lib/site.ts`). Nunca escribir el
   nombre del sitio a mano en componentes, metadatos ni textos.
 
 - Maqueta de referencia: https://claude.ai/code/artifact/0c9ba0e0-e9c6-47ae-848c-af2b95ec70a6

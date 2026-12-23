@@ -15,8 +15,8 @@ Estados: `Borrador` → `Aprobada` → `En curso` → `Implementada` (o `Descart
 
 ## Hoja de ruta
 
-El sitio empieza con un solo autor y se abrirá a más autores después. El nombre del sitio es
-provisional y vive en `SITE_NAME` (`src/lib/site.ts`).
+El sitio empieza con un solo autor y se abrirá a más autores después. El sitio se llama
+Flars y el nombre vive en `SITE_NAME` (`src/lib/site.ts`).
 
 | Fase                       | Qué incluye                                                                                                      | Specs                 |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------- |

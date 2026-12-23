@@ -91,8 +91,8 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * El nombre del sitio como `@usuario` ("Jflores" → "jflores"). No está en la base porque
- * es provisional y vive solo en `SITE_NAME`.
+ * El nombre del sitio como `@usuario` ("Flars" → "flars"). No está en la base porque
+ * vive solo en `SITE_NAME`.
  */
 export function siteUsername(siteName: string = SITE_NAME): string {
   return siteName
