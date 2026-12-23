@@ -43,6 +43,6 @@ Reglas para no cerrar puertas a la fase 3:
 | 0004 | [Estudio de escritura](0004-estudio-y-asistente.md)      | 1    | Implementada |
 | 0005 | [Sistema de diseño](0005-sistema-de-diseno.md)           | 1    | Implementada |
 | 0006 | [Perfiles y seguidores](0006-perfiles-y-seguidores.md)   | 2    | Implementada |
-| 0007 | [Feed Para ti](0007-feed-para-ti.md)                     | 2    | En curso     |
+| 0007 | [Feed Para ti](0007-feed-para-ti.md)                     | 2    | Implementada |
 | 0008 | [Cuenta con contraseña](0008-cuenta-con-contrasena.md)   | 1    | Implementada |
 | 0009 | [Cola de moderación](0009-cola-de-moderacion.md)         | 1    | Implementada |

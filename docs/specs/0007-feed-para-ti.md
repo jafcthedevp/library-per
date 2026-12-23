@@ -1,6 +1,6 @@
 # 0007 · Feed Para ti
 
-- **Estado:** En curso
+- **Estado:** Implementada
 - **Fecha:** 2026-12-16 (revisada el 2026-12-22, después de la 0006)
 - **Fase:** 2 · Comunidad (después del MVP)
 - **Depende de:** 0005 (Quotes del autor y feed), 0006 (perfiles, seguidores y Quotes de lectores), 0009 (moderación)
@@ -257,19 +257,19 @@ gusta por Quote mantenido con triggers.
 
 ## Criterios de aceptación
 
-- [ ] Con un usuario que solo dio Me gusta a Poesía, los primeros Quotes de Para ti son mayoritariamente de Poesía, pero no todos.
-- [ ] Nunca aparecen Quotes propios, ocultos, marcados con "No me interesa", de cuentas silenciadas ni sin fragmento.
-- [ ] Los Quotes con Me gusta del usuario aparecen solo después de todos los demás.
-- [ ] Con candidatos suficientes, no hay más de 2 Quotes del mismo dueño ni del mismo libro por página; con pocos, la página se completa igual.
-- [ ] Un usuario sin historial con géneros favoritos ve esos géneros primero.
-- [ ] A igualdad de lo demás, un Quote destacado queda por encima de uno de lector.
-- [ ] Cada Quote trae el motivo de la señal que más pesó, y nunca nombra a alguien que el usuario no sigue.
-- [ ] Sin sesión, Para ti es igual para todos y solo usa los motivos destacado, popular, nuevo y para descubrir.
-- [ ] Pedir las páginas siguientes con los ids ya vistos nunca repite un Quote.
-- [ ] Este libro trae Quotes del libro ancla desde la base, no solo los ya cargados.
-- [ ] Silenciar a una cuenta quita sus Quotes de Para ti, Este libro y Siguiendo; dejar de silenciarla los devuelve.
-- [ ] Nadie puede leer ni escribir los géneros, "No me interesa" ni silenciadas de otra cuenta (probado en SQL como anónimo y como otro lector).
-- [ ] Una página tarda menos de 150 ms en la base con 10 000 Quotes de prueba.
+- [x] Con un usuario que solo dio Me gusta a Poesía, los primeros Quotes de Para ti son mayoritariamente de Poesía, pero no todos.
+- [x] Nunca aparecen Quotes propios, ocultos, marcados con "No me interesa", de cuentas silenciadas ni sin fragmento.
+- [x] Los Quotes con Me gusta del usuario aparecen solo después de todos los demás.
+- [x] Con candidatos suficientes, no hay más de 2 Quotes del mismo dueño ni del mismo libro por página; con pocos, la página se completa igual.
+- [x] Un usuario sin historial con géneros favoritos ve esos géneros primero.
+- [x] A igualdad de lo demás, un Quote destacado queda por encima de uno de lector.
+- [x] Cada Quote trae el motivo de la señal que más pesó, y nunca nombra a alguien que el usuario no sigue.
+- [x] Sin sesión, Para ti es igual para todos y solo usa los motivos destacado, popular, nuevo y para descubrir.
+- [x] Pedir las páginas siguientes con los ids ya vistos nunca repite un Quote.
+- [x] Este libro trae Quotes del libro ancla desde la base, no solo los ya cargados.
+- [x] Silenciar a una cuenta quita sus Quotes de Para ti, Este libro y Siguiendo; dejar de silenciarla los devuelve.
+- [x] Nadie puede leer ni escribir los géneros, "No me interesa" ni silenciadas de otra cuenta (probado en SQL como anónimo y como otro lector).
+- [x] Una página tarda menos de 150 ms en la base con 10 000 Quotes de prueba.
 
 ## Pruebas
 
@@ -333,3 +333,18 @@ gusta por Quote mantenido con triggers.
   - Pruebas: React 19 agrupa las transiciones asíncronas, así que una promesa que queda
     sin resolver al terminar una prueba retiene a las de la siguiente; cada prueba
     resuelve las suyas.
+- Bloque 4:
+  - La invitación sale solo en la primera página de Para ti. Si algún Quote llegó por un
+    motivo propio (seguir, Me gusta de un seguido, género) ya hay señales; si no, se
+    pregunta a la base con cuatro consultas de una fila en paralelo (Me gusta, reacción,
+    seguido, géneros), todas por índices que empiezan por el id del lector.
+  - Cerrarla vale mientras la pestaña siga abierta (`sessionStorage`); la invitación
+    lleva a `/cuenta/perfil#generos` y al cerrarla el foco pasa al Quote.
+  - Los géneros se guardan aparte de la biografía, con su propio botón; al marcar 3 las
+    demás casillas se deshabilitan y vaciarlas es válido.
+  - Medición final con 10 000 Quotes, 300 cuentas, 30 000 Me gusta, 6000 seguidos y
+    3000 reacciones: Para ti con sesión 79–88 ms por página, Este libro 50 ms y anónimo
+    67 ms.
+  - Pendiente: la revisión en navegador con sesión (menú ⋯, invitación, géneros y
+    silenciadas) la hace el autor; el navegador de revisión automática solo entra sin
+    sesión. Sigue pendiente Playwright.
