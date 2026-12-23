@@ -1,6 +1,12 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Viewer } from "@/lib/domain/types";
 import { ANONYMOUS, member, mockToggleQuoteLike } from "@/test/community";
 import { deferred } from "@/test/deferred";
@@ -31,6 +37,7 @@ interface FeedOptions {
   toggleQuoteLike?: ToggleQuoteLike;
   loadPage?: LoadFeedPage;
   actions?: Partial<FeedActions>;
+  inviteToPickGenres?: boolean;
 }
 
 function okAction() {
@@ -63,12 +70,14 @@ function renderFeed({
   toggleQuoteLike = mockToggleQuoteLike(),
   loadPage = mockLoadPage(),
   actions = {},
+  inviteToPickGenres = false,
 }: FeedOptions = {}) {
   render(
     <QuoteFeed
       viewer={viewer}
       firstPage={{ items: feed, hasMore }}
       likedQuoteIds={likedQuoteIds}
+      inviteToPickGenres={inviteToPickGenres}
       toggleQuoteLike={toggleQuoteLike}
       loadPage={loadPage}
       actions={mockActions(actions)}
@@ -512,5 +521,49 @@ describe("Menú ⋯ del feed", () => {
       await screen.findByText("Gracias. Lo revisaremos."),
     ).toBeInTheDocument();
     expect(menu()).toHaveFocus();
+  });
+});
+
+describe("Invitación de géneros", () => {
+  afterEach(() => window.sessionStorage.clear());
+
+  const invite = () =>
+    screen.queryByRole("link", {
+      name: "Elige hasta 3 géneros para afinar Para ti",
+    });
+
+  it("lleva a los géneros de Editar perfil", () => {
+    renderFeed({ viewer: member(), inviteToPickGenres: true });
+    expect(invite()).toHaveAttribute("href", "/cuenta/perfil#generos");
+  });
+
+  it("sin invitación no aparece", () => {
+    renderFeed({ viewer: member() });
+    expect(invite()).not.toBeInTheDocument();
+  });
+
+  it("no se muestra en Este libro", async () => {
+    const user = userEvent.setup();
+    renderFeed({ viewer: member(), inviteToPickGenres: true });
+
+    await user.click(screen.getByRole("button", { name: "Este libro" }));
+
+    expect(invite()).not.toBeInTheDocument();
+  });
+
+  it("al cerrarla el foco va al Quote y no vuelve en esta visita", async () => {
+    const user = userEvent.setup();
+    renderFeed({ viewer: member(), inviteToPickGenres: true });
+
+    await user.click(
+      screen.getByRole("button", { name: "Cerrar la invitación" }),
+    );
+
+    expect(invite()).not.toBeInTheDocument();
+    expect(screen.getByText("“Fragmento 1”").parentElement).toHaveFocus();
+
+    cleanup();
+    renderFeed({ viewer: member(), inviteToPickGenres: true });
+    expect(invite()).not.toBeInTheDocument();
   });
 });

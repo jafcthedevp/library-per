@@ -36,15 +36,17 @@ export default function QuotesPage() {
 }
 
 async function ForYou() {
-  const { viewer, page, likedQuoteIds } = await getForYouPage({
-    seen: [],
-    bookId: null,
-  });
+  const { viewer, page, likedQuoteIds, inviteToPickGenres } =
+    await getForYouPage({
+      seen: [],
+      bookId: null,
+    });
   return (
     <QuoteFeed
       viewer={viewer}
       firstPage={{ items: page.items.map(toFeedItem), hasMore: page.hasMore }}
       likedQuoteIds={likedQuoteIds}
+      inviteToPickGenres={inviteToPickGenres}
       toggleQuoteLike={toggleQuoteLike}
       loadPage={loadForYouQuotes}
       actions={{

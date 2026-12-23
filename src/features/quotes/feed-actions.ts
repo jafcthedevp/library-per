@@ -10,9 +10,11 @@ import type { WriteResult } from "@/lib/data/community-writes";
 import {
   dismissQuote,
   muteAccount,
+  saveFavoriteCategories,
   undoDismissQuote,
   unmuteAccount,
 } from "@/lib/data/feed-writes";
+import { parseFavoriteCategories } from "@/lib/domain/for-you";
 import { isQuoteId, isUuid } from "@/lib/domain/identifiers";
 import {
   failureMessage,
@@ -22,6 +24,10 @@ import {
 } from "@/features/comments/action-session";
 import type { CommunityActionResult } from "@/features/comments/comment-model";
 import { COMMUNITY_MESSAGES } from "@/features/comments/community-errors";
+import {
+  GENRE_MESSAGES,
+  type GenresState,
+} from "@/features/quotes/favorite-genres-model";
 
 type MemberSession = Extract<Session, { status: "member" }>;
 
@@ -91,4 +97,40 @@ export async function unmuteProfile(
   );
   if (result.ok) refresh();
   return result;
+}
+
+/** Guarda los géneros favoritos (casillas `categories`; ninguna es válido). */
+export async function saveFavoriteGenres(
+  _previous: GenresState,
+  formData: FormData,
+): Promise<GenresState> {
+  const values = formData
+    .getAll("categories")
+    .filter((value) => typeof value === "string");
+  const parsed = parseFavoriteCategories(values);
+  if (!parsed.ok) {
+    return {
+      status: "error",
+      message:
+        parsed.reason === "too-many"
+          ? GENRE_MESSAGES.tooMany
+          : COMMUNITY_MESSAGES.unavailable,
+    };
+  }
+  const session = await readSession("saveFavoriteGenres");
+  if (session.status !== "member") {
+    return { status: "error", message: sessionMessage(session) };
+  }
+  const result = await saveFavoriteCategories(
+    session.client,
+    session.userId,
+    parsed.categories,
+  );
+  if (!result.ok) {
+    return {
+      status: "error",
+      message: failureMessage("saveFavoriteGenres", result.error, "write"),
+    };
+  }
+  return { status: "saved" };
 }

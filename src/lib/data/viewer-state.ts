@@ -12,7 +12,9 @@ import type { QuotePageContext } from "@/lib/data/catalog-mappers";
 import type { ForYouPage } from "@/lib/data/feed-mappers";
 import {
   queryForYou,
+  queryHasFeedSignals,
   queryMutedAccounts,
+  queryOwnFavoriteCategories,
   type ForYouRequest,
 } from "@/lib/data/feed-queries";
 import { queryQuoteById } from "@/lib/data/catalog-queries";
@@ -30,6 +32,7 @@ import {
   queryOwnQuoteLikes,
   queryOwnReaction,
 } from "@/lib/data/viewer-queries";
+import { hasPersonalReason } from "@/lib/domain/for-you";
 import {
   isQuoteId,
   isUuid,
@@ -37,6 +40,7 @@ import {
   isValidReactionTarget,
 } from "@/lib/domain/identifiers";
 import type {
+  BookCategory,
   CommentTarget,
   CommunityViewerState,
   FollowingFeed,
@@ -72,6 +76,15 @@ export async function getOwnProfileSettings(): Promise<OwnProfileSettings | null
   return queryOwnProfileSettings(await createSessionClient(), userId);
 }
 
+/** Los géneros favoritos de quien tiene la sesión; `null` sin sesión. */
+export async function getOwnFavoriteCategories(): Promise<
+  readonly BookCategory[] | null
+> {
+  const userId = await viewerId();
+  if (userId === null) return null;
+  return queryOwnFavoriteCategories(await createSessionClient(), userId);
+}
+
 /** Las cuentas que silenció quien tiene la sesión; `null` sin sesión. */
 export async function getOwnMutedAccounts(): Promise<LimitedList<Reader> | null> {
   const userId = await viewerId();
@@ -103,6 +116,8 @@ export interface ForYouLoad {
   viewer: Viewer;
   page: ForYouPage;
   likedQuoteIds: readonly string[];
+  /** Con sesión y sin ninguna señal, en la primera página: invitar a elegir géneros. */
+  inviteToPickGenres: boolean;
 }
 
 /**
@@ -118,16 +133,22 @@ export async function getForYouPage(
       request.seen.length === 0 && request.bookId === null
         ? await getForYouForEveryone()
         : await queryForYou(await createSessionClient(), request);
-    return { viewer, page, likedQuoteIds: [] };
+    return { viewer, page, likedQuoteIds: [], inviteToPickGenres: false };
   }
   const client = await createSessionClient();
   const page = await queryForYou(client, request);
-  const likedQuoteIds = await queryOwnQuoteLikes(
-    client,
-    viewer.id,
-    page.items.map((item) => item.quote.id),
-  );
-  return { viewer, page, likedQuoteIds };
+  const isFirstPage = request.seen.length === 0 && request.bookId === null;
+  const [likedQuoteIds, inviteToPickGenres] = await Promise.all([
+    queryOwnQuoteLikes(
+      client,
+      viewer.id,
+      page.items.map((item) => item.quote.id),
+    ),
+    isFirstPage && !hasPersonalReason(page.items.map((item) => item.reason))
+      ? queryHasFeedSignals(client, viewer.id).then((has) => !has)
+      : Promise.resolve(false),
+  ]);
+  return { viewer, page, likedQuoteIds, inviteToPickGenres };
 }
 
 /** Lo primero que muestra Siguiendo: los Quotes de quienes sigue quien mira. */

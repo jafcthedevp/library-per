@@ -10,6 +10,8 @@ import {
   type RefObject,
 } from "react";
 import { ConfirmStrip } from "@/components/ui/confirm-strip";
+import { useSessionFlag } from "@/components/ui/use-session-flag";
+import { cn } from "@/lib/cn";
 import {
   ChatIcon,
   ChevronDownIcon,
@@ -29,6 +31,7 @@ import {
   type CommunityActionResult,
 } from "@/features/comments/comment-model";
 import { FeedMenu } from "@/features/quotes/feed-menu";
+import { GenreInvite } from "@/features/quotes/genre-invite";
 import {
   DISMISSED_NOTICE,
   feedMenuOptions,
@@ -87,6 +90,9 @@ function noticeText(notice: FeedNotice): string {
 
 const styles = manageToneStyles.dark;
 
+/** Cerrar la invitación de géneros vale para lo que dure la pestaña abierta. */
+const GENRE_INVITE_KEY = "para-ti-invitacion-generos";
+
 const LOADING_MORE = "Cargando más Quotes…";
 
 const emptyLinkClassName =
@@ -124,6 +130,8 @@ interface QuoteFeedProps {
   firstPage: FeedList;
   /** De la primera página, a cuáles dio Me gusta quien mira. */
   likedQuoteIds: readonly string[];
+  /** Con sesión y sin señales: invitar a elegir géneros (se puede cerrar). */
+  inviteToPickGenres: boolean;
   toggleQuoteLike: ToggleQuoteLike;
   loadPage: LoadFeedPage;
   actions: FeedActions;
@@ -133,6 +141,7 @@ export function QuoteFeed({
   viewer,
   firstPage,
   likedQuoteIds,
+  inviteToPickGenres,
   toggleQuoteLike,
   loadPage,
   actions,
@@ -161,7 +170,10 @@ export function QuoteFeed({
   const stripRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
+  const [inviteClosed, closeInvite] = useSessionFlag(GENRE_INVITE_KEY, true);
+
   const scope: FeedScope = book === null ? "for-you" : "this-book";
+  const showInvite = scope === "for-you" && inviteToPickGenres && !inviteClosed;
   const tab = book ?? forYou;
   const current = tab.list.items[tab.index] ?? null;
   const atEnd = current === null && !tab.list.hasMore;
@@ -463,10 +475,21 @@ export function QuoteFeed({
         </main>
       ) : (
         <main className="flex flex-1 flex-col">
+          {showInvite && (
+            <GenreInvite
+              onClose={() => {
+                closeInvite();
+                focusAfterRender("quote");
+              }}
+            />
+          )}
           <div
             ref={quoteRef}
             tabIndex={-1}
-            className="mt-[130px] mr-[88px] ml-6 outline-offset-4"
+            className={cn(
+              "mr-[88px] ml-6 outline-offset-4",
+              showInvite ? "mt-5" : "mt-[130px]",
+            )}
           >
             {scope === "for-you" && (
               <p className="mb-2 text-[13px] text-zinc-100">

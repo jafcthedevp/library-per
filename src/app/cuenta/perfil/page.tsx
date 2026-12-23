@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import {
+  getOwnFavoriteCategories,
   getOwnMutedAccounts,
   getOwnProfileSettings,
 } from "@/lib/data/viewer-state";
@@ -16,7 +17,11 @@ import {
 import { BioForm } from "@/features/profile/bio-form";
 import { saveBio, saveUsername } from "@/features/profile/profile-actions";
 import { UsernameForm } from "@/features/profile/username-form";
-import { unmuteProfile } from "@/features/quotes/feed-actions";
+import {
+  saveFavoriteGenres,
+  unmuteProfile,
+} from "@/features/quotes/feed-actions";
+import { FavoriteGenresForm } from "@/features/quotes/favorite-genres-form";
 import { MutedAccounts } from "@/features/quotes/muted-accounts";
 
 export const metadata: Metadata = {
@@ -39,11 +44,12 @@ export default function AccountProfilePage() {
 }
 
 async function AccountProfileContent() {
-  const [settings, muted] = await Promise.all([
+  const [settings, genres, muted] = await Promise.all([
     getOwnProfileSettings(),
+    getOwnFavoriteCategories(),
     getOwnMutedAccounts(),
   ]);
-  if (settings === null || muted === null) {
+  if (settings === null || genres === null || muted === null) {
     redirect(routes.signIn(routes.accountProfile()));
   }
   const { username, bio } = settings;
@@ -61,6 +67,9 @@ async function AccountProfileContent() {
           availableAt={availableAt?.toISOString() ?? null}
           saveUsername={saveUsername}
         />
+      </div>
+      <div className="border-t border-zinc-800 pt-8">
+        <FavoriteGenresForm current={genres} saveGenres={saveFavoriteGenres} />
       </div>
       <div className="border-t border-zinc-800 pt-8">
         <MutedAccounts muted={muted} unmute={unmuteProfile} />

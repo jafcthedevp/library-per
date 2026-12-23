@@ -8,6 +8,7 @@ import {
   parseFavoriteCategories,
   parseSeenIds,
   withSeen,
+  hasPersonalReason,
 } from "@/lib/domain/for-you";
 import type { FeedReason } from "@/lib/domain/types";
 
@@ -113,5 +114,37 @@ describe("feedReasonLabel", () => {
 
   it.each(cases)("%o → %s", (reason, label) => {
     expect(feedReasonLabel(reason)).toBe(label);
+  });
+});
+
+describe("hasPersonalReason", () => {
+  it("seguir, Me gusta de un seguido o un género son señales propias", () => {
+    expect(hasPersonalReason([{ kind: "following", username: "ana" }])).toBe(
+      true,
+    );
+    expect(hasPersonalReason([{ kind: "liked-by", username: "luis" }])).toBe(
+      true,
+    );
+    expect(
+      hasPersonalReason([
+        { kind: "popular" },
+        { kind: "category", category: "Poesía" },
+      ]),
+    ).toBe(true);
+  });
+
+  it("destacado, popular, nuevo y para descubrir no lo son", () => {
+    expect(
+      hasPersonalReason([
+        { kind: "featured" },
+        { kind: "popular" },
+        { kind: "new" },
+        { kind: "discover" },
+      ]),
+    ).toBe(false);
+  });
+
+  it("sin Quotes, no hay señal", () => {
+    expect(hasPersonalReason([])).toBe(false);
   });
 });

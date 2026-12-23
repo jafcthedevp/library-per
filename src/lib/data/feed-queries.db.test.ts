@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   queryForYou,
+  queryHasFeedSignals,
   queryMutedAccounts,
   queryOwnFavoriteCategories,
 } from "@/lib/data/feed-queries";
@@ -101,6 +102,10 @@ describe("Lo privado de Para ti como anónimo", () => {
       items: [],
       hasMore: false,
     });
+  });
+
+  it("una cuenta sin actividad no tiene señales", async () => {
+    expect(await queryHasFeedSignals(client, MISSING)).toBe(false);
   });
 
   it("no puede escribir: la base rechaza cada petición", async () => {

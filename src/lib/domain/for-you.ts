@@ -19,6 +19,21 @@ export const FOR_YOU_SEEN_LIMIT = 400;
 /** Máximo de géneros favoritos (`check` de `reader_preferences`). */
 export const MAX_FAVORITE_CATEGORIES = 3;
 
+/** Motivos que solo salen de lo que hizo quien mira (seguidos, Me gusta, géneros). */
+const PERSONAL_REASONS: ReadonlySet<FeedReason["kind"]> = new Set([
+  "following",
+  "liked-by",
+  "category",
+]);
+
+/**
+ * Si algún Quote llegó por algo que hizo quien mira. Si es así, ya tiene señales y no
+ * hace falta preguntarle a la base para decidir la invitación de géneros.
+ */
+export function hasPersonalReason(reasons: readonly FeedReason[]): boolean {
+  return reasons.some((reason) => PERSONAL_REASONS.has(reason.kind));
+}
+
 export function isBookCategory(value: unknown): value is BookCategory {
   return BOOK_CATEGORIES.some((category) => category === value);
 }

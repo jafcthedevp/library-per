@@ -105,6 +105,50 @@ export async function queryOwnFavoriteCategories(
   });
 }
 
+/** Resultado de una consulta de "¿hay alguna fila?". */
+interface AnyRowResult {
+  data: readonly unknown[] | null;
+  error: { message: string; code: string } | null;
+}
+
+function hasAnyRow(result: AnyRowResult): boolean {
+  if (result.error) {
+    throw new CatalogQueryError("queryHasFeedSignals", result.error);
+  }
+  return (result.data ?? []).length > 0;
+}
+
+/**
+ * Si quien tiene la sesión ya le dio algo a Para ti: un Me gusta, una reacción, alguien
+ * a quien sigue o un género favorito. Consultas de una fila, en paralelo y por índices
+ * que empiezan por su id; solo se piden cuando la primera página no lo dice.
+ */
+export async function queryHasFeedSignals(
+  client: CatalogClient,
+  userId: string,
+): Promise<boolean> {
+  const [likes, reactions, follows, favorites] = await Promise.all([
+    client
+      .from("quote_likes")
+      .select("quote_id")
+      .eq("user_id", userId)
+      .limit(1),
+    client.from("reactions").select("id").eq("user_id", userId).limit(1),
+    client
+      .from("follows")
+      .select("followee_id")
+      .eq("follower_id", userId)
+      .limit(1),
+    queryOwnFavoriteCategories(client, userId),
+  ]);
+  return (
+    hasAnyRow(likes) ||
+    hasAnyRow(reactions) ||
+    hasAnyRow(follows) ||
+    favorites.length > 0
+  );
+}
+
 /** Las cuentas que silenció quien tiene la sesión, la más reciente primero. */
 export async function queryMutedAccounts(
   client: CatalogClient,
