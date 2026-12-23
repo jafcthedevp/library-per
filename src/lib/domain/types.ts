@@ -88,7 +88,7 @@ interface BookInfoBase {
 export interface OwnBookInfo extends BookInfoBase {
   shelf: "mine";
   category: OwnCategory;
-  /** Frase gancho que se muestra en la galería. */
+  /** Frase gancho que se muestra en la ficha, sobre la sinopsis. */
   hook: string;
 }
 

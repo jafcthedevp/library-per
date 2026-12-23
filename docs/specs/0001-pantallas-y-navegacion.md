@@ -111,18 +111,18 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 ## Pendiente (otras specs)
 
-| Acción                                        | Estado actual          | Spec |
-| --------------------------------------------- | ---------------------- | ---- |
-| Comentar, responder y Me gusta en comentarios | Hecho                  | 0003 |
-| Reaccionar y Me gusta en Quotes               | Hecho                  | 0003 |
-| Abrir y crear hilos                           | Hecho                  | 0003 |
-| Publicar una cita                             | Hecho                  | 0006 |
-| Compartir una cita como imagen                | Deshabilitado          | —    |
-| Entrar (iniciar sesión)                       | Deshabilitado          | 0003 |
-| Editar, guardar y publicar en el Estudio      | Deshabilitado          | 0004 |
-| Asistente Claude del Estudio                  | Deshabilitado          | —    |
-| Portada animada en loop                       | Etiqueta de la maqueta | —    |
-| Recordar tema y tamaño de letra del lector    | No persiste            | —    |
+| Acción                                        | Estado actual                                     | Spec |
+| --------------------------------------------- | ------------------------------------------------- | ---- |
+| Comentar, responder y Me gusta en comentarios | Hecho                                             | 0003 |
+| Reaccionar y Me gusta en Quotes               | Hecho                                             | 0003 |
+| Abrir y crear hilos                           | Hecho                                             | 0003 |
+| Publicar una cita                             | Hecho                                             | 0006 |
+| Compartir una cita como imagen                | Deshabilitado                                     | —    |
+| Entrar (iniciar sesión)                       | Deshabilitado                                     | 0003 |
+| Editar, guardar y publicar en el Estudio      | Deshabilitado                                     | 0004 |
+| Asistente Claude del Estudio                  | Deshabilitado                                     | —    |
+| Portada animada en loop                       | Retirada: la sustituye la ilustración (spec 0010) | —    |
+| Recordar tema y tamaño de letra del lector    | No persiste                                       | —    |
 
 ## Decisiones y desviaciones
 

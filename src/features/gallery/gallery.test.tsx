@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { es } from "@/lib/i18n/dictionaries/es";
 import type { Book } from "@/lib/domain/types";
 import { Gallery } from "@/features/gallery/gallery";
 import { toGalleryCard } from "@/features/gallery/gallery-model";
@@ -23,9 +24,11 @@ function renderGallery(
   render(
     <Gallery
       shelves={{
-        mine: mine.map(toGalleryCard),
-        classics: classics.map(toGalleryCard),
+        mine: mine.map((book) => toGalleryCard(book, es)),
+        classics: classics.map((book) => toGalleryCard(book, es)),
       }}
+      texts={es.gallery}
+      categories={es.categories}
     />,
   );
   return { mine, classics };
@@ -40,8 +43,9 @@ function bookList() {
 describe("Galería", () => {
   it("empieza en Mis libros con la primera tarjeta abierta", () => {
     const { mine } = renderGallery();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Romance, anécdotas e historias",
+    expect(screen.getByRole("button", { name: "Mis libros" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
     expect(within(bookList()).getAllByRole("listitem")).toHaveLength(
       mine.length,
@@ -55,9 +59,9 @@ describe("Galería", () => {
 
     await user.click(screen.getByRole("button", { name: "Clásicos peruanos" }));
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Clásicos peruanos",
-    );
+    expect(
+      screen.getByRole("button", { name: "Clásicos peruanos" }),
+    ).toHaveAttribute("aria-pressed", "true");
     expect(within(bookList()).getAllByRole("listitem")).toHaveLength(
       classics.length,
     );
@@ -107,5 +111,39 @@ describe("Galería", () => {
     const link = screen.getByRole("link", { name: "Ver libro" });
     expect(link).toHaveAttribute("href", `/es/libros/${second.slug}`);
     expect(link).toHaveFocus();
+  });
+
+  it("con el ratón encima, la tarjeta se abre y las demás se pliegan", async () => {
+    const user = userEvent.setup();
+    renderGallery();
+    await user.hover(screen.getByRole("button", { name: "Mostrar Libro 2" }));
+
+    expect(screen.getByRole("link", { name: "Ver libro" })).toHaveAttribute(
+      "href",
+      "/es/libros/libro-2",
+    );
+    expect(
+      screen.getByRole("button", { name: "Mostrar Libro 1" }),
+    ).toBeInTheDocument();
+  });
+
+  it("los botones del carrusel avanzan y vuelven, y se detienen en los extremos", async () => {
+    const user = userEvent.setup();
+    renderGallery();
+    const next = screen.getByRole("button", { name: "Libro siguiente" });
+    const previous = screen.getByRole("button", { name: "Libro anterior" });
+    const opened = () =>
+      screen.getByRole("link", { name: "Ver libro" }).getAttribute("href");
+    expect(previous).toHaveAttribute("aria-disabled", "true");
+
+    await user.click(next);
+    await user.click(next);
+    await user.click(next);
+    expect(opened()).toBe("/es/libros/libro-3");
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(next).toHaveFocus();
+
+    await user.click(previous);
+    expect(opened()).toBe("/es/libros/libro-2");
   });
 });

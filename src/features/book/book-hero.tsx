@@ -1,106 +1,118 @@
+import { ViewTransition } from "react";
+
+import { buttonClassName } from "@/components/ui/button-styles";
 import { Link } from "@/components/ui/link";
-import { PlayIcon } from "@/components/ui/icons";
+import { cn } from "@/lib/cn";
 import {
   bookReadingMinutes,
   classicSourceRevisionUrl,
   formatDate,
-  formatOrdinal,
-  pluralize,
   publishedChapters,
 } from "@/lib/domain/books";
 import type { Book } from "@/lib/domain/types";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { countText, fillText } from "@/lib/i18n/format";
+import type { Language } from "@/lib/i18n/languages";
 import { routes } from "@/lib/routes";
+import { BookArt } from "@/features/book-art/book-art";
+import { bookArtTransition } from "@/features/book-art/book-art-transition";
 
-const statusLabel: Record<Book["status"], string> = {
-  "en-curso": "En curso",
-  completo: "Completo",
-};
-
-function eyebrowFor(book: Book): string {
-  if (book.shelf === "mine") {
-    return `Libro ${formatOrdinal(book.number)} · ${book.category} · ${statusLabel[book.status]}`;
-  }
-  return `Clásico · ${book.category} · ${book.author.name}`;
+interface BookHeroProps {
+  book: Book;
+  language: Language;
+  texts: Pick<Dictionary, "book" | "categories">;
 }
 
-export function BookHero({ book }: { book: Book }) {
+/** Cabecera de la ficha: la misma imagen de la galería, con los datos en vidrio. */
+export function BookHero({ book, language, texts }: BookHeroProps) {
   const chapters = publishedChapters(book);
   const firstChapter = chapters[0];
   const minutes = bookReadingMinutes(book);
+  const { book: labels, categories } = texts;
+  const credit =
+    book.shelf === "classics"
+      ? [
+          `${book.author.name} (${book.author.bornYear}–${book.author.diedYear})`,
+          categories[book.category],
+          labels.publicDomain,
+        ]
+      : [
+          categories[book.category],
+          book.status === "completo" ? labels.complete : labels.ongoing,
+        ];
 
   return (
     <section
-      aria-label="Libro"
-      className="min-w-0 flex-[999_1_600px] animate-book-zoom"
+      aria-label={labels.label}
+      data-theme="dark"
+      data-active="true"
+      className="group/art relative flex min-h-[clamp(440px,62vh,600px)] items-end overflow-hidden rounded-[40px] bg-night p-3.5 pt-40 text-fg sm:p-7"
     >
-      <div
-        data-theme="dark"
-        className="relative h-[680px] overflow-hidden rounded-3xl text-fg"
-        style={{ backgroundColor: book.coverColor }}
+      <ViewTransition
+        name={bookArtTransition(book.slug)}
+        share="book-art"
+        default="none"
       >
-        <span
-          aria-hidden="true"
-          className="absolute top-6 left-8 font-display text-[120px] leading-none text-white/30"
+        <BookArt
+          source={{
+            category: book.category,
+            coverColor: book.coverColor,
+            number: book.number,
+          }}
+        />
+      </ViewTransition>
+
+      <div className="relative w-full max-w-[640px] rounded-[28px] border border-white/20 bg-night/70 p-5 backdrop-blur-[20px] book-panel sm:p-7">
+        <h1
+          lang="es"
+          className="font-display text-[40px] leading-none text-balance sm:text-[56px]"
         >
-          {formatOrdinal(book.number)}
-        </span>
-        <span className="absolute top-7 right-7 flex items-center gap-1.5 rounded-full bg-night/50 px-3 py-1.5 text-xs">
-          <PlayIcon />
-          {book.shelf === "mine"
-            ? "Portada animada en loop"
-            : "Clásico · Dominio público"}
-        </span>
-        <div className="absolute inset-x-6 bottom-6 flex flex-col gap-3.5 rounded-[18px] border border-white/20 bg-night/50 p-7 backdrop-blur-[16px]">
-          <p className="text-xs tracking-[0.1em] text-fg-soft uppercase">
-            {eyebrowFor(book)}
+          {book.title}
+        </h1>
+        <p className="mt-3 text-sm text-fg-soft">{credit.join(" · ")}</p>
+        {book.shelf === "mine" && (
+          <p lang="es" className="mt-3 max-w-[56ch] font-medium">
+            {book.hook}
           </p>
-          <h1 className="font-display text-[40px] leading-[1.05] sm:text-[52px]">
-            {book.title}
-          </h1>
-          <p className="max-w-[620px] text-[17px] leading-normal text-fg-soft">
-            {book.synopsis}
-          </p>
-          <ul className="flex list-none flex-wrap gap-2 p-0 text-[13px] text-fg-soft">
-            <li className="rounded-full border border-white/25 px-3 py-1.5">
-              {pluralize(chapters.length, "capítulo", "capítulos")}
-            </li>
-            <li className="rounded-full border border-white/25 px-3 py-1.5">
-              {minutes} min de lectura
-            </li>
-            <li className="rounded-full border border-white/25 px-3 py-1.5">
-              Actualizado{" "}
-              <time dateTime={book.updatedAt}>
-                {formatDate(book.updatedAt)}
-              </time>
-            </li>
-          </ul>
+        )}
+        <p lang="es" className="mt-3 max-w-[56ch] text-fg-soft">
+          {book.synopsis}
+        </p>
+        <ul className="mt-4 flex list-none flex-wrap gap-x-4 gap-y-1 text-[13px] text-fg-soft">
+          <li>{countText(language, labels.chapterCount, chapters.length)}</li>
+          {minutes > 0 && (
+            <li>{fillText(labels.readingTime, { count: minutes })}</li>
+          )}
+          <li>
+            {labels.updated}{" "}
+            <time dateTime={book.updatedAt}>{formatDate(book.updatedAt)}</time>
+          </li>
+        </ul>
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          {firstChapter && (
+            <Link
+              href={routes.chapter(book.slug, firstChapter.number)}
+              className={buttonClassName("primary")}
+            >
+              {labels.open}
+            </Link>
+          )}
+          <Link
+            href={routes.quotes()}
+            className={cn(buttonClassName("secondary"), "border-white/45")}
+          >
+            {labels.quotes}
+          </Link>
           {book.shelf === "classics" && (
             <a
               href={classicSourceRevisionUrl(book.source)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block w-fit py-3 text-[13px] leading-5 text-fg-soft underline underline-offset-4 hover:text-fg"
+              className="inline-flex min-h-11 items-center px-2 text-[13px] text-fg-soft underline underline-offset-4 hover:text-fg"
             >
-              Texto: Wikisource{" "}
-              <span className="sr-only">(se abre en otra pestaña)</span>
+              {labels.source} <span className="sr-only">{labels.newTab}</span>
             </a>
           )}
-          <div className="mt-1 flex flex-wrap gap-2.5">
-            {firstChapter && (
-              <Link
-                href={routes.chapter(book.slug, firstChapter.number)}
-                className="rounded-full bg-fg px-[26px] py-[15px] text-[15px] font-semibold text-canvas no-underline"
-              >
-                Abrir libro
-              </Link>
-            )}
-            <Link
-              href={routes.quotes()}
-              className="rounded-full border border-white/45 px-6 py-3.5 text-[15px] text-fg no-underline"
-            >
-              Ver Quotes
-            </Link>
-          </div>
         </div>
       </div>
     </section>

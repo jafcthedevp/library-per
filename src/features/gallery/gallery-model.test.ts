@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { es } from "@/lib/i18n/dictionaries/es";
 import type { ClassicBook, OwnBook } from "@/lib/domain/types";
 import {
-  ALL_FILTER,
   clampActiveIndex,
-  emptyGalleryMessage,
+  nearestIndex,
   filterCards,
   filtersFor,
   toGalleryCard,
@@ -49,13 +49,13 @@ const classicBook: ClassicBook = {
 describe("filtersFor", () => {
   it("ofrece las categorías del estante precedidas por Todos", () => {
     expect(filtersFor("mine")).toEqual([
-      ALL_FILTER,
+      "all",
       "Romance",
       "Anécdotas",
       "Historias",
     ]);
     expect(filtersFor("classics")).toEqual([
-      ALL_FILTER,
+      "all",
       "Narrativa",
       "Poesía",
       "Crónica",
@@ -64,30 +64,30 @@ describe("filtersFor", () => {
 });
 
 describe("toGalleryCard", () => {
-  it("cuenta solo los capítulos publicados de un libro propio", () => {
-    const card = toGalleryCard(ownBook);
-    expect(card.eyebrow).toBe("Libro 01 · Romance · 1 capítulo");
-    expect(card.sideLabel).toBe("Romance");
-    expect(card.line).toBe("Gancho");
+  it("resume un libro propio con su categoría y los minutos de lo publicado", () => {
+    expect(toGalleryCard(ownBook, es)).toEqual({
+      slug: "libro-01",
+      title: "Mi libro",
+      meta: "Romance · 1 min",
+      art: { category: "Romance", coverColor: "#8C2F39", number: 1 },
+    });
   });
 
-  it("acredita al autor de un clásico con sus años", () => {
-    const card = toGalleryCard(classicBook);
-    expect(card.eyebrow).toBe("Clásico · Narrativa");
-    expect(card.sideLabel).toBe("Ricardo Palma");
-    expect(card.line).toBe("Ricardo Palma (1833–1919)");
-    expect(card.badge).toBe("Clásico · Dominio público");
+  it("acredita al autor de un clásico y calla los minutos si aún no hay texto", () => {
+    expect(toGalleryCard(classicBook, es).meta).toBe(
+      "Ricardo Palma · Narrativa",
+    );
   });
 });
 
 describe("filterCards", () => {
   const cards = [
-    toGalleryCard(ownBook),
-    toGalleryCard({ ...ownBook, slug: "x", category: "Historias" }),
+    toGalleryCard(ownBook, es),
+    toGalleryCard({ ...ownBook, slug: "x", category: "Historias" }, es),
   ];
 
   it("Todos devuelve todas las tarjetas", () => {
-    expect(filterCards(cards, ALL_FILTER)).toHaveLength(2);
+    expect(filterCards(cards, "all")).toHaveLength(2);
   });
 
   it("filtra por categoría", () => {
@@ -108,11 +108,14 @@ describe("clampActiveIndex", () => {
   });
 });
 
-describe("emptyGalleryMessage", () => {
-  it("distingue el estante vacío de un filtro sin libros", () => {
-    expect(emptyGalleryMessage(0)).toBe("Aún no hay libros en este estante.");
-    expect(emptyGalleryMessage(3)).toBe(
-      "No hay libros en esta categoría todavía.",
-    );
+describe("nearestIndex", () => {
+  it("elige la tarjeta más cercana al centro de la fila", () => {
+    expect(nearestIndex([150, 470, 790], 160)).toBe(0);
+    expect(nearestIndex([150, 470, 790], 500)).toBe(1);
+    expect(nearestIndex([150, 470, 790], 2000)).toBe(2);
+  });
+
+  it("devuelve -1 sin tarjetas", () => {
+    expect(nearestIndex([], 100)).toBe(-1);
   });
 });

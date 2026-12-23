@@ -64,7 +64,7 @@ describe("validateNewBook", () => {
       ok: false,
       errors: {
         title: "Escribe el título del libro.",
-        hook: "Escribe el gancho: una frase para la galería.",
+        hook: "Escribe el gancho: una frase para la ficha del libro.",
         synopsis: "Escribe la sinopsis.",
         category: "Elige una categoría.",
         cover: "Elige un color de portada.",

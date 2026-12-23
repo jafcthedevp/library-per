@@ -287,6 +287,21 @@ navegador a 1440 y 390 px, con teclado.
 - Quotes, el lector y el Estudio siguen el tema, pero reciben la cabecera con el selector en sus bloques.
 - El Estudio y las pantallas con cuenta abierta están sin revisar en navegador: falta una sesión.
 
+## Resultado del bloque 2 (2026-12-23)
+
+- Hecho: ilustraciones, galería (acordeón, carrusel en móvil, cursor de punto), ficha con la
+  imagen, lista de capítulos y comunidad, esqueleto de la ficha y la imagen que crece entre las dos.
+- "Ver libro" precarga la ficha entera (`prefetch`): si la página llegara después, la imagen no
+  tendría a dónde crecer y solo habría un fundido.
+- El acordeón empieza en 1024 px. Por debajo es un carrusel: se abre la tarjeta centrada al parar.
+- La frase gancho de los libros propios pasa a la ficha, sobre la sinopsis.
+- El vidrio se oscurece al 70 %, no al 65 % de la maqueta: así el texto suave cumple 4,5:1 también
+  sobre las zonas más claras de una ilustración.
+- Los textos de galería y ficha salen del diccionario. Reacciones, comentarios e hilos lo harán en
+  el bloque 4; las fechas, en la spec 0011.
+- Escenas de Romance (barca al atardecer) y Anécdotas (taza junto a la ventana): nuevas, no estaban
+  en la maqueta.
+
 ## Decisiones y desviaciones
 
 - La primera versión de este borrador cambiaba el acordeón por una rejilla de portadas 2:3. Se

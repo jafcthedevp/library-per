@@ -24,7 +24,7 @@
 | Estados    | `success`, `success-wash` (publicado) · `warning`, `warning-wash` (borrador, avisos)    |
 | Fijos      | `night`, `snow`, `crimson`, `avatar-wine`, `avatar-teal`: no cambian con el tema        |
 | Fuentes    | `font-display` (Poiret One), `font-serif` (Newsreader), `font-sans` (Inter)             |
-| Movimiento | `ease-stage` (la curva de la galería), `animate-book-zoom`, `animate-panel-slide`       |
+| Movimiento | `ease-stage` (la curva de la galería), `animate-art-*`                                  |
 
 Un botón principal es `bg-fg text-canvas`: se invierte solo al cambiar de tema.
 
@@ -40,6 +40,8 @@ Un botón principal es `bg-fg text-canvas`: se invierte solo al cambiar de tema.
 - `SiteHeader`: cabecera fija con el menú, el tema y la cuenta. `BackLink`: "Volver a…".
 - `buttonClassName`: botón en píldora, `primary` o `secondary`, para `<button>` y `<Link>`.
 - `Skeleton` y `LoadingShapes`: formas de carga; el lector de pantalla oye "Cargando…" una vez.
+- `BookArt`: la ilustración de un libro; gris en reposo, a color y en movimiento cuando su
+  `group/art` lleva `data-active="true"`.
 - `PageError`: fallo al cargar una página, con Reintentar.
 - `PillTabs`: pestañas en píldora con patrón ARIA completo (flechas, Inicio, Fin).
 - `Avatar`: iniciales decorativas; el nombre siempre aparece como texto.

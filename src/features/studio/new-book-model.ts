@@ -135,7 +135,7 @@ export function validateNewBook(input: NewBookInput): NewBookValidation {
   const hookError = lengthError(
     hook,
     NEW_BOOK_LIMITS.hook,
-    "Escribe el gancho: una frase para la galería.",
+    "Escribe el gancho: una frase para la ficha del libro.",
     "El gancho",
   );
   if (hookError) errors.hook = hookError;

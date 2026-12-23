@@ -53,7 +53,7 @@ export function CommunityPanel({
     <CommunityProvider value={community}>
       <aside
         aria-label="Comunidad del libro"
-        className="flex h-[680px] max-w-[420px] flex-[1_1_360px] animate-panel-slide flex-col overflow-hidden rounded-[20px] border border-line bg-surface"
+        className="flex flex-col overflow-hidden rounded-[28px] border border-line bg-surface"
       >
         <section
           aria-labelledby="reacciones-titulo"
@@ -79,7 +79,7 @@ export function CommunityPanel({
           selected={tab}
           onSelect={setTab}
           className="border-b border-line px-[18px] py-3"
-          panelClassName="flex-1 overflow-y-auto px-[18px] py-4"
+          panelClassName="px-[18px] py-4"
         >
           {tab === "comments" ? (
             <CommentList comments={comments} tone="dark" />

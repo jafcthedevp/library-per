@@ -31,6 +31,10 @@ export function ChevronLeftIcon(props: IconProps) {
   return <StrokeIcon path="M15 18l-6-6 6-6" {...props} />;
 }
 
+export function ChevronRightIcon(props: IconProps) {
+  return <StrokeIcon path="M9 6l6 6-6 6" {...props} />;
+}
+
 export function ChevronDownIcon(props: IconProps) {
   return <StrokeIcon path="M6 9l6 6 6-6" {...props} />;
 }
@@ -75,21 +79,6 @@ export function HeartIcon({
       {...props}
     >
       <path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" />
-    </svg>
-  );
-}
-
-export function PlayIcon({ size = 12, ...props }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      {...props}
-    >
-      <path d="M7 4v16l13-8z" />
     </svg>
   );
 }
