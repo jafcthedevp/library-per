@@ -122,7 +122,7 @@ Las URLs se construyen con `src/lib/routes.ts`.
 | Editar, guardar y publicar en el Estudio      | Deshabilitado                                     | 0004 |
 | Asistente Claude del Estudio                  | Deshabilitado                                     | —    |
 | Portada animada en loop                       | Retirada: la sustituye la ilustración (spec 0010) | —    |
-| Recordar tema y tamaño de letra del lector    | No persiste                                       | —    |
+| Recordar tema y tamaño de letra del lector    | Hecho                                             | 0010 |
 
 ## Decisiones y desviaciones
 

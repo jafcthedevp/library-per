@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Link } from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeftIcon } from "@/components/ui/icons";
-import { LoadingText } from "@/components/ui/loading-text";
+import { SiteHeader } from "@/components/layout/site-header";
+import { BackLink } from "@/components/ui/back-link";
+import { getDictionary } from "@/lib/i18n/dictionary";
+import { getPageLanguage } from "@/lib/i18n/page-language";
+import { CiteLoading } from "@/features/cite/cite-loading";
 import { getViewer } from "@/lib/auth/viewer";
 import { getPublishedChapter } from "@/lib/data/catalog";
 import { publishedChapterParams } from "@/lib/data/static-params";
@@ -15,7 +17,10 @@ import { parseChapterParam } from "@/features/reader/reader-model";
 
 type CitePageProps = PageProps<"/[lang]/libros/[slug]/leer/[capitulo]/citar">;
 
-export const metadata: Metadata = { title: "Citar un fragmento" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { cite } = await getDictionary(await getPageLanguage());
+  return { title: cite.title };
+}
 
 export const generateStaticParams = publishedChapterParams;
 
@@ -26,20 +31,27 @@ async function loadChapter(params: CitePageProps["params"]) {
   return getPublishedChapter(slug, chapterNumber);
 }
 
-export default function CitePage({ params, searchParams }: CitePageProps) {
+export default async function CitePage({
+  params,
+  searchParams,
+}: CitePageProps) {
+  const { cite } = await getDictionary(await getPageLanguage());
   return (
-    <div className="min-h-dvh bg-canvas">
-      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-canvas text-fg">
-        <header className="flex items-center gap-1 border-b border-line px-2 py-3">
-          <Suspense fallback={<span className="size-11" />}>
+    <div className="min-h-dvh bg-canvas text-fg">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-[1120px] px-4 pb-16 sm:px-8">
+        <div className="min-h-11">
+          <Suspense fallback={null}>
             <BackToChapter params={params} />
           </Suspense>
-          <h1 className="text-[17px] font-semibold">Citar un fragmento</h1>
-        </header>
-        <Suspense fallback={<LoadingText className="p-5 text-fg-muted" />}>
+        </div>
+        <h1 className="mt-1 mb-6 font-display text-[36px] leading-tight sm:text-[44px]">
+          {cite.title}
+        </h1>
+        <Suspense fallback={<CiteLoading />}>
           <ChapterQuoteComposer params={params} searchParams={searchParams} />
         </Suspense>
-      </div>
+      </main>
     </div>
   );
 }
@@ -48,14 +60,12 @@ export default function CitePage({ params, searchParams }: CitePageProps) {
 async function BackToChapter({ params }: Pick<CitePageProps, "params">) {
   const context = await loadChapter(params);
   if (!context) return null;
+  const { cite } = await getDictionary(await getPageLanguage());
   return (
-    <Link
+    <BackLink
       href={routes.chapter(context.book.slug, context.chapter.number)}
-      aria-label="Volver al capítulo"
-      className="flex size-11 items-center justify-center text-fg"
-    >
-      <ChevronLeftIcon size={22} />
-    </Link>
+      label={cite.back}
+    />
   );
 }
 
@@ -63,6 +73,7 @@ async function ChapterQuoteComposer({ params, searchParams }: CitePageProps) {
   const context = await loadChapter(params);
   if (!context) notFound();
   const { book, chapter } = context;
+  const { cite } = await getDictionary(await getPageLanguage());
   const text = citeTextFromParam((await searchParams)[CITE_TEXT_PARAM]);
   return (
     <QuoteComposer
@@ -74,6 +85,7 @@ async function ChapterQuoteComposer({ params, searchParams }: CitePageProps) {
       selection={citeSelection(text, chapter.blocks, book.shelf === "mine")}
       viewer={getViewer()}
       publishQuote={publishQuote}
+      texts={cite}
     />
   );
 }

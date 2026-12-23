@@ -8,20 +8,24 @@ import {
   useRef,
   useState,
 } from "react";
+import { buttonClassName } from "@/components/ui/button-styles";
 import { cn } from "@/lib/cn";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
 import { SITE_NAME } from "@/lib/site";
 import type { QuoteColor, Viewer } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import { QUOTE_MAX_LENGTH } from "@/features/reader/reader-model";
 import {
   CITE_FIELDS,
-  citeProblem,
   IDLE_PUBLISH,
   noteCounterLabel,
   QUOTE_CARD_COLORS,
   quoteCardColor,
+  quoteLength,
   type CiteSelection,
   type PublishQuoteState,
+  type QuoteLength,
 } from "@/features/cite/cite-model";
 import { PublishControl } from "@/features/cite/publish-control";
 
@@ -32,17 +36,23 @@ interface QuoteComposerProps {
   selection: CiteSelection;
   /** Quién mira; llega fuera de la caché. */
   viewer: Promise<Viewer>;
+  texts: Dictionary["cite"];
   publishQuote: (
     previous: PublishQuoteState,
     formData: FormData,
   ) => Promise<PublishQuoteState>;
 }
 
-const sectionTitleClassName =
-  "mb-2 block text-xs font-normal tracking-[0.08em] text-fg-muted uppercase";
+const sectionTitleClassName = "mb-3 block font-display text-2xl";
+
+const quoteTextClasses: Record<QuoteLength, string> = {
+  short: "text-[34px] sm:text-[46px]",
+  medium: "text-[28px] sm:text-[36px]",
+  long: "text-[22px] sm:text-[28px]",
+};
 
 /**
- * Pantalla "Citar un fragmento": selección, vista previa de la tarjeta, comentario y
+ * Pantalla "Citar un fragmento": la tarjeta tal como quedará, su color, el comentario y
  * publicar. Si la selección no se puede publicar, dice por qué y cómo arreglarlo.
  */
 export function QuoteComposer({
@@ -51,6 +61,7 @@ export function QuoteComposer({
   chapterNumber,
   selection,
   viewer,
+  texts,
   publishQuote,
 }: QuoteComposerProps) {
   const [state, action, publishing] = useActionState(
@@ -61,11 +72,14 @@ export function QuoteComposer({
   const [note, setNote] = useState("");
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const noteId = useId();
+  const colorTitleId = useId();
   const counterId = useId();
   const errorId = useId();
   const problemId = useId();
   const text = selection.kind === "empty" ? null : selection.text;
-  const problem = citeProblem(selection);
+  const problem =
+    selection.kind === "ready" ? null : texts.problems[selection.kind];
+  const quote = text ?? texts.empty;
   const error = state.status === "error" ? state.message : null;
   const published = state.status === "published";
 
@@ -77,7 +91,7 @@ export function QuoteComposer({
     <form
       action={action}
       noValidate
-      className="flex flex-col gap-4 px-5 pt-4 pb-6"
+      className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_400px]"
     >
       <input type="hidden" name={CITE_FIELDS.bookSlug} value={bookSlug} />
       <input
@@ -88,142 +102,135 @@ export function QuoteComposer({
       <input type="hidden" name={CITE_FIELDS.text} value={text ?? ""} />
       <input type="hidden" name={CITE_FIELDS.color} value={colorId} />
 
-      <section aria-labelledby="cita-seleccion">
-        <h2 id="cita-seleccion" className={sectionTitleClassName}>
-          1 · Selecciona en el texto
-        </h2>
-        {text !== null && (
-          <p className="font-serif text-[17px] leading-[1.6] text-fg-muted">
-            […]{" "}
-            <mark className="rounded-[3px] bg-crimson/20 text-fg">{text}</mark>{" "}
-            […]
-          </p>
-        )}
-        {problem !== null && (
-          <p
-            id={problemId}
-            className={cn(
-              "text-[15px] leading-normal",
-              text === null ? "text-fg-muted" : "mt-2 text-accent",
-            )}
-          >
-            {problem.reason}{" "}
-            <Link
-              href={routes.chapter(bookSlug, chapterNumber)}
-              className="font-semibold text-fg"
-            >
-              Vuelve al capítulo
-            </Link>{" "}
-            {problem.advice}
-          </p>
-        )}
-        <p className="mt-1.5 text-xs text-fg-muted">
-          Máximo {QUOTE_MAX_LENGTH} caracteres por cita
-        </p>
-      </section>
-
-      <section aria-labelledby="cita-vista-previa">
-        <h2 id="cita-vista-previa" className={sectionTitleClassName}>
-          2 · Así se verá tu cita
-        </h2>
+      <section aria-label={texts.preview}>
         <figure
-          className="flex h-[220px] flex-col justify-between rounded-[18px] p-6 text-white transition-colors"
+          data-theme="dark"
+          className="flex min-h-[clamp(320px,56vh,540px)] flex-col justify-between gap-8 rounded-[40px] p-7 text-fg transition-colors duration-400 ease-stage sm:p-11"
           style={{ backgroundColor: quoteCardColor(colorId) }}
         >
-          <blockquote className="line-clamp-5 font-serif text-[22px] leading-[1.35]">
-            “{text ?? "Tu frase aparecerá aquí"}”
+          <blockquote
+            lang="es"
+            className={cn(
+              "my-auto font-serif leading-[1.25] text-pretty",
+              quoteTextClasses[quoteLength(quote)],
+            )}
+          >
+            “{quote}”
           </blockquote>
-          <figcaption className="flex items-end justify-between text-xs">
-            <span>
-              {bookTitle} · Cap. {chapterNumber}
+          <figcaption className="flex items-end justify-between gap-4 text-sm">
+            <span lang="es">
+              {bookTitle} · {fillText(texts.chapter, { number: chapterNumber })}
             </span>
-            <span className="font-serif text-base font-semibold">
+            <span className="font-display text-2xl leading-none">
               {SITE_NAME}
             </span>
           </figcaption>
         </figure>
-        <div
-          role="group"
-          aria-label="Color de la tarjeta"
-          className="mt-2.5 flex gap-2.5"
-        >
-          {QUOTE_CARD_COLORS.map((option) => {
-            const selected = option.id === colorId;
-            return (
+        <p className="mt-3 text-center text-[13px] text-fg-muted">
+          {fillText(texts.limit, { max: QUOTE_MAX_LENGTH })}
+        </p>
+      </section>
+
+      <div className="flex flex-col gap-7">
+        {problem !== null && (
+          <p
+            id={problemId}
+            className="rounded-[20px] bg-warning-wash px-5 py-4 text-[15px] text-warning"
+          >
+            {fillText(problem.reason, { max: QUOTE_MAX_LENGTH })}{" "}
+            <Link
+              href={routes.chapter(bookSlug, chapterNumber)}
+              className="font-semibold text-warning underline"
+            >
+              {texts.problemLink}
+            </Link>{" "}
+            {problem.advice}
+          </p>
+        )}
+
+        <div>
+          <h2 id={colorTitleId} className={sectionTitleClassName}>
+            {texts.color}
+          </h2>
+          <div
+            role="group"
+            aria-labelledby={colorTitleId}
+            className="flex gap-3"
+          >
+            {QUOTE_CARD_COLORS.map((option) => (
               <button
                 key={option.id}
                 type="button"
-                aria-label={option.name}
-                aria-pressed={selected}
+                aria-label={texts.colors[option.id]}
+                aria-pressed={option.id === colorId}
                 disabled={published}
                 onClick={() => setColorId(option.id)}
                 style={{ backgroundColor: option.color }}
                 className={cn(
-                  "size-11 cursor-pointer rounded-full border-[3px] disabled:cursor-default",
-                  selected ? "border-accent" : "border-transparent",
+                  "size-12 cursor-pointer rounded-full border border-control ring-offset-3 ring-offset-canvas transition-shadow duration-150 disabled:cursor-default",
+                  option.id === colorId && "ring-2 ring-fg",
                 )}
               />
-            );
-          })}
+            ))}
+          </div>
         </div>
-      </section>
 
-      <section>
-        <label htmlFor={noteId} className={sectionTitleClassName}>
-          3 · Tu comentario (opcional)
-        </label>
-        <textarea
-          ref={noteRef}
-          id={noteId}
-          name={CITE_FIELDS.note}
-          rows={2}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          readOnly={published}
-          placeholder="¿Por qué te quedaste con esta frase?"
-          aria-invalid={error !== null}
-          aria-describedby={
-            error === null ? counterId : `${counterId} ${errorId}`
-          }
-          className="field-sizing-content max-h-48 min-h-20 w-full resize-none rounded-xl border border-control bg-surface px-3.5 py-3 text-[15px] text-fg placeholder:text-fg-muted"
-        />
-        <p id={counterId} className="mt-1 text-xs text-fg-muted">
-          {noteCounterLabel(note)} caracteres
-        </p>
-      </section>
-
-      <div className="flex flex-col gap-2.5">
-        {error !== null && (
-          <p
-            id={errorId}
-            role="alert"
-            className="text-center text-sm text-accent"
-          >
-            {error}
+        <div>
+          <label htmlFor={noteId} className={sectionTitleClassName}>
+            {texts.note}
+          </label>
+          <textarea
+            ref={noteRef}
+            id={noteId}
+            name={CITE_FIELDS.note}
+            rows={3}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            readOnly={published}
+            placeholder={texts.notePlaceholder}
+            aria-invalid={error !== null}
+            aria-describedby={
+              error === null ? counterId : `${counterId} ${errorId}`
+            }
+            className="field-sizing-content max-h-48 min-h-20 w-full resize-none rounded-xl border border-control bg-surface px-3.5 py-3 text-[15px] text-fg placeholder:text-fg-muted"
+          />
+          <p id={counterId} className="mt-1 text-xs text-fg-muted">
+            {fillText(texts.noteCounter, { counter: noteCounterLabel(note) })}
           </p>
-        )}
-        <PublishControl
-          citeHref={routes.chapterCite(
-            bookSlug,
-            chapterNumber,
-            text ?? undefined,
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {error !== null && (
+            <p
+              id={errorId}
+              role="alert"
+              className="text-center text-sm text-accent"
+            >
+              {error}
+            </p>
           )}
-          problemId={problem === null ? null : problemId}
-          viewer={viewer}
-          publishing={publishing}
-          published={published}
-        />
-        <button
-          type="button"
-          disabled
-          title="Disponible pronto"
-          className="h-[52px] cursor-not-allowed rounded-full border border-fg bg-transparent text-[15px] font-medium text-fg"
-        >
-          Compartir en redes como imagen
-        </button>
-        <p className="text-center text-xs text-fg-muted">
-          Compartir como imagen estará disponible pronto.
-        </p>
+          <PublishControl
+            citeHref={routes.chapterCite(
+              bookSlug,
+              chapterNumber,
+              text ?? undefined,
+            )}
+            problemId={problem === null ? null : problemId}
+            viewer={viewer}
+            publishing={publishing}
+            published={published}
+            texts={texts}
+          />
+          <button
+            type="button"
+            disabled
+            title={texts.soon}
+            className={cn(buttonClassName("secondary"), "min-h-13 text-[15px]")}
+          >
+            {texts.share}
+          </button>
+          <p className="text-center text-xs text-fg-muted">{texts.shareSoon}</p>
+        </div>
       </div>
     </form>
   );

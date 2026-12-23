@@ -302,6 +302,22 @@ navegador a 1440 y 390 px, con teclado.
 - Escenas de Romance (barca al atardecer) y Anécdotas (taza junto a la ventana): nuevas, no estaban
   en la maqueta.
 
+## Resultado del bloque 3 (2026-12-23)
+
+- Hecho: barra del lector que se esconde al bajar, progreso real del capítulo, índice fijo en
+  escritorio y desplegable en móvil, tema y letra recordados sin destello, paso de capítulo animado
+  y Citar con la tarjeta como protagonista. Los textos de las dos pantallas salen del diccionario.
+- El lector no usa la cabecera del sitio: tiene la suya, con su propio botón claro/oscuro. Si se vuelve
+  al tema del sitio, se olvida la elección y el lector lo sigue otra vez.
+- Se guardan `lector-tema` y `lector-letra` en `localStorage`; `READER_SCRIPT` los pone en `<html>`
+  antes de pintar y `.reader-zone` los aplica solo al lector.
+- Al pasar de capítulo solo se anima el texto que entra: el anterior se dejó a mitad de página y
+  animarlo enseñaría su principio. "Atrás" y "Volver al libro" funden, sin desplazamiento.
+- React solo anima aquí los elementos con nombre compartido (`share`); `enter` no se dispara al
+  navegar. Es la razón de los nombres `chapter` y `book-panel`.
+- Citar ya no repite la frase fuera de la tarjeta. Los mensajes de error del servidor siguen en
+  español hasta la spec 0011.
+
 ## Decisiones y desviaciones
 
 - La primera versión de este borrador cambiaba el acordeón por una rejilla de portadas 2:3. Se

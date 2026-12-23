@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  citeProblem,
   citeSelection,
   citeTextFromParam,
   noteCounterLabel,
   quoteCardColor,
+  quoteLength,
 } from "@/features/cite/cite-model";
 import { routes } from "@/lib/routes";
 
@@ -81,18 +81,11 @@ describe("citeSelection", () => {
   });
 });
 
-describe("citeProblem", () => {
-  it("solo hay problema si no se puede publicar", () => {
-    expect(citeProblem({ kind: "ready", text: "x" })).toBeNull();
-    expect(citeProblem({ kind: "empty" })?.reason).toBe(
-      "Aún no has elegido una frase.",
-    );
-    expect(citeProblem({ kind: "too-long", text: "x" })?.reason).toContain(
-      "280",
-    );
-    expect(citeProblem({ kind: "not-found", text: "x" })?.advice).toContain(
-      "un solo párrafo",
-    );
+describe("quoteLength", () => {
+  it("separa las frases cortas, medias y largas", () => {
+    expect(quoteLength("a".repeat(59))).toBe("short");
+    expect(quoteLength("a".repeat(60))).toBe("medium");
+    expect(quoteLength("a".repeat(130))).toBe("long");
   });
 });
 

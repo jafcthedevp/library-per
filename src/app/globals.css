@@ -43,7 +43,8 @@
 
 /* Oscuro: el tema por defecto, también sin JavaScript. */
 :root,
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-reader-theme="dark"] .reader-zone {
   color-scheme: dark;
   --canvas: #000000;
   --surface: #141416;
@@ -65,7 +66,8 @@
 }
 
 /* Claro: la misma sala con las luces encendidas. */
-[data-theme="light"] {
+[data-theme="light"],
+[data-reader-theme="light"] .reader-zone {
   color-scheme: light;
   --canvas: #f7f4ee;
   --surface: #fffdf9;
@@ -145,6 +147,17 @@
   }
 }
 
+/* Tamaño de letra del lector; la elección se guarda en el navegador. */
+:root {
+  --reader-text-size: 20px;
+}
+[data-reader-size="grande"] {
+  --reader-text-size: 22px;
+}
+[data-reader-size="muy-grande"] {
+  --reader-text-size: 24px;
+}
+
 /*
  * Una portada en reposo: gris. En oscuro baja la luz; en claro la sube, para que la activa
  * destaque igual. Sale de `:root` porque la tarjeta lleva siempre `data-theme="dark"`.
@@ -220,6 +233,34 @@ html {
     reveal 450ms var(--ease-stage) 250ms both,
     300ms ease-in 250ms both -ua-view-transition-fade-in;
 }
+/*
+ * Pasar de capítulo: el texto nuevo entra desde un lado. El anterior se quita sin más: se
+ * dejó a mitad de página y animarlo enseñaría su principio.
+ */
+::view-transition-group(.turn-next) {
+  --turn: 60px;
+  animation: none;
+}
+::view-transition-group(.turn-back) {
+  --turn: -60px;
+  animation: none;
+}
+::view-transition-old(.turn-next),
+::view-transition-old(.turn-back) {
+  display: none;
+}
+::view-transition-new(.turn-next),
+::view-transition-new(.turn-back) {
+  animation:
+    turn-in 400ms var(--ease-stage) both,
+    210ms ease-out both -ua-view-transition-fade-in;
+}
+@keyframes turn-in {
+  from {
+    transform: translateX(var(--turn));
+  }
+}
+
 @keyframes reveal {
   from {
     transform: translateY(10px);

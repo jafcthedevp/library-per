@@ -1,3 +1,4 @@
+import { es } from "@/lib/i18n/dictionaries/es";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -7,6 +8,7 @@ describe("ChapterContent", () => {
   it("muestra cada verso de una estrofa en su propia línea", () => {
     const { container } = render(
       <ChapterContent
+        arrivedText={es.reader.arrived}
         quotes={[]}
         formatted={false}
         blocks={[
@@ -32,6 +34,7 @@ describe("ChapterContent", () => {
   it("muestra el separador de escena como una pausa entre párrafos", () => {
     render(
       <ChapterContent
+        arrivedText={es.reader.arrived}
         quotes={[]}
         formatted={false}
         blocks={[
@@ -50,6 +53,7 @@ describe("ChapterContent", () => {
   it("muestra las secciones del capítulo como subtítulos", () => {
     render(
       <ChapterContent
+        arrivedText={es.reader.arrived}
         quotes={[]}
         formatted={false}
         blocks={[
@@ -66,6 +70,7 @@ describe("ChapterContent", () => {
   it("en un libro propio muestra la negrita y la cursiva sin sus marcas", () => {
     const { container } = render(
       <ChapterContent
+        arrivedText={es.reader.arrived}
         quotes={[]}
         formatted
         blocks={[
@@ -84,6 +89,7 @@ describe("ChapterContent", () => {
   it("en un clásico muestra los asteriscos tal cual", () => {
     const { container } = render(
       <ChapterContent
+        arrivedText={es.reader.arrived}
         quotes={[]}
         formatted={false}
         blocks={[
@@ -101,6 +107,7 @@ describe("ChapterContent", () => {
   it("un bloque Quote lleva su ancla para llegar desde el feed", () => {
     const { container } = render(
       <ChapterContent
+        arrivedText={es.reader.arrived}
         quotes={[]}
         formatted={false}
         blocks={[{ kind: "quote", quoteId: "q-1", text: "Una frase." }]}
@@ -114,6 +121,7 @@ describe("ChapterContent", () => {
   it("ancla cada Quote en el párrafo que lo contiene, con el aviso de llegada", () => {
     const { container } = render(
       <ChapterContent
+        arrivedText={es.reader.arrived}
         formatted
         quotes={[
           { id: "q-1", text: "muy tarde" },

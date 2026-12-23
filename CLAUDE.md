@@ -65,6 +65,7 @@ src/
   test/                Constructores de datos para las pruebas de componentes
   lib/i18n/            Idiomas (spec 0011): diccionarios y el idioma en las direcciones
   lib/theme/           Tema oscuro, claro o del sistema (spec 0010)
+  lib/stored-preference.ts  Preferencias guardadas en el navegador
   lib/routes.ts        Constructores de URL, sin idioma: nunca armar rutas a mano
   lib/form-data.ts     Lectura de campos de formulario en las Server Actions
 scripts/classics/      Comandos `pnpm classics:import` y `pnpm classics:sql` (ver spec 0002)
@@ -85,7 +86,7 @@ docs/specs/            Especificaciones funcionales y técnicas
 ### 1. Tipar siempre
 
 - TypeScript en modo `strict` + `noUncheckedIndexedAccess`. Prohibido `any` (usar `unknown` y estrechar).
-- Prohibido el operador `!` de no-nulo y las aserciones `as`. Permitidos: `as const` y `satisfies`. Lo comprueba ESLint (`consistent-type-assertions`); si un tipo externo se queda corto, se amplía con una declaración (ver `src/types/react-css.d.ts`), no con un `as`.
+- Prohibido el operador `!` de no-nulo y las aserciones `as`. Permitidos: `as const` y `satisfies`. Lo comprueba ESLint (`consistent-type-assertions`); si un tipo externo se queda corto, se amplía con una declaración de tipos (`declare module`), no con un `as`.
 - Todo dato del dominio usa los tipos de `src/lib/domain/types.ts`. Si el dominio cambia, se cambia ahí primero.
 - Funciones exportadas con tipos de retorno claros; uniones discriminadas en vez de campos opcionales ambiguos.
 - Validar en el borde todo lo que entra de fuera (params de URL, `searchParams`, formularios, respuestas de Supabase o de APIs) y convertirlo a tipos del dominio antes de usarlo. Ejemplo: `parseChapterParam`.

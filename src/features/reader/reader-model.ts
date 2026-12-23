@@ -5,15 +5,11 @@ import type {
   ChapterSummary,
 } from "@/lib/domain/types";
 
-export const FONT_SIZES = [
-  { id: "normal", label: "normal", size: "20px" },
-  { id: "grande", label: "grande", size: "22px" },
-  { id: "muy-grande", label: "muy grande", size: "24px" },
-] as const;
-export type FontSizeId = (typeof FONT_SIZES)[number]["id"];
-
 /** Máximo de caracteres de una cita (igual que en la pantalla Citar). */
 export const QUOTE_MAX_LENGTH = 280;
+
+/** Marca el texto del capítulo, para medir cuánto se ha leído. */
+export const CHAPTER_TEXT_ATTRIBUTE = "data-chapter-text";
 
 /** Convierte el segmento `[capitulo]` de la URL en número; `null` si no es válido. */
 export function parseChapterParam(raw: string): number | null {
@@ -79,12 +75,6 @@ export function isCutSelection(text: string): boolean {
   return text.endsWith("…") && text.length >= QUOTE_MAX_LENGTH - 1;
 }
 
-export function nextFontSize(current: FontSizeId): FontSizeId {
-  const index = FONT_SIZES.findIndex((size) => size.id === current);
-  const next = FONT_SIZES[(index + 1) % FONT_SIZES.length];
-  return next ? next.id : current;
-}
-
 /**
  * El índice del primer bloque que contiene el fragmento, o -1 (párrafos, estrofas y
  * bloques `quote`; los títulos no cuentan). Es la regla de la base
@@ -123,4 +113,41 @@ export function quoteAnchors(
     anchors.set(index, [...(anchors.get(index) ?? []), quote.id]);
   }
   return anchors;
+}
+
+/** Dónde está el texto del capítulo respecto a la ventana, en píxeles. */
+export interface TextPosition {
+  /** Borde superior del texto; negativo cuando ya pasó por arriba. */
+  top: number;
+  height: number;
+  viewportHeight: number;
+}
+
+/** Cuánto del capítulo se ha leído: 0 al empezar y 100 cuando se ve su última línea. */
+export function readPercent({
+  top,
+  height,
+  viewportHeight,
+}: TextPosition): number {
+  if (top + height <= viewportHeight) return 100;
+  const travel = height - viewportHeight;
+  if (travel <= 0) return 0;
+  return Math.round(Math.min(Math.max(-top / travel, 0), 1) * 100);
+}
+
+export interface BarState {
+  hidden: boolean;
+  scrollY: number;
+}
+
+/** Cerca del principio la barra no se esconde. */
+const BAR_FREE_PX = 120;
+/** Un temblor del dedo o de la rueda no cuenta como cambio de dirección. */
+const BAR_STEP_PX = 8;
+
+/** La barra del lector se esconde al bajar y vuelve al subir. */
+export function nextBarState(state: BarState, scrollY: number): BarState {
+  if (scrollY <= BAR_FREE_PX) return { hidden: false, scrollY };
+  if (Math.abs(scrollY - state.scrollY) < BAR_STEP_PX) return state;
+  return { hidden: scrollY > state.scrollY, scrollY };
 }

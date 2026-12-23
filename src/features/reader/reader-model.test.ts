@@ -5,10 +5,11 @@ import {
   adjacentChapters,
   chapterNavItems,
   isCutSelection,
-  nextFontSize,
   normalizeSelection,
   parseChapterParam,
   quoteAnchors,
+  nextBarState,
+  readPercent,
 } from "@/features/reader/reader-model";
 
 const chapters: ChapterSummary[] = [1, 2, 3].map((number) => ({
@@ -94,14 +95,6 @@ describe("isCutSelection", () => {
   });
 });
 
-describe("nextFontSize", () => {
-  it("recorre los tamaños en ciclo", () => {
-    expect(nextFontSize("normal")).toBe("grande");
-    expect(nextFontSize("grande")).toBe("muy-grande");
-    expect(nextFontSize("muy-grande")).toBe("normal");
-  });
-});
-
 describe("quoteAnchors", () => {
   const blocks = [
     { kind: "heading", text: "Era muy tarde" },
@@ -152,5 +145,43 @@ describe("quoteAnchors", () => {
     expect(
       quoteAnchors(blocks, [{ id: "q1", text: "No está" }], true).size,
     ).toBe(0);
+  });
+});
+
+describe("readPercent", () => {
+  const at = (top: number, height = 3000) =>
+    readPercent({ top, height, viewportHeight: 1000 });
+
+  it("va de 0 al principio a 100 al ver la última línea", () => {
+    expect(at(200)).toBe(0);
+    expect(at(0)).toBe(0);
+    expect(at(-1000)).toBe(50);
+    expect(at(-2000)).toBe(100);
+    expect(at(-5000)).toBe(100);
+  });
+
+  it("un capítulo que cabe entero está leído; si asoma a medias, no", () => {
+    expect(at(200, 500)).toBe(100);
+    expect(at(700, 500)).toBe(0);
+  });
+});
+
+describe("nextBarState", () => {
+  it("se esconde al bajar y vuelve al subir", () => {
+    const down = nextBarState({ hidden: false, scrollY: 200 }, 400);
+    expect(down).toEqual({ hidden: true, scrollY: 400 });
+    expect(nextBarState(down, 380)).toEqual({ hidden: false, scrollY: 380 });
+  });
+
+  it("ignora los temblores, pero suma los pasos pequeños", () => {
+    const state = { hidden: false, scrollY: 200 };
+    expect(nextBarState(state, 205)).toBe(state);
+    expect(nextBarState(state, 210).hidden).toBe(true);
+  });
+
+  it("cerca del principio siempre se ve", () => {
+    expect(nextBarState({ hidden: true, scrollY: 400 }, 100).hidden).toBe(
+      false,
+    );
   });
 });

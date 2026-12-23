@@ -6,7 +6,7 @@ const css = readFileSync("src/app/globals.css", "utf8");
 
 /** Los tokens de un tema, leídos del CSS que se publica. */
 function tokensOf(theme: "dark" | "light"): Map<string, string> {
-  const block = css.split(`[data-theme="${theme}"] {`)[1]?.split("}")[0] ?? "";
+  const block = css.split(`[data-theme="${theme}"],\n`)[1]?.split("}")[0] ?? "";
   return new Map(
     [...block.matchAll(/--([\w-]+): (#[0-9a-f]{6});/gu)].map(
       ([, name = "", value = ""]) => [name, value],

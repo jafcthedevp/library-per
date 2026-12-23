@@ -1,4 +1,5 @@
-import type { BookCategory } from "@/lib/domain/types";
+import type { FontSizeId } from "@/features/reader/reader-preferences";
+import type { BookCategory, QuoteColor } from "@/lib/domain/types";
 
 /**
  * Textos en español. Este archivo define la forma de los demás diccionarios: si a otro
@@ -52,6 +53,76 @@ export const es = {
     galleryTitle: "Galería de libros",
     description:
       "Libros propios y clásicos peruanos de dominio público para leer, comentar y citar.",
+  },
+  reader: {
+    back: "Volver al libro",
+    title: "Capítulo {number}",
+    position: "Capítulo {position} de {total}",
+    percent: "{percent} % leído",
+    index: "Índice",
+    indexLabel: "Índice de capítulos",
+    indexItem: "Cap. {number}",
+    read: "(leído)",
+    fontSize: "Tamaño de letra: {size}",
+    fontSizes: {
+      normal: "normal",
+      grande: "grande",
+      "muy-grande": "muy grande",
+    } satisfies Record<FontSizeId, string>,
+    lightMode: "Modo claro",
+    darkMode: "Modo oscuro",
+    arrived: "Llegaste aquí desde este Quote",
+    selectionActions: "Acciones sobre la selección",
+    cite: "Citar",
+    comment: "Comentar",
+    react: "Reaccionar",
+    opinion: "¿Qué te pareció este capítulo?",
+    comments: "Ver comentarios del capítulo",
+    turn: "Pasar de capítulo",
+    previous: "Capítulo anterior",
+    next: "Capítulo siguiente",
+  },
+  cite: {
+    title: "Citar un fragmento",
+    back: "Volver al capítulo",
+    preview: "Así se verá tu cita",
+    empty: "Tu frase aparecerá aquí",
+    chapter: "Cap. {number}",
+    limit: "Máximo {max} caracteres por cita",
+    color: "Color de la tarjeta",
+    colors: {
+      vino: "Vino",
+      "verde-azulado": "Verde azulado",
+      indigo: "Índigo",
+    } satisfies Record<QuoteColor, string>,
+    /** Cada problema se lee seguido: motivo, enlace "Vuelve al capítulo" y qué hacer. */
+    problems: {
+      empty: {
+        reason: "Aún no has elegido una frase.",
+        advice: "y selecciona la oración que quieres citar.",
+      },
+      "too-long": {
+        reason: "Tu selección pasa de {max} caracteres y se cortó.",
+        advice: "y selecciona una frase más corta.",
+      },
+      "not-found": {
+        reason: "Este texto no está tal cual en un párrafo del capítulo.",
+        advice: "y selecciona una frase dentro de un solo párrafo.",
+      },
+    },
+    problemLink: "Vuelve al capítulo",
+    note: "Tu comentario (opcional)",
+    notePlaceholder: "¿Por qué te quedaste con esta frase?",
+    noteCounter: "{counter} caracteres",
+    publish: "Publicar en {site}",
+    publishing: "Publicando…",
+    signIn: "Entra para publicar en {site}",
+    completeAccount: "Completa tu cuenta para publicar",
+    published: "Quote publicado.",
+    seeProfile: "Ver en tu perfil",
+    share: "Compartir en redes como imagen",
+    shareSoon: "Compartir como imagen estará disponible pronto.",
+    soon: "Disponible pronto",
   },
   header: {
     menu: "Principal",

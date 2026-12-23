@@ -3,7 +3,11 @@
 import { Link } from "@/components/ui/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { routes } from "@/lib/routes";
-import { normalizeSelection } from "@/features/reader/reader-model";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import {
+  CHAPTER_TEXT_ATTRIBUTE,
+  normalizeSelection,
+} from "@/features/reader/reader-model";
 
 interface SelectionState {
   text: string;
@@ -11,11 +15,12 @@ interface SelectionState {
   left: number;
 }
 
-const TOOLBAR_OFFSET_PX = 48;
+const TOOLBAR_OFFSET_PX = 60;
 
 interface SelectableChapterTextProps {
   bookSlug: string;
   chapterNumber: number;
+  texts: Dictionary["reader"];
   children: ReactNode;
 }
 
@@ -26,6 +31,7 @@ interface SelectableChapterTextProps {
 export function SelectableChapterText({
   bookSlug,
   chapterNumber,
+  texts,
   children,
 }: SelectableChapterTextProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -58,7 +64,8 @@ export function SelectableChapterText({
       const containerRect = container.getBoundingClientRect();
       setSelection({
         text,
-        top: Math.max(rangeRect.top - containerRect.top - TOOLBAR_OFFSET_PX, 0),
+        // En la primera línea sube sobre el título: nunca tapa lo seleccionado.
+        top: rangeRect.top - containerRect.top - TOOLBAR_OFFSET_PX,
         left: Math.max(rangeRect.left - containerRect.left, 0),
       });
     }
@@ -68,21 +75,29 @@ export function SelectableChapterText({
   }, []);
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      {...{ [CHAPTER_TEXT_ATTRIBUTE]: "" }}
+      className="relative"
+    >
       {selection && (
         <div
           role="toolbar"
-          aria-label="Acciones sobre la selección"
+          aria-label={texts.selectionActions}
           // Evita que el clic borre la selección antes de seguir el enlace.
           onMouseDown={(event) => event.preventDefault()}
           className="absolute z-10 flex gap-0.5 rounded-full border border-control bg-surface p-1 font-sans"
-          style={{ top: selection.top, left: selection.left }}
+          // En un móvil, una selección al final de la línea la sacaría de la pantalla.
+          style={{
+            top: selection.top,
+            left: `clamp(0px, ${selection.left}px, calc(100% - 19rem))`,
+          }}
         >
           <Link
             href={routes.chapterCite(bookSlug, chapterNumber, selection.text)}
-            className="rounded-full px-3.5 py-2 text-[13px] text-fg no-underline hover:bg-surface-strong"
+            className="flex min-h-11 items-center rounded-full px-3.5 text-sm text-fg no-underline hover:bg-surface-strong"
           >
-            Citar
+            {texts.cite}
           </Link>
           <Link
             href={routes.chapterComments(
@@ -90,15 +105,15 @@ export function SelectableChapterText({
               chapterNumber,
               selection.text,
             )}
-            className="rounded-full px-3.5 py-2 text-[13px] text-fg no-underline hover:bg-surface-strong"
+            className="flex min-h-11 items-center rounded-full px-3.5 text-sm text-fg no-underline hover:bg-surface-strong"
           >
-            Comentar
+            {texts.comment}
           </Link>
           <a
             href="#reacciones"
-            className="rounded-full px-3.5 py-2 text-[13px] text-fg no-underline hover:bg-surface-strong"
+            className="flex min-h-11 items-center rounded-full px-3.5 text-sm text-fg no-underline hover:bg-surface-strong"
           >
-            Reaccionar
+            {texts.react}
           </a>
         </div>
       )}

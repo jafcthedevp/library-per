@@ -14,10 +14,13 @@ export function ChapterContent({
   blocks,
   quotes,
   formatted,
+  arrivedText,
 }: {
   blocks: readonly ChapterBlock[];
   quotes: readonly ChapterQuote[];
   formatted: boolean;
+  /** Aviso sobre el Quote desde el que se llegó. */
+  arrivedText: string;
 }) {
   const anchors = quoteAnchors(blocks, quotes, formatted);
   return (
@@ -31,7 +34,7 @@ export function ChapterContent({
         return ids.length === 0 ? (
           <Fragment key={index}>{content}</Fragment>
         ) : (
-          <QuoteAnchor key={index} quoteIds={ids}>
+          <QuoteAnchor key={index} quoteIds={ids} arrivedText={arrivedText}>
             {content}
           </QuoteAnchor>
         );
@@ -43,9 +46,11 @@ export function ChapterContent({
 /** Párrafo con uno o más Quotes: un ancla por Quote; se resalta si alguna es el destino. */
 function QuoteAnchor({
   quoteIds,
+  arrivedText,
   children,
 }: {
   quoteIds: readonly string[];
+  arrivedText: string;
   children: ReactNode;
 }) {
   return (
@@ -54,7 +59,7 @@ function QuoteAnchor({
         <span key={id} id={quoteAnchorId(id)} className="block scroll-mt-24" />
       ))}
       <p className="mb-1.5 hidden font-sans text-xs font-semibold text-accent group-has-[:target]:block">
-        Llegaste aquí desde este Quote
+        {arrivedText}
       </p>
       {children}
     </div>

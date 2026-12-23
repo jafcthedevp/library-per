@@ -10,6 +10,7 @@ import {
 } from "@/features/cite/cite-model";
 import { QuoteComposer } from "@/features/cite/quote-composer";
 import type { Viewer } from "@/lib/domain/types";
+import { es } from "@/lib/i18n/dictionaries/es";
 import { SITE_NAME } from "@/lib/site";
 
 const READY: CiteSelection = { kind: "ready", text: "Una frase inolvidable" };
@@ -46,6 +47,7 @@ async function renderComposer({
       selection={selection}
       viewer={Promise.resolve(viewer)}
       publishQuote={publishQuote}
+      texts={es.cite}
     />,
   );
   return { user: userEvent.setup(), publishQuote };
@@ -54,10 +56,9 @@ async function renderComposer({
 const publishButton = () => screen.getByRole("button", { name: PUBLISH });
 
 describe("Citar un fragmento", () => {
-  it("muestra la frase seleccionada en el texto y en la tarjeta", async () => {
+  it("muestra la frase seleccionada en la tarjeta", async () => {
     await renderComposer();
 
-    expect(screen.getByText("Una frase inolvidable")).toBeInTheDocument();
     expect(screen.getByText("“Una frase inolvidable”")).toBeInTheDocument();
     expect(screen.getByText("Mi libro · Cap. 3")).toBeInTheDocument();
   });

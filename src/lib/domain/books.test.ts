@@ -12,7 +12,6 @@ import {
   isQuotable,
   pluralize,
   publishedChapters,
-  readingProgressPercent,
 } from "@/lib/domain/books";
 import type { Book, ChapterSummary } from "@/lib/domain/types";
 
@@ -161,20 +160,6 @@ describe("estimateReadingMinutes", () => {
   it("rechaza valores inválidos", () => {
     expect(() => estimateReadingMinutes(-1)).toThrow(RangeError);
     expect(() => estimateReadingMinutes(Number.NaN)).toThrow(RangeError);
-  });
-});
-
-describe("readingProgressPercent", () => {
-  it("mide lo leído al empezar el capítulo", () => {
-    expect(readingProgressPercent(1, 6)).toBe(0);
-    expect(readingProgressPercent(4, 6)).toBe(50);
-    expect(readingProgressPercent(6, 6)).toBe(83);
-  });
-
-  it("rechaza posiciones fuera del libro", () => {
-    expect(() => readingProgressPercent(0, 6)).toThrow(RangeError);
-    expect(() => readingProgressPercent(7, 6)).toThrow(RangeError);
-    expect(() => readingProgressPercent(1, 0)).toThrow(RangeError);
   });
 });
 

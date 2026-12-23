@@ -104,3 +104,12 @@ export function SunIcon(props: IconProps) {
 export function DeviceIcon(props: IconProps) {
   return <StrokeIcon path="M3 5h18v11H3zM8 20h8M12 16v4" {...props} />;
 }
+
+export function ListIcon(props: IconProps) {
+  return (
+    <StrokeIcon
+      path="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"
+      {...props}
+    />
+  );
+}

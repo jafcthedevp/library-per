@@ -6,16 +6,14 @@ import {
   fragmentFinder,
   isCutSelection,
   normalizeSelection,
-  QUOTE_MAX_LENGTH,
 } from "@/features/reader/reader-model";
 
 export const QUOTE_CARD_COLORS = [
-  { id: "vino", name: "Vino", color: "#5A1F27" },
-  { id: "verde-azulado", name: "Verde azulado", color: "#1F3F43" },
-  { id: "indigo", name: "Índigo", color: "#272A5E" },
+  { id: "vino", color: "#5A1F27" },
+  { id: "verde-azulado", color: "#1F3F43" },
+  { id: "indigo", color: "#272A5E" },
 ] as const satisfies readonly {
   id: QuoteColor;
-  name: string;
   color: HexColor;
 }[];
 
@@ -56,34 +54,13 @@ export function citeSelection(
   return { kind: isCutSelection(text) ? "too-long" : "not-found", text };
 }
 
-/** Por qué no se puede publicar la selección y qué hacer en el capítulo. */
-export interface CiteProblem {
-  reason: string;
-  /** Sigue a "Vuelve al capítulo": qué hacer allí. */
-  advice: string;
-}
+export type QuoteLength = "short" | "medium" | "long";
 
-/** `null` si la selección se puede publicar. */
-export function citeProblem(selection: CiteSelection): CiteProblem | null {
-  switch (selection.kind) {
-    case "ready":
-      return null;
-    case "empty":
-      return {
-        reason: "Aún no has elegido una frase.",
-        advice: "y selecciona la oración que quieres citar.",
-      };
-    case "too-long":
-      return {
-        reason: `Tu selección pasa de ${QUOTE_MAX_LENGTH} caracteres y se cortó.`,
-        advice: "y selecciona una frase más corta.",
-      };
-    case "not-found":
-      return {
-        reason: "Este texto no está tal cual en un párrafo del capítulo.",
-        advice: "y selecciona una frase dentro de un solo párrafo.",
-      };
-  }
+/** La letra de una tarjeta depende de lo larga que sea la frase. */
+export function quoteLength(text: string): QuoteLength {
+  const length = characterCount(text);
+  if (length < 60) return "short";
+  return length < 130 ? "medium" : "long";
 }
 
 export const CITE_MESSAGES = {

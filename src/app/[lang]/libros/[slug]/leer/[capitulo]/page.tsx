@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { cn } from "@/lib/cn";
 import { getPublishedChapter } from "@/lib/data/catalog";
 import { publishedChapterParams } from "@/lib/data/static-params";
-import { readingProgressPercent } from "@/lib/domain/books";
+import { getDictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
+import { getPageLanguage } from "@/lib/i18n/page-language";
 import { routes } from "@/lib/routes";
 import { ReactionButtons } from "@/features/book/reaction-buttons";
 import { reactionsFor } from "@/features/book/reaction-props";
 import { ChapterContent } from "@/features/reader/chapter-content";
+import { ChapterIndex } from "@/features/reader/chapter-index";
 import { ReaderLoading } from "@/features/reader/reader-loading";
 import {
   adjacentChapters,
@@ -35,12 +38,10 @@ export async function generateMetadata({
 }: ReaderPageProps): Promise<Metadata> {
   const context = await loadChapter(params);
   if (!context) return {};
-  return {
-    title: `Capítulo ${context.chapter.number} · ${context.book.title}`,
-  };
+  const { reader } = await getDictionary(await getPageLanguage());
+  const title = fillText(reader.title, { number: context.chapter.number });
+  return { title: `${title} · ${context.book.title}` };
 }
-
-const markSymbol = { read: "✓", current: "●", pending: "" } as const;
 
 export default function ReaderPage({ params }: ReaderPageProps) {
   return (
@@ -50,127 +51,142 @@ export default function ReaderPage({ params }: ReaderPageProps) {
   );
 }
 
+/** El texto nuevo entra desde el lado al que se pasa la página. */
+const turn = {
+  "turn-next": "turn-next",
+  "turn-back": "turn-back",
+  default: "none",
+} as const;
+
 async function Reader({ params }: Pick<ReaderPageProps, "params">) {
   const context = await loadChapter(params);
   if (!context) notFound();
 
+  const { reader: texts } = await getDictionary(await getPageLanguage());
   const { book, chapter, chapters, position, quotes } = context;
   const { previous, next } = adjacentChapters(chapters, chapter.number);
+  const items = chapterNavItems(chapters, chapter.number);
 
   return (
     <ReaderShell
-      backHref={routes.book(book.slug)}
+      bookSlug={book.slug}
       bookTitle={book.title}
       position={position}
-      totalChapters={chapters.length}
-      progressPercent={readingProgressPercent(position, chapters.length)}
+      chapters={items}
+      texts={texts}
     >
-      <div className="mx-auto flex max-w-[1200px] flex-wrap gap-10 px-6 pt-10 pb-16">
-        <nav
-          aria-label="Índice de capítulos"
-          className="max-w-[260px] flex-[1_1_220px]"
-        >
-          <p className="mb-3 text-xs tracking-[0.1em] text-fg-muted uppercase">
-            Índice
-          </p>
-          <ol className="list-none p-0">
-            {chapterNavItems(chapters, chapter.number).map((item) => (
-              <li key={item.number}>
-                <Link
-                  href={routes.chapter(book.slug, item.number)}
-                  aria-current={item.mark === "current" ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 text-sm text-inherit no-underline",
-                    item.mark === "current" &&
-                      "bg-surface-strong font-semibold",
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "w-[18px]",
-                      item.mark === "current" ? "text-accent" : "text-fg-muted",
-                    )}
-                  >
-                    {markSymbol[item.mark]}
-                  </span>
-                  Cap. {item.number} · {item.title}
-                  {item.mark === "read" && (
-                    <span className="sr-only">(leído)</span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        <article className="max-w-[680px] min-w-0 flex-[999_1_560px]">
-          <p className="mb-2 text-[13px] tracking-[0.1em] text-accent uppercase">
-            Capítulo {chapter.number}
-          </p>
-          <h1 className="mb-8 font-display text-[36px] leading-[1.1] sm:text-[44px]">
-            {chapter.title}
-          </h1>
-          <SelectableChapterText
-            bookSlug={book.slug}
-            chapterNumber={chapter.number}
-          >
-            <ChapterContent
-              blocks={chapter.blocks}
-              quotes={quotes}
-              formatted={book.shelf === "mine"}
-            />
-          </SelectableChapterText>
-
-          <section
-            id="reacciones"
-            aria-labelledby="reacciones-capitulo"
-            className="mt-12 scroll-mt-24 border-t border-line pt-7"
-          >
-            <h2 id="reacciones-capitulo" className="mb-3 text-sm font-semibold">
-              ¿Qué te pareció este capítulo?
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              <ReactionButtons
-                reactions={reactionsFor({
-                  kind: "chapter",
-                  bookSlug: book.slug,
-                  chapterNumber: chapter.number,
-                })}
-                appearance={{ kind: "reader" }}
+      <main className="mx-auto grid max-w-[1200px] justify-center gap-x-12 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[250px_minmax(0,680px)]">
+        <ChapterIndex
+          bookSlug={book.slug}
+          items={items}
+          texts={texts}
+          className="sticky top-24 hidden max-h-[calc(100dvh-7.5rem)] flex-col self-start lg:flex"
+        />
+        <ViewTransition name="chapter" share={turn} default="none">
+          <article className="min-w-0">
+            <p className="mb-2 text-[13px] tracking-[0.1em] text-accent uppercase">
+              {fillText(texts.title, { number: chapter.number })}
+            </p>
+            <h1
+              lang="es"
+              className="mb-8 font-display text-[38px] leading-[1.1] text-balance sm:text-[52px]"
+            >
+              {chapter.title}
+            </h1>
+            <SelectableChapterText
+              bookSlug={book.slug}
+              chapterNumber={chapter.number}
+              texts={texts}
+            >
+              <ChapterContent
+                blocks={chapter.blocks}
+                quotes={quotes}
+                formatted={book.shelf === "mine"}
+                arrivedText={texts.arrived}
               />
-              <Link
-                href={routes.chapterComments(book.slug, chapter.number)}
-                className="flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-inherit no-underline"
+            </SelectableChapterText>
+
+            <section
+              id="reacciones"
+              aria-labelledby="reacciones-capitulo"
+              className="mt-12 scroll-mt-24 border-t border-line pt-7"
+            >
+              <h2
+                id="reacciones-capitulo"
+                className="mb-4 font-display text-2xl"
               >
-                Ver comentarios del capítulo
-              </Link>
-            </div>
-            <div className="mt-8 flex flex-wrap justify-between gap-3">
-              {previous ? (
+                {texts.opinion}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                <ReactionButtons
+                  reactions={reactionsFor({
+                    kind: "chapter",
+                    bookSlug: book.slug,
+                    chapterNumber: chapter.number,
+                  })}
+                  appearance={{ kind: "reader" }}
+                />
                 <Link
-                  href={routes.chapter(book.slug, previous.number)}
-                  className="flex min-h-12 items-center rounded-full border border-line px-5 text-sm text-inherit no-underline"
+                  href={routes.chapterComments(book.slug, chapter.number)}
+                  className="flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-fg no-underline hover:bg-surface-strong"
                 >
-                  ← Capítulo {previous.number}
+                  {texts.comments}
                 </Link>
-              ) : (
-                <span />
+              </div>
+            </section>
+
+            <nav
+              aria-label={texts.turn}
+              className="mt-10 grid gap-3 sm:grid-cols-2"
+            >
+              {previous && (
+                <ChapterTurn
+                  direction="turn-back"
+                  href={routes.chapter(book.slug, previous.number)}
+                  label={texts.previous}
+                  title={previous.title}
+                />
               )}
               {next && (
-                <Link
+                <ChapterTurn
+                  direction="turn-next"
                   href={routes.chapter(book.slug, next.number)}
-                  // Es lo más probable que se abra: con el texto ya traído, no se ve la carga.
-                  prefetch
-                  className="flex min-h-12 items-center rounded-full bg-fg px-[22px] text-sm font-semibold text-canvas no-underline"
-                >
-                  Capítulo {next.number} →
-                </Link>
+                  label={texts.next}
+                  title={next.title}
+                />
               )}
-            </div>
-          </section>
-        </article>
-      </div>
+            </nav>
+          </article>
+        </ViewTransition>
+      </main>
     </ReaderShell>
+  );
+}
+
+interface ChapterTurnProps {
+  direction: "turn-back" | "turn-next";
+  href: string;
+  label: string;
+  title: string;
+}
+
+function ChapterTurn({ direction, href, label, title }: ChapterTurnProps) {
+  const isNext = direction === "turn-next";
+  return (
+    <Link
+      href={href}
+      // El siguiente es lo más probable: con el texto ya traído, no se ve la carga.
+      prefetch={isNext ? true : undefined}
+      transitionTypes={[direction]}
+      className={cn(
+        "flex min-h-20 flex-col justify-center gap-1 rounded-[24px] border border-line px-6 py-4 text-fg no-underline transition-colors duration-150 hover:border-fg",
+        isNext && "sm:col-start-2 sm:text-right",
+      )}
+    >
+      <span className="text-[13px] text-fg-muted">{label}</span>
+      <span lang="es" className="font-display text-[22px] leading-tight">
+        {title}
+      </span>
+    </Link>
   );
 }

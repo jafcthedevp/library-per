@@ -33,7 +33,8 @@ Un botón principal es `bg-fg text-canvas`: se invierte solo al cambiar de tema.
 - `theme-model.ts` guarda las reglas y `theme-store.ts` la elección (`localStorage`, clave `tema`).
 - `THEME_SCRIPT` pone `data-theme` en `<html>` antes del primer pintado. Sin JavaScript, oscuro.
 - El valor es siempre `dark` o `light`; "Sistema" se resuelve en el navegador.
-- Cualquier zona puede fijar su tema con `data-theme` (así funciona el botón del lector).
+- Cualquier zona puede fijar su tema con `data-theme`; el lector lo hace
+  con `data-reader-theme` en `<html>` y la clase `reader-zone`.
 
 ## Componentes base
 

@@ -6,6 +6,7 @@ import { LanguageProvider } from "@/lib/i18n/language-context";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { getPageLanguage } from "@/lib/i18n/page-language";
 import { THEME_SCRIPT } from "@/lib/theme/theme-model";
+import { READER_SCRIPT } from "@/features/reader/reader-preferences";
 import { ThemeSync } from "@/features/theme/theme-sync";
 import { SITE_NAME } from "@/lib/site";
 import "@/app/globals.css";
@@ -37,7 +38,11 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       className={`${fontVariables} h-full antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: THEME_SCRIPT + ";" + READER_SCRIPT,
+          }}
+        />
       </head>
       <body className="flex min-h-full flex-col bg-canvas font-sans text-fg">
         <ThemeSync />

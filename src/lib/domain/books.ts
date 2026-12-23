@@ -98,25 +98,6 @@ export function classicSourceRevisionUrl(source: ClassicSource): string {
   return revisionUrl.toString();
 }
 
-/**
- * Porcentaje del libro ya leído al empezar un capítulo.
- * Capítulo 1 de 6 → 0 %; capítulo 4 de 6 → 50 %.
- */
-export function readingProgressPercent(
-  chapterPosition: number,
-  totalChapters: number,
-): number {
-  if (totalChapters <= 0) {
-    throw new RangeError("Un libro sin capítulos no tiene progreso");
-  }
-  if (chapterPosition < 1 || chapterPosition > totalChapters) {
-    throw new RangeError(
-      `El capítulo ${chapterPosition} no existe en un libro de ${totalChapters}`,
-    );
-  }
-  return Math.round(((chapterPosition - 1) / totalChapters) * 100);
-}
-
 /** Zona horaria de referencia del sitio (misma salida en servidor y cliente). */
 export const SITE_TIME_ZONE = "America/Lima";
 
