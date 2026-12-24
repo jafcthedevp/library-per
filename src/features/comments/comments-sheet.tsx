@@ -1,109 +1,84 @@
-"use client";
-
-import { Link } from "@/components/ui/link";
-import { useState } from "react";
 import { CloseIcon } from "@/components/ui/icons";
-import { PillTabs, type PillTab } from "@/components/ui/pill-tabs";
-import type { Comment, LimitedList, Thread } from "@/lib/domain/types";
-import { CommentComposer } from "@/features/comments/comment-composer";
+import { Link } from "@/components/ui/link";
+import { deepCoverColor } from "@/lib/color";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { BookArt } from "@/features/book-art/book-art";
 import {
-  CommunityProvider,
-  type CommunityContextValue,
-} from "@/features/comments/community-context";
-import { CommentList } from "@/features/comments/comment-list";
-import { ThreadList } from "@/features/comments/thread-list";
+  CommentsView,
+  type CommentsViewProps,
+} from "@/features/comments/comments-view";
 
-type SheetTab = "comments" | "threads";
-
-const TABS: readonly PillTab<SheetTab>[] = [
-  { id: "comments", label: "Comentarios" },
-  { id: "threads", label: "Hilos" },
-];
-
-interface CommentsSheetProps {
-  /** Texto sobre el que se comenta (el Quote o el título del capítulo). */
-  contextText: string;
-  /** Aviso sobre ese texto (un Quote cuyo párrafo ya no está), o `null`. */
-  contextNotice: string | null;
-  /** Fondo detrás de la hoja (color profundo de la portada). */
-  backgroundColor: string;
+interface CommentsSheetProps extends CommentsViewProps {
+  texts: Dictionary["comments"];
   closeHref: string;
-  /** Libro de los hilos: enlazan a su página y ahí se abren hilos nuevos. */
-  bookSlug: string;
-  comments: LimitedList<Comment>;
-  threads: LimitedList<Thread>;
-  /** Destino (capítulo o Quote), sesión y Server Actions de la comunidad. */
-  community: CommunityContextValue;
 }
 
-/** Hoja inferior de comentarios e hilos (pantalla móvil). */
+/** Las dos zonas de la página de comentarios, también mientras carga. */
+export const commentsSheetClassNames = {
+  frame:
+    "mx-auto flex w-full max-w-[480px] flex-1 flex-col max-lg:min-h-dvh lg:grid lg:h-[calc(100dvh-84px)] lg:min-h-[480px] lg:max-w-none lg:flex-none lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-4 lg:bg-transparent! lg:pt-1",
+  section:
+    "flex min-h-[650px] flex-1 flex-col rounded-t-[22px] bg-surface text-fg lg:min-h-0 lg:overflow-hidden lg:rounded-[40px] lg:border lg:border-line",
+} as const;
+
+/**
+ * Página de comentarios e hilos. En escritorio, la frase sobre la imagen de su libro y un
+ * panel de alto completo; en móvil, una hoja sobre el color del libro.
+ */
 export function CommentsSheet({
+  texts,
   contextText,
   contextNotice,
-  backgroundColor,
+  art,
   closeHref,
-  bookSlug,
-  comments,
-  threads,
-  community,
+  ...view
 }: CommentsSheetProps) {
-  const [tab, setTab] = useState<SheetTab>("comments");
-
   return (
-    <CommunityProvider value={community}>
+    <main
+      className={commentsSheetClassNames.frame}
+      style={{ backgroundColor: deepCoverColor(art.coverColor) }}
+    >
       <div
-        className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col overflow-hidden"
-        style={{ backgroundColor }}
+        data-theme="dark"
+        data-active="true"
+        className="group/art relative px-6 pt-[90px] pb-6 text-snow lg:flex lg:flex-col lg:justify-center lg:overflow-hidden lg:rounded-[40px] lg:bg-night lg:p-14"
       >
+        <div className="max-lg:hidden">
+          <BookArt source={art} />
+          <div className="absolute inset-0 bg-linear-to-b from-black/50 to-black/70" />
+        </div>
         <p
-          aria-hidden="true"
-          className="mx-6 mt-[90px] mb-6 font-serif text-[22px] leading-[1.3] text-white/55"
+          lang="es"
+          className="font-serif text-[22px] leading-[1.3] lg:relative lg:max-w-[720px] lg:text-[clamp(28px,2.9vw,40px)] lg:leading-[1.2] lg:text-pretty"
         >
-          “{contextText}”
+          {contextText}
         </p>
         {contextNotice !== null && (
-          <p className="mx-6 -mt-3 mb-6 text-sm text-snow">{contextNotice}</p>
+          <p className="mt-3 text-sm lg:relative">{contextNotice}</p>
         )}
-
-        <section
-          aria-labelledby="comentarios-titulo"
-          className="flex min-h-[650px] flex-1 flex-col rounded-t-[22px] bg-surface text-fg"
-        >
-          <div className="flex flex-col items-center px-4 pt-2.5">
-            <span aria-hidden="true" className="h-1 w-10 rounded bg-control" />
-            <div className="mt-1 flex w-full items-center justify-between">
-              <h1 id="comentarios-titulo" className="text-[17px] font-semibold">
-                Comentarios
-              </h1>
-              <Link
-                href={closeHref}
-                aria-label="Cerrar comentarios"
-                className="flex size-11 items-center justify-center text-fg"
-              >
-                <CloseIcon size={20} />
-              </Link>
-            </div>
-          </div>
-
-          <PillTabs
-            label="Vista"
-            tabs={TABS}
-            selected={tab}
-            onSelect={setTab}
-            className="border-b border-line px-4 pt-1 pb-3"
-            panelClassName="flex-1 overflow-y-auto p-4"
-          >
-            {tab === "comments" ? (
-              // El primer hilo con respuestas se muestra abierto para invitar a leerlo.
-              <CommentList comments={comments} tone="light" openFirstThread />
-            ) : (
-              <ThreadList threads={threads} tone="light" bookSlug={bookSlug} />
-            )}
-          </PillTabs>
-
-          <CommentComposer tone="light" />
-        </section>
       </div>
-    </CommunityProvider>
+
+      <section
+        aria-labelledby="comentarios-titulo"
+        className={commentsSheetClassNames.section}
+      >
+        <div className="flex items-center justify-between px-4 pt-3 lg:px-6 lg:pt-5 lg:pb-2">
+          <h1
+            id="comentarios-titulo"
+            className="text-[17px] font-semibold lg:font-display lg:text-[32px] lg:leading-tight lg:font-normal"
+          >
+            {texts.title}
+          </h1>
+          <Link
+            href={closeHref}
+            aria-label={texts.close}
+            className="flex size-11 items-center justify-center rounded-full text-fg hover:bg-surface-strong"
+          >
+            <CloseIcon size={20} />
+          </Link>
+        </div>
+        <CommentsView {...view} />
+      </section>
+    </main>
   );
 }

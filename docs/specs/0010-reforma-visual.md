@@ -298,7 +298,7 @@ navegador a 1440 y 390 px, con teclado.
 - El vidrio se oscurece al 70 %, no al 65 % de la maqueta: así el texto suave cumple 4,5:1 también
   sobre las zonas más claras de una ilustración.
 - Los textos de galería y ficha salen del diccionario. Reacciones, comentarios e hilos lo harán en
-  el bloque 4; las fechas, en la spec 0011.
+  la spec 0011, igual que las fechas.
 - Escenas de Romance (barca al atardecer) y Anécdotas (taza junto a la ventana): nuevas, no estaban
   en la maqueta.
 
@@ -317,6 +317,26 @@ navegador a 1440 y 390 px, con teclado.
   navegar. Es la razón de los nombres `chapter` y `book-panel`.
 - Citar ya no repite la frase fuera de la tarjeta. Los mensajes de error del servidor siguen en
   español hasta la spec 0011.
+
+## Resultado del bloque 4 (2026-12-23)
+
+- Hecho: Quotes para escritorio (escenario con el anterior y el siguiente a los lados, flechas,
+  "Quote anterior"), comentarios en un panel junto al feed, Siguiendo en dos columnas, página de
+  comentarios en dos zonas y esqueletos. En móvil solo cambian "Anterior" y el contador.
+- El panel es una ruta interceptada (`quotes/@panel/(.)[id]/comentarios`). Cerrarlo es volver atrás;
+  cambiar de Quote con él abierto también lo cierra. Se abre desde Para ti, Este libro y Siguiendo;
+  desde un perfil se va a la página completa.
+- Next conserva lo último del hueco `@panel` al navegar: `QuotesFrame` solo lo muestra si la dirección
+  es la de unos comentarios.
+- Los botones "Quote anterior" y "Quote siguiente" están encima de las tarjetas laterales, no dentro:
+  así no desaparecen al avanzar y el foco se queda en ellos.
+- La barra de acciones es oscura en los dos temas, como la tarjeta.
+- El contorno del foco usa el color del texto en todo el sitio: el del navegador podía salir negro
+  sobre negro.
+- **Desviación:** los textos de Quotes salen del diccionario, pero los de comentarios, hilos y reacciones
+  siguen en el código. Pasan al bloque 4 de la spec 0011, que los traduce.
+- El feed se revisó en navegador con Quotes de muestra (la base solo tiene uno publicado). Siguiendo
+  con tarjetas y comentar con sesión están sin revisar: falta una cuenta abierta.
 
 ## Decisiones y desviaciones
 

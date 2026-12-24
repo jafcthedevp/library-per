@@ -1,5 +1,5 @@
 import type { FontSizeId } from "@/features/reader/reader-preferences";
-import type { BookCategory, QuoteColor } from "@/lib/domain/types";
+import type { BookCategory, FeedReason, QuoteColor } from "@/lib/domain/types";
 
 /**
  * Textos en español. Este archivo define la forma de los demás diccionarios: si a otro
@@ -123,6 +123,71 @@ export const es = {
     share: "Compartir en redes como imagen",
     shareSoon: "Compartir como imagen estará disponible pronto.",
     soon: "Disponible pronto",
+  },
+  quotes: {
+    title: "Quotes",
+    tabs: "Qué Quotes ver",
+    forYou: "Para ti",
+    following: "Siguiendo",
+    thisBook: "Este libro",
+    back: "Volver a la galería",
+    previous: "Quote anterior",
+    next: "Quote siguiente",
+    position: "Quote {number}",
+    positionOf: "Quote {number} de {total}",
+    loading: "Cargando más Quotes…",
+    reasons: {
+      following: "Porque sigues a @{username}",
+      "liked-by": "Le gustó a @{username}",
+      category: "Porque te gusta {category}",
+      featured: "Destacado por el autor",
+      popular: "Popular esta semana",
+      new: "Nuevo",
+      discover: "Para descubrir",
+    } satisfies Record<FeedReason["kind"], string>,
+    source: "Libro {book} · {category} · Cap. {chapter}",
+    chapter: "Capítulo {number} · {title}",
+    publishedBy: "Publicado por",
+    read: "Leer este capítulo",
+    fragmentMissing:
+      "No encontramos este fragmento: el párrafo original se editó o se eliminó.",
+    actions: "Acciones del Quote",
+    like: "Me gusta",
+    likeSignIn: "Me gusta. Entra para dar Me gusta",
+    comment: "Comentar",
+    cite: "Citar",
+    share: "Compartir",
+    more: "Más",
+    moreLabel: "Más opciones del Quote",
+    copied: "Enlace copiado",
+    shareFailed: "No se pudo compartir. Inténtalo de nuevo.",
+    notInterested: "No me interesa",
+    dismissed: "No verás este Quote.",
+    undo: "Deshacer",
+    mute: "No ver Quotes de @{username}",
+    muteQuestion:
+      "¿No ver Quotes de @{username}? Puedes deshacerlo en Editar perfil.",
+    muteConfirm: "Silenciar",
+    muted: "Ya no verás Quotes de @{username}.",
+    report: "Reportar",
+    reportQuestion:
+      "¿Reportar este Quote? Se ocultará si varias personas lo reportan.",
+    reported: "Gracias. Lo revisaremos.",
+    invite: "Elige hasta {max} géneros para afinar Para ti",
+    inviteLabel: "Afinar Para ti",
+    inviteClose: "Cerrar la invitación",
+    empty: "Todavía no hay Quotes publicados.",
+    end: "Ya viste todos los Quotes por ahora",
+    endOfBook: "Ya viste todos los Quotes de este libro",
+    endOfBookNote: "Sigue con otros libros en Para ti.",
+    seeFollowing: "Ver los de quienes sigues",
+    seeGallery: "Ir a la galería",
+    seeBooks: "Ir a los libros",
+    followingTitle: "Quotes de quienes sigues",
+  },
+  comments: {
+    title: "Comentarios",
+    close: "Cerrar comentarios",
   },
   header: {
     menu: "Principal",

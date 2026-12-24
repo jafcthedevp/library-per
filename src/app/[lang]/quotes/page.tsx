@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { LoadingText } from "@/components/ui/loading-text";
 import { getForYouPage } from "@/lib/data/viewer-state";
+import { getDictionary } from "@/lib/i18n/dictionary";
+import { getPageLanguage } from "@/lib/i18n/page-language";
 import { QuoteFeed } from "@/features/quotes/quote-feed";
 import { toFeedItem } from "@/features/quotes/quote-feed-model";
+import { QuoteFeedLoading } from "@/features/quotes/quotes-loading";
 import {
   dismissFeedQuote,
   muteQuoteOwner,
@@ -21,21 +23,14 @@ export const metadata: Metadata = { title: "Quotes" };
 /** Para ti (spec 0007): con sesión se calcula para cada persona, así que va en Suspense. */
 export default function QuotesPage() {
   return (
-    <div className="bg-canvas">
-      <Suspense
-        fallback={
-          <div className="flex min-h-dvh items-center justify-center">
-            <LoadingText className="text-fg-muted" />
-          </div>
-        }
-      >
-        <ForYou />
-      </Suspense>
-    </div>
+    <Suspense fallback={<QuoteFeedLoading />}>
+      <ForYou />
+    </Suspense>
   );
 }
 
 async function ForYou() {
+  const { quotes, categories } = await getDictionary(await getPageLanguage());
   const { viewer, page, likedQuoteIds, inviteToPickGenres } =
     await getForYouPage({
       seen: [],
@@ -43,6 +38,7 @@ async function ForYou() {
     });
   return (
     <QuoteFeed
+      texts={{ quotes, categories }}
       viewer={viewer}
       firstPage={{ items: page.items.map(toFeedItem), hasMore: page.hasMore }}
       likedQuoteIds={likedQuoteIds}

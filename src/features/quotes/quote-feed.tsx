@@ -1,47 +1,49 @@
 "use client";
 
 import { Link } from "@/components/ui/link";
+import { useRouter } from "next/navigation";
 import {
+  useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
   useTransition,
-  type ReactNode,
   type RefObject,
 } from "react";
+import { buttonClassName } from "@/components/ui/button-styles";
 import { ConfirmStrip } from "@/components/ui/confirm-strip";
 import { useSessionFlag } from "@/components/ui/use-session-flag";
 import { cn } from "@/lib/cn";
 import {
   ChatIcon,
-  ChevronDownIcon,
+  ChevronLeftIcon,
   QuoteMarkIcon,
   ShareIcon,
 } from "@/components/ui/icons";
 import { deepCoverColor } from "@/lib/color";
-import { feedReasonLabel } from "@/lib/domain/for-you";
 import type { Viewer } from "@/lib/domain/types";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
 import { routes } from "@/lib/routes";
 import {
   manageToneStyles,
   type ManageOption,
 } from "@/features/comments/comment-manage";
-import {
-  REPORT_THANKS,
-  type CommunityActionResult,
-} from "@/features/comments/comment-model";
+import type { CommunityActionResult } from "@/features/comments/comment-model";
+import { ownsArrowKeys } from "@/features/quotes/feed-keys";
 import { FeedMenu } from "@/features/quotes/feed-menu";
 import { GenreInvite } from "@/features/quotes/genre-invite";
 import {
-  DISMISSED_NOTICE,
   feedMenuOptions,
-  FRAGMENT_MISSING_NOTICE,
-  mutedNotice,
-  muteQuestion,
+  feedReasonLabel,
+  isQuoteCommentsPath,
   positionLabel,
   quoteReadLink,
+  quoteTextSize,
   shouldPrefetch,
   shownOwner,
+  sourceLabel,
   startThisBook,
   withoutOwner,
   withPage,
@@ -51,8 +53,8 @@ import {
   type FeedPageResult,
   type FeedScope,
   type FeedTab,
+  type QuoteTextSize,
 } from "@/features/quotes/quote-feed-model";
-import { REPORT_QUOTE_QUESTION } from "@/features/quotes/reader-quote-model";
 import {
   QuoteLike,
   type ToggleQuoteLike,
@@ -63,7 +65,11 @@ import {
   FeedTabLink,
 } from "@/features/quotes/feed-tabs";
 import { RailButton, RailLink } from "@/features/quotes/quote-rail";
-import { useLocalizePath } from "@/lib/i18n/language-context";
+import { QuoteStage } from "@/features/quotes/quote-stage";
+import {
+  useInternalPathname,
+  useLocalizePath,
+} from "@/lib/i18n/language-context";
 
 /** Aviso bajo el fragmento: lo que acaba de pasar o por qué algo no se guardó. */
 type FeedNotice =
@@ -75,14 +81,16 @@ type FeedNotice =
 
 const NO_NOTICE: FeedNotice = { kind: "none" };
 
-function noticeText(notice: FeedNotice): string {
+type FeedTexts = Pick<Dictionary, "quotes" | "categories">;
+
+function noticeText(notice: FeedNotice, texts: FeedTexts["quotes"]): string {
   switch (notice.kind) {
     case "none":
       return "";
     case "copied":
-      return "Enlace copiado";
+      return texts.copied;
     case "shareError":
-      return "No se pudo compartir. Inténtalo de nuevo.";
+      return texts.shareFailed;
     case "info":
     case "error":
       return notice.message;
@@ -94,13 +102,11 @@ const styles = manageToneStyles.dark;
 /** Cerrar la invitación de géneros vale para lo que dure la pestaña abierta. */
 const GENRE_INVITE_KEY = "para-ti-invitacion-generos";
 
-const LOADING_MORE = "Cargando más Quotes…";
-
-const emptyLinkClassName =
-  "inline-flex min-h-11 items-center rounded-full border border-white/45 px-6 text-[15px] text-fg no-underline";
-
-const readLinkClassName =
-  "flex h-[52px] items-center justify-center rounded-full bg-fg text-[15px] font-semibold text-canvas no-underline";
+const textSizeClassNames: Record<QuoteTextSize, string> = {
+  short: "lg:text-[clamp(38px,4vw,52px)]",
+  medium: "lg:text-[clamp(32px,2.9vw,40px)]",
+  long: "lg:text-[32px]",
+};
 
 interface BookTab extends FeedTab {
   bookId: string;
@@ -126,6 +132,7 @@ type Confirming = "none" | "mute" | "report";
 type FocusTarget = "quote" | "strip" | "menu";
 
 interface QuoteFeedProps {
+  texts: FeedTexts;
   viewer: Viewer;
   /** La primera página de Para ti. Lo demás se pide con `loadPage`. */
   firstPage: FeedList;
@@ -139,6 +146,7 @@ interface QuoteFeedProps {
 }
 
 export function QuoteFeed({
+  texts: feedTexts,
   viewer,
   firstPage,
   likedQuoteIds,
@@ -147,7 +155,9 @@ export function QuoteFeed({
   loadPage,
   actions,
 }: QuoteFeedProps) {
+  const texts = feedTexts.quotes;
   const localizePath = useLocalizePath();
+  const router = useRouter();
   // Lo que llega del servidor solo inicia el estado: un refresco (tras un Me gusta) no
   // debe reordenar lo que ya se está leyendo.
   const [forYou, setForYou] = useState<FeedTab>({ list: firstPage, index: 0 });
@@ -169,6 +179,7 @@ export function QuoteFeed({
   } | null>(null);
   const endRef = useRef<HTMLHeadingElement>(null);
   const quoteRef = useRef<HTMLDivElement>(null);
+  const previousRef = useRef<HTMLButtonElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -179,6 +190,10 @@ export function QuoteFeed({
   const tab = book ?? forYou;
   const current = tab.list.items[tab.index] ?? null;
   const atEnd = current === null && !tab.list.hasMore;
+  // Los comentarios se abren en un panel (`@panel`) y el feed sigue montado detrás.
+  const commentsOpen = isQuoteCommentsPath(useInternalPathname());
+  // Se anuncia al avanzar o volver; al entrar, el lector de pantalla ya lee la página.
+  const [announced, setAnnounced] = useState("");
 
   useLayoutEffect(() => {
     // El botón "Siguiente" desaparece al llegar al final: el foco va al aviso.
@@ -195,17 +210,34 @@ export function QuoteFeed({
     targets[focusRequest.target]?.focus();
   }, [focusRequest]);
 
+  const onArrow = useEffectEvent((event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
+    if (event.defaultPrevented || ownsArrowKeys(event.target)) return;
+    if (event.key === "ArrowRight" && current !== null) goNext();
+    if (event.key === "ArrowLeft" && tab.index > 0) goPrevious();
+  });
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onArrow(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
   if (scope === "for-you" && firstPage.items.length === 0 && atEnd) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-canvas p-8 text-center text-fg">
-        <p>Todavía no hay Quotes publicados.</p>
-        <Link href={routes.quotesFollowing()} className={emptyLinkClassName}>
-          Ver los de quienes sigues
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-canvas p-8 text-center text-fg lg:min-h-[60vh]">
+        <p>{texts.empty}</p>
+        <Link
+          href={routes.quotesFollowing()}
+          className={buttonClassName("secondary")}
+        >
+          {texts.seeFollowing}
         </Link>
-        <Link href={routes.gallery()} className={emptyLinkClassName}>
-          Ir a la galería
+        <Link href={routes.gallery()} className={buttonClassName("secondary")}>
+          {texts.seeGallery}
         </Link>
-      </div>
+      </main>
     );
   }
 
@@ -300,7 +332,7 @@ export function QuoteFeed({
         book === null ? null : { ...book, ...withoutOwner(book, ownerId) };
       setForYou(nextForYou);
       setBook(nextBook);
-      setNotice({ kind: "info", message: mutedNotice(username) });
+      setNotice({ kind: "info", message: fillText(texts.muted, { username }) });
       focusAfterRender("quote");
       // Si no queda nada cargado pero la base tiene más, se pide la página siguiente.
       const nextTab = nextBook ?? nextForYou;
@@ -320,7 +352,7 @@ export function QuoteFeed({
       setConfirming("none");
       setNotice(
         result.ok
-          ? { kind: "info", message: REPORT_THANKS }
+          ? { kind: "info", message: texts.reported }
           : { kind: "error", message: result.message },
       );
       focusAfterRender("menu");
@@ -331,12 +363,15 @@ export function QuoteFeed({
     const allowed = feedMenuOptions(viewer, item);
     const options: ManageOption[] = [];
     if (allowed.dismiss) {
-      options.push({ label: "No me interesa", onSelect: () => dismiss(item) });
+      options.push({
+        label: texts.notInterested,
+        onSelect: () => dismiss(item),
+      });
     }
     const username = allowed.muteUsername;
     if (username !== null) {
       options.push({
-        label: `No ver Quotes de @${username}`,
+        label: fillText(texts.mute, { username }),
         onSelect: () => {
           setNotice(NO_NOTICE);
           setConfirming("mute");
@@ -345,7 +380,7 @@ export function QuoteFeed({
     }
     if (allowed.report) {
       options.push({
-        label: "Reportar",
+        label: texts.report,
         onSelect: () => {
           setNotice(NO_NOTICE);
           setConfirming("report");
@@ -360,30 +395,60 @@ export function QuoteFeed({
     focusAfterRender("menu");
   }
 
-  function goNext() {
+  /** Cambiar de Quote cierra sus comentarios: el panel es siempre del que se ve. */
+  function leaveQuote() {
     setNotice(NO_NOTICE);
     setConfirming("none");
+    if (commentsOpen) router.back();
+  }
+
+  function announce(item: FeedItem | undefined) {
+    if (item) setAnnounced(`${item.text} ${item.bookTitle}`);
+  }
+
+  function goNext() {
     const nextIndex = tab.index + 1;
     if (nextIndex < tab.list.items.length) {
+      leaveQuote();
+      announce(tab.list.items[nextIndex]);
       setTab((current) => ({ ...current, index: nextIndex }));
       if (!loading && shouldPrefetch(tab.list, nextIndex)) loadMore(false);
       return;
     }
     if (tab.list.hasMore) {
-      if (!loading) loadMore(true);
+      if (loading) return;
+      leaveQuote();
+      loadMore(true);
       return;
     }
+    leaveQuote();
     setTab((current) => ({ ...current, index: current.list.items.length }));
   }
 
+  function goPrevious() {
+    const previousIndex = tab.index - 1;
+    if (previousIndex < 0) return;
+    leaveQuote();
+    announce(tab.list.items[previousIndex]);
+    // En el primero (o al salir del final) el botón pulsado desaparece.
+    if (
+      atEnd ||
+      (previousIndex === 0 && document.activeElement === previousRef.current)
+    ) {
+      focusAfterRender("quote");
+    }
+    setTab((current) => ({ ...current, index: previousIndex }));
+  }
+
   function selectScope(next: FeedScope) {
-    setNotice(NO_NOTICE);
-    setConfirming("none");
+    if (next === scope) return;
     if (next === "for-you") {
+      leaveQuote();
       setBook(null);
       return;
     }
-    if (current === null || book !== null) return;
+    if (current === null) return;
+    leaveQuote();
     setBook({ bookId: current.bookId, list: startThisBook(current), index: 0 });
     load(
       { scope: "this-book", bookId: current.bookId },
@@ -415,234 +480,255 @@ export function QuoteFeed({
     current !== null && loading && tab.index === tab.list.items.length - 1;
   const status =
     waitingForMore && notice.kind === "none"
-      ? LOADING_MORE
-      : noticeText(notice);
+      ? texts.loading
+      : noticeText(notice, texts);
 
   return (
     <div
-      data-theme="dark"
-      className="relative mx-auto flex min-h-dvh max-w-[480px] flex-col overflow-hidden bg-canvas text-fg transition-colors duration-400"
+      data-feed
+      // En móvil el Quote va sobre el color de su libro; en escritorio, sobre su imagen.
+      data-cover={current ? true : undefined}
+      className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-canvas text-fg transition-colors duration-400 lg:min-h-0 lg:max-w-none lg:overflow-visible lg:bg-transparent!"
       style={
         current
           ? { backgroundColor: deepCoverColor(current.coverColor) }
           : undefined
       }
     >
-      <FeedHeader>
+      <h1
+        lang={book === null ? undefined : "es"}
+        className={cn(
+          "sr-only",
+          book !== null &&
+            "text-center font-display text-[32px] leading-tight lg:not-sr-only",
+        )}
+      >
+        {book === null ? texts.title : (book.list.items[0]?.bookTitle ?? "")}
+      </h1>
+      <FeedHeader texts={texts}>
         <FeedScopeButton
-          label="Para ti"
+          label={texts.forYou}
           selected={scope === "for-you"}
           onSelect={() => selectScope("for-you")}
         />
-        <FeedTabLink href={routes.quotesFollowing()} label="Siguiendo" />
+        <FeedTabLink href={routes.quotesFollowing()} label={texts.following} />
         <FeedScopeButton
-          label="Este libro"
+          label={texts.thisBook}
           selected={scope === "this-book"}
           onSelect={() => selectScope("this-book")}
         />
       </FeedHeader>
+      <p aria-live="polite" className="sr-only">
+        {announced}
+      </p>
 
       {current === null ? (
         atEnd ? (
-          <FeedEnd scope={scope} headingRef={endRef} />
+          <FeedEnd
+            texts={texts}
+            scope={scope}
+            headingRef={endRef}
+            onPrevious={tab.index > 0 ? goPrevious : null}
+          />
         ) : (
-          <main className="flex flex-1 items-center justify-center p-8">
+          <main className="flex flex-1 items-center justify-center p-8 lg:min-h-[50vh]">
             <p role="status" className="text-fg-soft">
-              {LOADING_MORE}
+              {texts.loading}
             </p>
           </main>
         )
-      ) : dismissedIds.has(current.quoteId) ? (
-        <main className="flex flex-1 flex-col">
-          <div
-            ref={stripRef}
-            tabIndex={-1}
-            className="mx-6 mt-[130px] flex flex-col items-start gap-3"
-          >
-            <p className="text-[17px] text-fg">{DISMISSED_NOTICE}</p>
-            <button
-              type="button"
-              onClick={() => undoDismiss(current)}
-              disabled={acting}
-              className={`min-h-11 cursor-pointer rounded-full border px-5 text-sm font-semibold disabled:cursor-wait disabled:opacity-60 ${styles.button}`}
-            >
-              Deshacer
-            </button>
-          </div>
-          <FeedFooter
-            status={status}
-            position={positionLabel(tab.list, tab.index)}
-            waitingForMore={waitingForMore}
-            onNext={goNext}
-          />
-        </main>
       ) : (
-        <main className="flex flex-1 flex-col">
-          {showInvite && (
+        <main className="flex flex-1 flex-col pb-5 lg:block lg:pt-3">
+          {showInvite && !dismissedIds.has(current.quoteId) && (
             <GenreInvite
+              texts={texts}
               onClose={() => {
                 closeInvite();
                 focusAfterRender("quote");
               }}
             />
           )}
-          <div
-            ref={quoteRef}
-            tabIndex={-1}
-            className={cn(
-              "mr-[88px] ml-6 outline-offset-4",
-              showInvite ? "mt-5" : "mt-[130px]",
-            )}
-          >
-            {scope === "for-you" && (
-              <p className="mb-2 text-[13px] text-fg">
-                {feedReasonLabel(current.reason)}
-              </p>
-            )}
-            <p className="mb-4 text-xs tracking-[0.1em] text-fg-soft uppercase">
-              Libro {current.bookNumberLabel} · {current.category} · Cap.{" "}
-              {current.chapterNumber}
-            </p>
-            <blockquote className="font-serif text-[28px] leading-[1.3]">
-              “{current.text}”
-            </blockquote>
-            <QuoteAuthorship item={current} />
-            {current.fragmentMissing && (
-              <p className="mt-4 text-sm text-fg-soft">
-                {FRAGMENT_MISSING_NOTICE}
-              </p>
-            )}
-            {confirming !== "none" && (
-              <ConfirmStrip
-                question={
-                  confirming === "report"
-                    ? REPORT_QUOTE_QUESTION
-                    : muteQuestion(shownOwner(current) ?? "")
-                }
-                confirmLabel={
-                  confirming === "report" ? "Reportar" : "Silenciar"
-                }
-                onConfirm={() => {
-                  const username = shownOwner(current);
-                  if (confirming === "report") report(current);
-                  else if (username !== null) mute(current, username);
-                }}
-                onCancel={cancelConfirm}
-                pending={acting}
-                className="mt-4 text-sm"
-                buttonClassName={styles.button}
-              />
-            )}
-          </div>
-
-          <div className="absolute top-[240px] right-2.5 flex flex-col items-center gap-3.5">
-            <QuoteLike
-              key={current.quoteId}
-              quoteId={current.quoteId}
-              viewer={viewer}
-              liked={likedIds.has(current.quoteId)}
-              toggleQuoteLike={toggleQuoteLike}
-              onSaved={(quoteId, liked) =>
-                setLikedIds((ids) => withQuoteLike(ids, quoteId, liked))
-              }
-              onError={(message) => setNotice({ kind: "error", message })}
-              onToggle={() => setNotice(NO_NOTICE)}
-            />
-            <RailLink
-              label="Comentar"
-              href={routes.quoteComments(current.quoteId)}
-            >
-              <ChatIcon size={24} />
-            </RailLink>
-            <RailLink
-              label="Citar"
-              href={routes.chapterCite(
-                current.bookSlug,
-                current.chapterNumber,
-                current.text,
-              )}
-            >
-              <QuoteMarkIcon size={24} />
-            </RailLink>
-            <RailButton label="Compartir" onClick={() => void share(current)}>
-              <ShareIcon size={24} />
-            </RailButton>
-            <FeedMenu
-              options={menuOptions(current)}
-              pending={acting}
-              buttonRef={menuButtonRef}
-            />
-          </div>
-
-          <FeedFooter
-            status={status}
-            position={positionLabel(tab.list, tab.index)}
+          <QuoteStage
+            tab={tab}
+            commentsOpen={commentsOpen}
+            position={positionLabel(tab.list, tab.index, texts)}
+            labels={texts}
             waitingForMore={waitingForMore}
+            previousRef={previousRef}
+            onPrevious={goPrevious}
             onNext={goNext}
           >
-            <div>
-              <p className="font-display text-[22px]">{current.bookTitle}</p>
-              <p className="mt-0.5 text-sm text-fg-soft">
-                Capítulo {current.chapterNumber} · {current.chapterTitle}
-              </p>
+            <div
+              className={cn(
+                "flex flex-1 flex-col lg:min-h-(--stage) lg:w-(--open) lg:animate-quote-in lg:p-9 lg:pt-8 xl:p-11 xl:pt-9",
+                !showInvite && "pt-[70px]",
+                showInvite && "pt-5",
+              )}
+            >
+              {dismissedIds.has(current.quoteId) ? (
+                <div
+                  ref={stripRef}
+                  tabIndex={-1}
+                  className="mx-6 flex flex-col items-start gap-3 lg:m-auto lg:items-center lg:rounded-3xl lg:p-6"
+                >
+                  <p className="text-[17px] text-fg">{texts.dismissed}</p>
+                  <button
+                    type="button"
+                    // Nunca se deshabilita: las Server Actions van en orden, así que se puede
+                    // deshacer mientras aún se guarda.
+                    onClick={() => undoDismiss(current)}
+                    className={`min-h-11 cursor-pointer rounded-full border px-5 text-sm font-semibold ${styles.button}`}
+                  >
+                    {texts.undo}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div
+                    ref={quoteRef}
+                    tabIndex={-1}
+                    className="mr-[88px] ml-6 outline-offset-4 lg:mx-0 lg:flex lg:flex-1 lg:flex-col"
+                  >
+                    {scope === "for-you" && (
+                      <p className="mb-2 text-[13px] text-fg lg:text-[15px]">
+                        {feedReasonLabel(current.reason, feedTexts)}
+                      </p>
+                    )}
+                    <p className="mb-4 text-xs tracking-[0.1em] text-fg-soft uppercase">
+                      {sourceLabel(current, feedTexts)}
+                    </p>
+                    <blockquote
+                      lang="es"
+                      className={cn(
+                        "font-serif text-[28px] leading-[1.3] lg:my-auto lg:max-w-[760px] lg:py-4 lg:leading-[1.2] lg:text-pretty",
+                        textSizeClassNames[quoteTextSize(current.text)],
+                      )}
+                    >
+                      “{current.text}”
+                    </blockquote>
+                    <QuoteAuthorship item={current} label={texts.publishedBy} />
+                    {current.fragmentMissing && (
+                      <p className="mt-4 text-sm text-fg-soft">
+                        {texts.fragmentMissing}
+                      </p>
+                    )}
+                    {confirming !== "none" && (
+                      <ConfirmStrip
+                        question={
+                          confirming === "report"
+                            ? texts.reportQuestion
+                            : fillText(texts.muteQuestion, {
+                                username: shownOwner(current) ?? "",
+                              })
+                        }
+                        confirmLabel={
+                          confirming === "report"
+                            ? texts.report
+                            : texts.muteConfirm
+                        }
+                        onConfirm={() => {
+                          const username = shownOwner(current);
+                          if (confirming === "report") report(current);
+                          else if (username !== null) mute(current, username);
+                        }}
+                        onCancel={cancelConfirm}
+                        pending={acting}
+                        className="mt-4 text-sm"
+                        buttonClassName={styles.button}
+                      />
+                    )}
+                  </div>
+
+                  <div className="mt-auto flex flex-col gap-3 px-4 pt-6 lg:mt-5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6 lg:rounded-[24px] lg:border lg:border-white/20 lg:bg-night/70 lg:px-6 lg:py-4.5 lg:backdrop-blur-[20px]">
+                    <div lang="es">
+                      <p className="font-display text-[22px] lg:text-[26px] lg:leading-tight">
+                        {current.bookTitle}
+                      </p>
+                      <p className="mt-0.5 text-sm text-fg-soft">
+                        {fillText(texts.chapter, {
+                          number: current.chapterNumber,
+                          title: current.chapterTitle,
+                        })}
+                      </p>
+                    </div>
+                    <ReadChapterLink item={current} label={texts.read} />
+                  </div>
+                </>
+              )}
             </div>
-            <ReadChapterLink item={current} />
-          </FeedFooter>
+          </QuoteStage>
+
+          {!dismissedIds.has(current.quoteId) && (
+            <div
+              role="group"
+              aria-label={texts.actions}
+              data-theme="dark"
+              className="absolute top-[240px] right-2.5 flex flex-col items-center gap-3.5 text-fg lg:static lg:mx-auto lg:mt-3.5 lg:w-fit lg:flex-row lg:gap-1 lg:rounded-full lg:bg-surface lg:px-2 lg:py-1"
+            >
+              <QuoteLike
+                key={current.quoteId}
+                texts={texts}
+                quoteId={current.quoteId}
+                viewer={viewer}
+                liked={likedIds.has(current.quoteId)}
+                toggleQuoteLike={toggleQuoteLike}
+                onSaved={(quoteId, liked) =>
+                  setLikedIds((ids) => withQuoteLike(ids, quoteId, liked))
+                }
+                onError={(message) => setNotice({ kind: "error", message })}
+                onToggle={() => setNotice(NO_NOTICE)}
+              />
+              <RailLink
+                label={texts.comment}
+                href={routes.quoteComments(current.quoteId)}
+                scroll={false}
+              >
+                <ChatIcon size={24} />
+              </RailLink>
+              <RailLink
+                label={texts.cite}
+                href={routes.chapterCite(
+                  current.bookSlug,
+                  current.chapterNumber,
+                  current.text,
+                )}
+              >
+                <QuoteMarkIcon size={24} />
+              </RailLink>
+              <RailButton
+                label={texts.share}
+                onClick={() => void share(current)}
+              >
+                <ShareIcon size={24} />
+              </RailButton>
+              <FeedMenu
+                texts={texts}
+                options={menuOptions(current)}
+                pending={acting}
+                buttonRef={menuButtonRef}
+              />
+            </div>
+          )}
+          <p
+            role="status"
+            className="mt-2 min-h-5 px-4 text-center text-[13px] text-snow lg:text-fg-soft"
+          >
+            {status}
+          </p>
         </main>
       )}
     </div>
   );
 }
 
-interface FeedFooterProps {
-  status: string;
-  position: string;
-  waitingForMore: boolean;
-  onNext: () => void;
-  children?: ReactNode;
-}
-
-/** El pie: avisos, lo que haya del Quote y "Siguiente". */
-function FeedFooter({
-  status,
-  position,
-  waitingForMore,
-  onNext,
-  children,
-}: FeedFooterProps) {
-  return (
-    <div className="mt-auto flex flex-col gap-3 px-4 pb-5">
-      <p role="status" className="min-h-5 text-center text-[13px] text-fg-soft">
-        {status}
-      </p>
-      {children}
-      <div className="flex items-center justify-between">
-        <span className="text-[13px] text-fg-soft">
-          {position} · desliza para ver más
-        </span>
-        <button
-          type="button"
-          onClick={onNext}
-          aria-label="Siguiente fragmento"
-          // Sin `disabled`: al deshabilitarse perdería el foco mientras carga.
-          aria-disabled={waitingForMore}
-          className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-transparent text-fg aria-disabled:cursor-wait aria-disabled:opacity-70"
-        >
-          <ChevronDownIcon size={20} />
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /** Quién publicó un Quote de lector y su nota. Los destacados del autor no lo llevan. */
-function QuoteAuthorship({ item }: { item: FeedItem }) {
+function QuoteAuthorship({ item, label }: { item: FeedItem; label: string }) {
   const username = shownOwner(item);
   if (username === null) return null;
   return (
     <>
       <p className="mt-3 text-sm text-fg-soft">
-        Publicado por{" "}
+        {label}{" "}
         <Link
           href={routes.profile(username)}
           className="inline-flex min-h-11 items-center text-fg underline underline-offset-2"
@@ -651,54 +737,80 @@ function QuoteAuthorship({ item }: { item: FeedItem }) {
         </Link>
       </p>
       {item.note !== null && (
-        <p className="text-[15px] leading-relaxed text-fg">{item.note}</p>
+        <p className="text-[15px] leading-relaxed text-fg lg:max-w-[760px]">
+          {item.note}
+        </p>
       )}
     </>
   );
 }
 
+const readLinkClassName =
+  "flex h-[52px] items-center justify-center rounded-full bg-fg text-[15px] font-semibold text-canvas no-underline lg:h-11 lg:px-6 lg:text-sm";
+
 /** Un fragmento de texto solo se busca en una carga completa: ahí va un `<a>`. */
-function ReadChapterLink({ item }: { item: FeedItem }) {
+function ReadChapterLink({ item, label }: { item: FeedItem; label: string }) {
   const link = quoteReadLink(item);
   const localizePath = useLocalizePath();
   if (link.kind === "text-fragment") {
     return (
       <a href={localizePath(link.href)} className={readLinkClassName}>
-        Leer este capítulo
+        {label}
       </a>
     );
   }
   return (
     <Link href={link.href} className={readLinkClassName}>
-      Leer este capítulo
+      {label}
     </Link>
   );
 }
 
 interface FeedEndProps {
+  texts: FeedTexts["quotes"];
   scope: FeedScope;
   headingRef: RefObject<HTMLHeadingElement | null>;
+  /** `null` si no hay ningún Quote al que volver. */
+  onPrevious: (() => void) | null;
 }
 
 /** El final de una pestaña: ya no hay más Quotes que mostrar. */
-function FeedEnd({ scope, headingRef }: FeedEndProps) {
+function FeedEnd({ texts, scope, headingRef, onPrevious }: FeedEndProps) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center text-fg">
-      <h1 ref={headingRef} tabIndex={-1} className="font-display text-[24px]">
-        {scope === "for-you"
-          ? "Ya viste todos los Quotes por ahora"
-          : "Ya viste todos los Quotes de este libro"}
-      </h1>
-      {scope === "for-you" ? (
-        <Link href={routes.quotesFollowing()} className={emptyLinkClassName}>
-          Ver los de quienes sigues
-        </Link>
-      ) : (
-        <p className="text-fg-soft">Sigue con otros libros en Para ti.</p>
+    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center lg:min-h-[55vh] lg:animate-quote-in">
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="font-display text-[24px] lg:text-[42px] lg:leading-tight"
+      >
+        {scope === "for-you" ? texts.end : texts.endOfBook}
+      </h2>
+      {scope === "this-book" && (
+        <p className="text-fg-soft">{texts.endOfBookNote}</p>
       )}
-      <Link href={routes.gallery()} className={emptyLinkClassName}>
-        Ir a los libros
-      </Link>
+      <div className="flex flex-col items-center gap-4 lg:flex-row">
+        {onPrevious !== null && (
+          <button
+            type="button"
+            onClick={onPrevious}
+            className={cn(buttonClassName("secondary"), "gap-2")}
+          >
+            <ChevronLeftIcon size={18} />
+            {texts.previous}
+          </button>
+        )}
+        {scope === "for-you" && (
+          <Link
+            href={routes.quotesFollowing()}
+            className={buttonClassName("secondary")}
+          >
+            {texts.seeFollowing}
+          </Link>
+        )}
+        <Link href={routes.gallery()} className={buttonClassName("secondary")}>
+          {texts.seeBooks}
+        </Link>
+      </div>
     </main>
   );
 }

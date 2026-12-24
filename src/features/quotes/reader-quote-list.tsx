@@ -28,6 +28,8 @@ interface ReaderQuoteListProps {
   /** Id del elemento que recibe el foco si se borra el último Quote. */
   focusFallbackId: string;
   showOwner: boolean;
+  /** Disposición de las tarjetas; sin ella, una columna. */
+  listClassName?: string;
   /** Lo que se muestra sin Quotes. */
   empty: ReactNode;
 }
@@ -49,6 +51,7 @@ export function ReaderQuoteList({
   labelledBy,
   focusFallbackId,
   showOwner,
+  listClassName = "flex list-none flex-col gap-4 p-0",
   empty,
 }: ReaderQuoteListProps) {
   // Aparte de la primera página, que el servidor puede refrescar.
@@ -103,7 +106,7 @@ export function ReaderQuoteList({
         ref={listRef}
         tabIndex={-1}
         aria-labelledby={labelledBy}
-        className="flex list-none flex-col gap-4 p-0"
+        className={listClassName}
       >
         {quotes.map((quote) => (
           <li

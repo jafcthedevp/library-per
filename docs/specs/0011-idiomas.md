@@ -84,7 +84,8 @@ saca sus textos al diccionario español; las traducciones y el selector llegan a
 
 1. **Base** (antes del bloque 1 de la 0010): `[lang]`, proxy, rutas, diccionarios y medición del
    build. Solo `/es` está activo.
-2. **Textos:** dentro de cada bloque de la 0010.
+2. **Textos:** dentro de cada bloque de la 0010. Los de comentarios, hilos y reacciones, en el
+   bloque 4 de esta spec.
 3. **Errores con código** en las Server Actions, junto a la pantalla que los muestra.
 4. **Traducciones y selector:** los otros cuatro idiomas, `hreflang` y correos.
 

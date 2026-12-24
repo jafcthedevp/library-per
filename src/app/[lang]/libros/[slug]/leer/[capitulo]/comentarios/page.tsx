@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SiteHeader } from "@/components/layout/site-header";
 import {
   getComments,
   getPublishedChapter,
   getThreads,
 } from "@/lib/data/catalog";
 import { publishedChapterParams } from "@/lib/data/static-params";
-import { deepCoverColor } from "@/lib/color";
+import { getDictionary } from "@/lib/i18n/dictionary";
+import { getPageLanguage } from "@/lib/i18n/page-language";
 import { routes } from "@/lib/routes";
 import type { CommentTarget } from "@/lib/domain/types";
 import { CommentsSheet } from "@/features/comments/comments-sheet";
@@ -26,10 +28,15 @@ export default function ChapterCommentsPage({
   params,
 }: ChapterCommentsPageProps) {
   return (
-    <div className="bg-canvas">
-      <Suspense fallback={<CommentsSheetLoading />}>
-        <ChapterComments params={params} />
-      </Suspense>
+    <div className="flex min-h-dvh flex-col bg-canvas text-fg">
+      <div className="hidden lg:contents">
+        <SiteHeader />
+      </div>
+      <div className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col lg:px-8">
+        <Suspense fallback={<CommentsSheetLoading />}>
+          <ChapterComments params={params} />
+        </Suspense>
+      </div>
     </div>
   );
 }
@@ -38,6 +45,7 @@ async function ChapterComments({
   params,
 }: Pick<ChapterCommentsPageProps, "params">) {
   const { slug, capitulo } = await params;
+  const { comments: texts } = await getDictionary(await getPageLanguage());
   const chapterNumber = parseChapterParam(capitulo);
   if (chapterNumber === null) notFound();
   const context = await getPublishedChapter(slug, chapterNumber);
@@ -56,9 +64,14 @@ async function ChapterComments({
 
   return (
     <CommentsSheet
+      texts={texts}
       contextText={`Capítulo ${chapterNumber} · ${context.chapter.title}`}
       contextNotice={null}
-      backgroundColor={deepCoverColor(book.coverColor)}
+      art={{
+        category: book.category,
+        coverColor: book.coverColor,
+        number: book.number,
+      }}
       closeHref={routes.chapter(book.slug, chapterNumber)}
       bookSlug={book.slug}
       comments={comments}

@@ -58,7 +58,9 @@ Las URLs se construyen con `src/lib/routes.ts`.
 
 ### 3. Quotes (feed)
 
-- Un fragmento a pantalla completa sobre el color profundo de la portada.
+- En escritorio, el Quote actual sobre la imagen de su libro y los vecinos a los lados (spec 0010).
+  En móvil, un fragmento a pantalla completa sobre el color profundo de la portada.
+- Se avanza y se vuelve con botones y con las flechas ← →.
 - "Para ti" muestra todo; "Este libro" filtra por el libro del fragmento actual. "Siguiendo"
   es otra página, `/quotes/siguiendo` (spec 0006).
 - Me gusta (por fragmento, guardado con sesión; sin ella lleva a entrar), Comentar, Citar (lleva el texto) y Compartir (Web Share API o copia del enlace).
@@ -73,9 +75,10 @@ Las URLs se construyen con `src/lib/routes.ts`.
 - Si se llega desde un Quote, el fragmento se resalta con "Llegaste aquí desde este Quote" (CSS `:target`).
 - Reacciones al capítulo (guardadas con sesión, sin números) y navegación al capítulo anterior/siguiente.
 
-### 5. Comentarios e hilos (móvil)
+### 5. Comentarios e hilos
 
-- Hoja inferior sobre el color del libro, con el texto comentado de fondo.
+- Desde Quotes, en escritorio se abren en un panel a la derecha sin salir del feed (spec 0010).
+- En móvil, hoja inferior sobre el color del libro, con el texto comentado encima.
 - Pestañas Comentarios/Hilos, Me gusta (con su número), Responder y hilos desplegables; el primer hilo con respuestas abre desplegado. Me gusta, Responder, la caja y abrir hilos funcionan con sesión (spec 0003, paso 2); "Comentar" desde la selección del lector trae la frase como cita.
 - Página de cada hilo (`/libros/[slug]/hilos/[id]`, no está en la maqueta): tema, mensaje, quién lo abrió, respuestas y caja para responder (spec 0003, paso 2, bloque 5).
 - Sin comentarios: "Todavía no hay comentarios." (igual en el panel de la ficha del libro). Sin hilos: "Todavía no hay hilos." Sin la invitación ("Escribe el primero", "Abre el primero") mientras comentar y abrir hilos estén deshabilitados (spec 0002, paso 3); vuelve con 0003.

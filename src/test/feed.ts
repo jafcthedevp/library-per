@@ -16,7 +16,7 @@ export function feedItem(
     bookId: bookSlug === "a" ? BOOK_A_ID : BOOK_B_ID,
     bookSlug,
     bookTitle: `Libro ${bookSlug}`,
-    bookNumberLabel: "01",
+    bookNumber: 1,
     category: "Romance",
     chapterNumber: n,
     chapterTitle: `Capítulo ${n}`,

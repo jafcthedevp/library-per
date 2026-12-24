@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { BackLink } from "@/components/ui/back-link";
-import { LoadingText } from "@/components/ui/loading-text";
 import { getBookBySlug, getComments, getThread } from "@/lib/data/catalog";
 import { PLACEHOLDER_SEGMENT } from "@/lib/data/placeholder-params";
 import type { CommentTarget } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
 import { communityFor } from "@/features/comments/community-props";
+import { ThreadLoading } from "@/features/comments/thread-loading";
 import { ThreadView } from "@/features/comments/thread-view";
 
 type ThreadPageProps = PageProps<"/[lang]/libros/[slug]/hilos/[id]">;
@@ -50,11 +50,11 @@ export default function ThreadPage({ params }: ThreadPageProps) {
             <BackToBook params={params} />
           </Suspense>
         </div>
-        <div className="rounded-[20px] bg-surface px-5 py-7 text-fg sm:px-8">
+        <div className="rounded-[28px] bg-surface px-5 py-7 text-fg sm:px-8 lg:rounded-[40px] lg:px-12 lg:py-10">
           <p className="mb-3 text-xs tracking-[0.1em] text-fg-muted uppercase">
             Hilo
           </p>
-          <Suspense fallback={<LoadingText className="text-fg-muted" />}>
+          <Suspense fallback={<ThreadLoading />}>
             <ThreadDetails params={params} />
           </Suspense>
         </div>

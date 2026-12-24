@@ -3,6 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 import { HeartIcon } from "@/components/ui/icons";
 import type { Viewer } from "@/lib/domain/types";
+import type { Dictionary } from "@/lib/i18n/dictionary";
 import { routes } from "@/lib/routes";
 import type { CommunityActionResult } from "@/features/comments/comment-model";
 import { RailButton, RailLink } from "@/features/quotes/quote-rail";
@@ -13,9 +14,8 @@ export type ToggleQuoteLike = (
   liked: boolean,
 ) => Promise<CommunityActionResult>;
 
-const LABEL = "Me gusta";
-
 interface QuoteLikeProps {
+  texts: Pick<Dictionary["quotes"], "like" | "likeSignIn">;
   quoteId: string;
   viewer: Viewer;
   /** Si tiene el Me gusta de quien mira, según lo último guardado. */
@@ -34,6 +34,7 @@ interface QuoteLikeProps {
  * (`useOptimistic`) y vuelve atrás si la acción falla.
  */
 export function QuoteLike({
+  texts,
   quoteId,
   viewer,
   liked,
@@ -49,9 +50,9 @@ export function QuoteLike({
   if (viewer.kind === "anonymous") {
     return (
       <RailLink
-        label={LABEL}
+        label={texts.like}
         href={routes.signIn(pathname)}
-        accessibleName={`${LABEL}. Entra para dar Me gusta`}
+        accessibleName={texts.likeSignIn}
       >
         <HeartIcon filled={false} />
       </RailLink>
@@ -70,7 +71,7 @@ export function QuoteLike({
   }
 
   return (
-    <RailButton label={LABEL} pressed={shown} onClick={toggle}>
+    <RailButton label={texts.like} pressed={shown} onClick={toggle}>
       <HeartIcon filled={shown} className={shown ? "text-accent" : undefined} />
     </RailButton>
   );

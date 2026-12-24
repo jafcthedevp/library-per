@@ -1,4 +1,4 @@
-/** Géneros favoritos en Editar perfil y la invitación de Para ti (spec 0007). */
+/** Géneros favoritos en Editar perfil (spec 0007). */
 import { MAX_FAVORITE_CATEGORIES } from "@/lib/domain/for-you";
 import type { BookCategory } from "@/lib/domain/types";
 
@@ -10,7 +10,6 @@ export const GENRE_MESSAGES = {
   hint: `Hasta ${MAX_FAVORITE_CATEGORIES}. Para ti los tiene en cuenta; nadie más los ve.`,
   saved: "Géneros guardados.",
   tooMany: `Elige como mucho ${MAX_FAVORITE_CATEGORIES} géneros.`,
-  invite: `Elige hasta ${MAX_FAVORITE_CATEGORIES} géneros para afinar Para ti`,
 } as const;
 
 export type GenresState =

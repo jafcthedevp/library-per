@@ -1,6 +1,6 @@
 /**
  * Reglas puras de Para ti (spec 0007): géneros favoritos, los Quotes ya vistos que se
- * mandan para pedir la página siguiente y el texto de cada motivo. La base repite los
+ * mandan para pedir la página siguiente. La base repite los
  * límites (`reader_preferences`, `feed_for_you`); aquí se validan antes.
  */
 import { isQuoteId } from "@/lib/domain/identifiers";
@@ -92,24 +92,4 @@ export function canRequestMore(
   baseHasMore: boolean,
 ): boolean {
   return baseHasMore && seenCount <= FOR_YOU_SEEN_LIMIT;
-}
-
-/** El texto del motivo, tal como se ve en pequeño sobre el Quote. */
-export function feedReasonLabel(reason: FeedReason): string {
-  switch (reason.kind) {
-    case "following":
-      return `Porque sigues a @${reason.username}`;
-    case "liked-by":
-      return `Le gustó a @${reason.username}`;
-    case "category":
-      return `Porque te gusta ${reason.category}`;
-    case "featured":
-      return "Destacado por el autor";
-    case "popular":
-      return "Popular esta semana";
-    case "new":
-      return "Nuevo";
-    case "discover":
-      return "Para descubrir";
-  }
 }

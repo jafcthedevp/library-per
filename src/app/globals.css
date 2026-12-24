@@ -106,6 +106,23 @@
   --animate-art-flicker: art-flicker 7s ease-in-out infinite alternate;
   --animate-art-cloud: art-cloud 22s ease-in-out infinite alternate;
 
+  /* El Quote entra cuando su tarjeta ya se está abriendo; el panel de comentarios, desde un lado. */
+  --animate-quote-in: quote-in 700ms var(--ease-stage) 200ms both;
+  --animate-panel-in: panel-in 400ms var(--ease-stage) both;
+
+  @keyframes quote-in {
+    from {
+      opacity: 0;
+      transform: translateY(32px);
+    }
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateX(32px);
+    }
+  }
+
   @keyframes art-rise {
     to {
       transform: translateY(-38px);

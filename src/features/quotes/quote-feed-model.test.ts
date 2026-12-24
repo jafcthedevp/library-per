@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import type { Viewer } from "@/lib/domain/types";
+import type { FeedReason, Viewer } from "@/lib/domain/types";
+import { es } from "@/lib/i18n/dictionaries/es";
 import { ANONYMOUS, member } from "@/test/community";
 import { feedItem, readerFeedItem } from "@/test/feed";
 import {
   appendPage,
   feedMenuOptions,
+  feedReasonLabel,
+  isQuoteCommentsPath,
   withoutOwner,
   withPage,
   positionLabel,
   quoteReadLink,
+  quoteTextSize,
   shouldPrefetch,
   shownOwner,
+  sourceLabel,
+  stageCards,
   startThisBook,
   withQuoteLike,
   type FeedList,
@@ -93,11 +99,11 @@ describe("startThisBook", () => {
 
 describe("positionLabel", () => {
   it("sin el total mientras hay más", () => {
-    expect(positionLabel(list(20, true), 0)).toBe("Fragmento 1");
+    expect(positionLabel(list(20, true), 0, es.quotes)).toBe("Quote 1");
   });
 
   it("con el total cuando ya no hay más", () => {
-    expect(positionLabel(list(3, false), 2)).toBe("Fragmento 3 de 3");
+    expect(positionLabel(list(3, false), 2, es.quotes)).toBe("Quote 3 de 3");
   });
 });
 
@@ -211,5 +217,76 @@ describe("feedMenuOptions", () => {
         readerFeedItem(1),
       ).report,
     ).toBe(false);
+  });
+});
+
+describe("feedReasonLabel", () => {
+  const cases: readonly [FeedReason, string][] = [
+    [{ kind: "following", username: "ana" }, "Porque sigues a @ana"],
+    [{ kind: "liked-by", username: "luis" }, "Le gustó a @luis"],
+    [{ kind: "category", category: "Poesía" }, "Porque te gusta Poesía"],
+    [{ kind: "featured" }, "Destacado por el autor"],
+    [{ kind: "popular" }, "Popular esta semana"],
+    [{ kind: "new" }, "Nuevo"],
+    [{ kind: "discover" }, "Para descubrir"],
+  ];
+
+  it.each(cases)("%o → %s", (reason, label) => {
+    expect(feedReasonLabel(reason, es)).toBe(label);
+  });
+});
+
+describe("sourceLabel", () => {
+  it("dice el libro, la categoría y el capítulo", () => {
+    expect(sourceLabel(feedItem(2), es)).toBe("Libro 01 · Romance · Cap. 2");
+  });
+});
+
+describe("stageCards", () => {
+  const places = (count: number, index: number, hasMore = false) =>
+    stageCards({ list: list(count, hasMore), index }).map(
+      ({ key, place }) => `${place}:${key}`,
+    );
+
+  it("en medio, el actual con dos a cada lado", () => {
+    expect(places(5, 2)).toEqual([
+      "before:q-1",
+      "previous:q-2",
+      "current:q-3",
+      "next:q-4",
+      "after:q-5",
+    ]);
+  });
+
+  it("en el primero no hay anterior", () => {
+    expect(places(3, 0)).toEqual(["current:q-1", "next:q-2", "after:q-3"]);
+  });
+
+  it("tras el último hay una tarjeta sin Quote", () => {
+    expect(places(2, 1)).toEqual(["previous:q-1", "current:q-2", "next:fin"]);
+    expect(places(1, 0, true)).toEqual(["current:q-1", "next:fin"]);
+  });
+});
+
+describe("quoteTextSize", () => {
+  it.each([
+    [79, "short"],
+    [80, "medium"],
+    [159, "medium"],
+    [160, "long"],
+    [280, "long"],
+  ] as const)("%i caracteres → %s", (length, size) => {
+    expect(quoteTextSize("a".repeat(length))).toBe(size);
+  });
+});
+
+describe("isQuoteCommentsPath", () => {
+  it.each([
+    ["/quotes/q-1/comentarios", true],
+    ["/quotes", false],
+    ["/quotes/siguiendo", false],
+    ["/libros/a/leer/1/comentarios", false],
+  ])("%s → %s", (pathname, expected) => {
+    expect(isQuoteCommentsPath(pathname)).toBe(expected);
   });
 });

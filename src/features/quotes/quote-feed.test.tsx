@@ -8,6 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Viewer } from "@/lib/domain/types";
+import { es } from "@/lib/i18n/dictionaries/es";
 import { ANONYMOUS, member, mockToggleQuoteLike } from "@/test/community";
 import { deferred } from "@/test/deferred";
 import { BOOK_A_ID, feedItem, readerFeedItem } from "@/test/feed";
@@ -23,8 +24,14 @@ import type {
 } from "@/features/quotes/quote-feed-model";
 import type { ToggleQuoteLike } from "@/features/quotes/quote-like-button";
 
+const navigation = vi.hoisted(() => ({
+  pathname: "/es/quotes",
+  back: vi.fn(),
+}));
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/es/quotes",
+  usePathname: () => navigation.pathname,
+  useRouter: () => ({ back: navigation.back }),
 }));
 
 const items = [feedItem(1, "a"), feedItem(2, "b"), feedItem(3, "a")];
@@ -74,6 +81,7 @@ function renderFeed({
 }: FeedOptions = {}) {
   render(
     <QuoteFeed
+      texts={es}
       viewer={viewer}
       firstPage={{ items: feed, hasMore }}
       likedQuoteIds={likedQuoteIds}
@@ -86,7 +94,7 @@ function renderFeed({
 }
 
 const like = () => screen.getByRole("button", { name: "Me gusta" });
-const next = () => screen.getByRole("button", { name: "Siguiente fragmento" });
+const next = () => screen.getByRole("button", { name: "Quote siguiente" });
 const readLink = () => screen.getByRole("link", { name: "Leer este capítulo" });
 
 describe("Feed de Quotes", () => {
@@ -96,12 +104,12 @@ describe("Feed de Quotes", () => {
     expect(screen.getByText("“Fragmento 1”")).toBeInTheDocument();
     expect(screen.getByText("Destacado por el autor")).toBeInTheDocument();
     expect(readLink()).toHaveAttribute("href", "/es/libros/a/leer/1#quote-q-1");
-    expect(screen.getByText(/Fragmento 1 de 3/u)).toBeInTheDocument();
+    expect(screen.getByText(/Quote 1 de 3/u)).toBeInTheDocument();
   });
 
   it("mientras hay más páginas no muestra el total", () => {
     renderFeed({ hasMore: true });
-    expect(screen.getByText(/^Fragmento 1 · /u)).toBeInTheDocument();
+    expect(screen.getByText("Quote 1")).toBeInTheDocument();
   });
 
   it("un Quote de lectora muestra quién lo publicó, su nota y lleva a la frase", () => {
@@ -165,7 +173,7 @@ describe("Feed de Quotes", () => {
     await user.click(next());
     await user.click(next());
     expect(await screen.findByText("“Fragmento 4”")).toBeInTheDocument();
-    expect(screen.getByText(/Fragmento 4 de 5/u)).toBeInTheDocument();
+    expect(screen.getByText(/Quote 4 de 5/u)).toBeInTheDocument();
   });
 
   it("si llega al último mientras carga, espera y avanza al llegar la página", async () => {
@@ -222,7 +230,7 @@ describe("Feed de Quotes", () => {
     ).not.toBeInTheDocument();
 
     await waitFor(() =>
-      expect(screen.getByText(/Fragmento 1 de 2/u)).toBeInTheDocument(),
+      expect(screen.getByText(/Quote 1 de 2/u)).toBeInTheDocument(),
     );
     await user.click(next());
     expect(screen.getByText("“Fragmento 7”")).toBeInTheDocument();
@@ -275,6 +283,98 @@ describe("Feed de Quotes", () => {
     expect(
       screen.getByRole("link", { name: "Ver los de quienes sigues" }),
     ).toHaveAttribute("href", "/es/quotes/siguiendo");
+  });
+});
+
+describe("Avanzar y volver", () => {
+  const previous = () => screen.getByRole("button", { name: "Quote anterior" });
+
+  it("en el primero no hay anterior; en el segundo, vuelve al primero", async () => {
+    const user = userEvent.setup();
+    renderFeed();
+    expect(
+      screen.queryByRole("button", { name: "Quote anterior" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(next());
+    expect(next()).toHaveFocus();
+    await user.click(previous());
+
+    // El botón pulsado ya no existe: el foco va al Quote.
+    expect(screen.getByText("“Fragmento 1”").parentElement).toHaveFocus();
+  });
+
+  it("las flechas avanzan y vuelven, y se anuncia el Quote nuevo", async () => {
+    const user = userEvent.setup();
+    renderFeed();
+
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByText("“Fragmento 2”")).toBeInTheDocument();
+    expect(screen.getByText("Fragmento 2 Libro b")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(screen.getByText("“Fragmento 1”")).toBeInTheDocument();
+  });
+
+  it("las flechas no actúan al escribir ni con el menú abierto", async () => {
+    const user = userEvent.setup();
+    renderFeed({ viewer: member() });
+    const field = document.createElement("textarea");
+    document.body.append(field);
+
+    field.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByText("“Fragmento 1”")).toBeInTheDocument();
+    field.remove();
+
+    await user.click(
+      screen.getByRole("button", { name: "Más opciones del Quote" }),
+    );
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByText("“Fragmento 1”")).toBeInTheDocument();
+  });
+
+  it("desde el final se vuelve al último", async () => {
+    const user = userEvent.setup();
+    renderFeed({ feed: [feedItem(1)] });
+    await user.click(next());
+    await user.click(previous());
+    expect(screen.getByText("“Fragmento 1”").parentElement).toHaveFocus();
+  });
+});
+
+describe("Comentarios junto al feed", () => {
+  afterEach(() => {
+    navigation.pathname = "/es/quotes";
+    navigation.back.mockClear();
+  });
+
+  it("Comentar lleva a la dirección de sus comentarios", () => {
+    renderFeed();
+    expect(screen.getByRole("link", { name: "Comentar" })).toHaveAttribute(
+      "href",
+      "/es/quotes/q-1/comentarios",
+    );
+  });
+
+  it("cambiar de Quote con el panel abierto lo cierra", async () => {
+    const user = userEvent.setup();
+    navigation.pathname = "/es/quotes/q-1/comentarios";
+    renderFeed();
+
+    await user.keyboard("{ArrowRight}");
+
+    expect(navigation.back).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("“Fragmento 2”")).toBeInTheDocument();
+  });
+
+  it("sin panel, cambiar de Quote no navega", async () => {
+    const user = userEvent.setup();
+    renderFeed();
+    await user.click(next());
+    expect(navigation.back).not.toHaveBeenCalled();
   });
 });
 
@@ -421,6 +521,22 @@ describe("Menú ⋯ del feed", () => {
     expect(quote.parentElement).toHaveFocus();
   });
 
+  it("Deshacer funciona aunque No me interesa se esté guardando", async () => {
+    const user = userEvent.setup();
+    const saving = deferred<CommunityActionResult>();
+    const dismiss = vi.fn(() => saving.promise);
+    const undoDismiss = okAction();
+    renderFeed({ viewer: luis, actions: { dismiss, undoDismiss } });
+
+    await user.click(menu());
+    await user.click(screen.getByRole("button", { name: "No me interesa" }));
+    await user.click(screen.getByRole("button", { name: "Deshacer" }));
+
+    expect(undoDismiss).toHaveBeenCalledWith("q-1");
+    expect(await screen.findByText("“Fragmento 1”")).toBeInTheDocument();
+    saving.resolve({ ok: true });
+  });
+
   it("si No me interesa falla, vuelve el Quote y lo explica", async () => {
     const user = userEvent.setup();
     const dismiss = vi.fn(async (): Promise<CommunityActionResult> => ({
@@ -460,7 +576,7 @@ describe("Menú ⋯ del feed", () => {
     expect(mute).toHaveBeenCalledWith("ana");
     expect(await screen.findByText("“Fragmento 3”")).toBeInTheDocument();
     expect(screen.getByText("Ya no verás Quotes de @ana.")).toBeInTheDocument();
-    expect(screen.getByText(/Fragmento 1 de 1/u)).toBeInTheDocument();
+    expect(screen.getByText(/Quote 1 de 1/u)).toBeInTheDocument();
     expect(screen.getByText("“Fragmento 3”").parentElement).toHaveFocus();
   });
 

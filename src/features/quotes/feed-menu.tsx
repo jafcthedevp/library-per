@@ -2,24 +2,29 @@
 
 import type { RefObject } from "react";
 
+import type { Dictionary } from "@/lib/i18n/dictionary";
 import { useDisclosure } from "@/components/ui/use-disclosure";
 import type { ManageOption } from "@/features/comments/comment-manage";
 import { RailIcon, railItemClass } from "@/features/quotes/quote-rail";
 
 interface FeedMenuProps {
+  texts: Pick<Dictionary["quotes"], "more" | "moreLabel">;
   options: readonly ManageOption[];
   /** Mientras un cambio está en camino, las opciones no responden. */
   pending: boolean;
   buttonRef: RefObject<HTMLButtonElement | null>;
 }
 
-const LABEL = "Más";
-
 /**
- * Menú ⋯ del Quote actual en el carril del feed (patrón de divulgación). Sin opciones no
- * se dibuja. El panel se abre a la izquierda del carril.
+ * Menú ⋯ del Quote actual en el feed (patrón de divulgación). Sin opciones no se
+ * dibuja. El panel se abre a la izquierda del carril o, en escritorio, encima de la fila.
  */
-export function FeedMenu({ options, pending, buttonRef }: FeedMenuProps) {
+export function FeedMenu({
+  texts,
+  options,
+  pending,
+  buttonRef,
+}: FeedMenuProps) {
   const { open, close, containerProps, buttonProps, panelProps } =
     useDisclosure(buttonRef);
   if (options.length === 0) return null;
@@ -29,7 +34,7 @@ export function FeedMenu({ options, pending, buttonRef }: FeedMenuProps) {
       <button
         {...buttonProps}
         type="button"
-        aria-label={`${LABEL} opciones del Quote`}
+        aria-label={texts.moreLabel}
         className={railItemClass}
       >
         <RailIcon>
@@ -37,11 +42,11 @@ export function FeedMenu({ options, pending, buttonRef }: FeedMenuProps) {
             ⋯
           </span>
         </RailIcon>
-        {LABEL}
+        {texts.more}
       </button>
       <div
         {...panelProps}
-        className="absolute top-0 right-full z-20 mr-2 w-60 rounded-xl border border-control bg-surface p-1.5 text-fg shadow-lg"
+        className="absolute top-0 right-full z-20 mr-2 w-60 rounded-xl border border-control bg-surface p-1.5 text-fg shadow-lg lg:top-auto lg:right-0 lg:bottom-full lg:mr-0 lg:mb-3 lg:rounded-2xl"
       >
         {open && (
           <ul className="flex list-none flex-col p-0">

@@ -9,7 +9,7 @@ import { ThemeSelect } from "@/features/theme/theme-select";
 
 interface SiteHeaderProps {
   /** Página del menú en la que se está, si es una de ellas. */
-  current?: "books";
+  current?: "books" | "quotes";
   /** Las páginas de acceso no ofrecen "Entrar". */
   showAccount?: boolean;
 }
@@ -48,7 +48,11 @@ export async function SiteHeader({
           </Link>
           <Link
             href={routes.quotes()}
-            className={cn(linkClassName, "text-fg-soft")}
+            aria-current={current === "quotes" ? "page" : undefined}
+            className={cn(
+              linkClassName,
+              current === "quotes" ? "text-fg" : "text-fg-soft",
+            )}
           >
             {header.quotes}
           </Link>

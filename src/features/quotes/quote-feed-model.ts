@@ -6,7 +6,10 @@ import type {
   HexColor,
   Viewer,
 } from "@/lib/domain/types";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
 import { routes } from "@/lib/routes";
+import type { BookArtSource } from "@/features/book-art/book-art-model";
 import type { ReaderQuoteLink } from "@/features/quotes/reader-quote-model";
 
 /** Aviso de un Quote cuyo párrafo ya no está en el capítulo publicado. */
@@ -16,14 +19,21 @@ export const FRAGMENT_MISSING_NOTICE =
 export const FEED_LOAD_FAILED =
   "No pudimos cargar más Quotes. Inténtalo de nuevo.";
 
-export const DISMISSED_NOTICE = "No verás este Quote.";
-
-export function muteQuestion(username: string): string {
-  return `¿No ver Quotes de @${username}? Puedes deshacerlo en Editar perfil.`;
-}
-
-export function mutedNotice(username: string): string {
-  return `Ya no verás Quotes de @${username}.`;
+/** El texto del motivo, tal como se ve en pequeño sobre el Quote. */
+export function feedReasonLabel(
+  reason: FeedReason,
+  { quotes, categories }: Pick<Dictionary, "quotes" | "categories">,
+): string {
+  const template = quotes.reasons[reason.kind];
+  switch (reason.kind) {
+    case "following":
+    case "liked-by":
+      return fillText(template, { username: reason.username });
+    case "category":
+      return fillText(template, { category: categories[reason.category] });
+    default:
+      return template;
+  }
 }
 
 /** Datos mínimos de un Quote para el feed (no se envía el libro completo al cliente). */
@@ -33,7 +43,7 @@ export interface FeedItem {
   bookId: string;
   bookSlug: string;
   bookTitle: string;
-  bookNumberLabel: string;
+  bookNumber: number;
   category: BookCategory;
   chapterNumber: number;
   chapterTitle: string;
@@ -56,7 +66,7 @@ export function toFeedItem(quote: ForYouQuote): FeedItem {
     bookId: quote.book.id,
     bookSlug: quote.book.slug,
     bookTitle: quote.book.title,
-    bookNumberLabel: formatOrdinal(quote.book.number),
+    bookNumber: quote.book.number,
     category: quote.book.category,
     chapterNumber: quote.chapter.number,
     chapterTitle: quote.chapter.title,
@@ -201,10 +211,83 @@ export function startThisBook(current: FeedItem): FeedList {
   return { items: [current], hasMore: true };
 }
 
-/** El contador bajo el Quote: el total solo se conoce cuando ya no hay más. */
-export function positionLabel(list: FeedList, index: number): string {
-  const position = `Fragmento ${index + 1}`;
-  return list.hasMore ? position : `${position} de ${list.items.length}`;
+/** El contador del feed: el total solo se conoce cuando ya no hay más. */
+export function positionLabel(
+  list: FeedList,
+  index: number,
+  texts: Pick<Dictionary["quotes"], "position" | "positionOf">,
+): string {
+  const number = index + 1;
+  return list.hasMore
+    ? fillText(texts.position, { number })
+    : fillText(texts.positionOf, { number, total: list.items.length });
+}
+
+/** "Libro 01 · Poesía · Cap. 2". */
+export function sourceLabel(
+  item: FeedItem,
+  { quotes, categories }: Pick<Dictionary, "quotes" | "categories">,
+): string {
+  return fillText(quotes.source, {
+    book: formatOrdinal(item.bookNumber),
+    category: categories[item.category],
+    chapter: item.chapterNumber,
+  });
+}
+
+/** Lo que necesita la ilustración del libro. */
+export function feedArt(item: FeedItem): BookArtSource {
+  return {
+    category: item.category,
+    coverColor: item.coverColor,
+    number: item.bookNumber,
+  };
+}
+
+/** Dónde está una tarjeta del escenario respecto al Quote actual. */
+export type StagePlace = "before" | "previous" | "current" | "next" | "after";
+
+export interface StageCard {
+  key: string;
+  place: StagePlace;
+  /** `null`: lo que sigue aún no se cargó o es el final. */
+  item: FeedItem | null;
+}
+
+const STAGE_PLACES = [
+  ["before", -2],
+  ["previous", -1],
+  ["current", 0],
+  ["next", 1],
+  ["after", 2],
+] as const satisfies readonly (readonly [StagePlace, number])[];
+
+/**
+ * Las tarjetas del escenario: el Quote actual, sus vecinos y uno más a cada lado, sin
+ * ancho, para que entren y salgan con movimiento. Tras el último va una sin Quote.
+ */
+export function stageCards({ list, index }: FeedTab): readonly StageCard[] {
+  return STAGE_PLACES.flatMap(([place, offset]): StageCard[] => {
+    const position = index + offset;
+    const item = list.items[position];
+    if (item) return [{ key: item.quoteId, place, item }];
+    return position === list.items.length
+      ? [{ key: "fin", place, item: null }]
+      : [];
+  });
+}
+
+export type QuoteTextSize = "short" | "medium" | "long";
+
+/** Cuanto más larga la frase, más pequeña la letra (máximo 280 caracteres). */
+export function quoteTextSize(text: string): QuoteTextSize {
+  if (text.length < 80) return "short";
+  return text.length < 160 ? "medium" : "long";
+}
+
+/** ¿Es la dirección de los comentarios de un Quote? (ruta interna, sin idioma) */
+export function isQuoteCommentsPath(pathname: string): boolean {
+  return /^\/quotes\/[^/]+\/comentarios$/u.test(pathname);
 }
 
 /** Los Quotes con Me gusta tras marcar (`liked = true`) o quitar el de `quoteId`. */

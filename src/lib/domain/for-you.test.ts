@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   canRequestMore,
-  feedReasonLabel,
   FOR_YOU_SEEN_LIMIT,
   isBookCategory,
   parseFavoriteCategories,
@@ -10,7 +9,6 @@ import {
   withSeen,
   hasPersonalReason,
 } from "@/lib/domain/for-you";
-import type { FeedReason } from "@/lib/domain/types";
 
 describe("isBookCategory", () => {
   it("acepta las seis categorías y nada más", () => {
@@ -98,22 +96,6 @@ describe("canRequestMore", () => {
 
   it("no pide más si lo visto pasa del tope de la base", () => {
     expect(canRequestMore(FOR_YOU_SEEN_LIMIT + 1, true)).toBe(false);
-  });
-});
-
-describe("feedReasonLabel", () => {
-  const cases: readonly [FeedReason, string][] = [
-    [{ kind: "following", username: "ana" }, "Porque sigues a @ana"],
-    [{ kind: "liked-by", username: "luis" }, "Le gustó a @luis"],
-    [{ kind: "category", category: "Poesía" }, "Porque te gusta Poesía"],
-    [{ kind: "featured" }, "Destacado por el autor"],
-    [{ kind: "popular" }, "Popular esta semana"],
-    [{ kind: "new" }, "Nuevo"],
-    [{ kind: "discover" }, "Para descubrir"],
-  ];
-
-  it.each(cases)("%o → %s", (reason, label) => {
-    expect(feedReasonLabel(reason)).toBe(label);
   });
 });
 
