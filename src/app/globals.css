@@ -179,6 +179,17 @@ html {
   scroll-padding-top: 5rem;
 }
 
+/*
+ * El contorno del navegador puede salir negro también en oscuro: se fija al color del texto,
+ * que contrasta con cualquiera de los dos fondos.
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+}
+
 /* Transiciones entre páginas y dentro de ellas (spec 0010). Los clics no esperan a que acaben. */
 ::view-transition {
   pointer-events: none;
