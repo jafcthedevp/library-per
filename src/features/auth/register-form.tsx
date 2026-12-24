@@ -10,8 +10,10 @@ import {
 
 import type { RegistrationField } from "@/lib/auth/auth-model";
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { FormNotice } from "@/features/auth/form-styles";
 import { PasswordField, TextField } from "@/features/auth/form-fields";
-import { buttonClassName } from "@/components/ui/button-styles";
 import { IDLE, type RegisterState } from "@/features/auth/sign-in-model";
 import {
   PhoneFailedNotice,
@@ -55,6 +57,7 @@ interface RegisterFormProps {
   register: RegisterAction;
   confirmSignup: ConfirmSignupAction;
   resendSignupCode: ResendSignupCodeAction;
+  texts: Dictionary["account"];
 }
 
 /**
@@ -67,6 +70,7 @@ export function RegisterForm({
   register,
   confirmSignup,
   resendSignupCode,
+  texts,
 }: RegisterFormProps) {
   const [values, setValues] = useState(EMPTY_VALUES);
   const [registration, registerAction, registering] = useActionState(
@@ -85,7 +89,7 @@ export function RegisterForm({
   const [dismissed, setDismissed] = useState<ClientRegisterState | null>(null);
 
   if (registration.status === "phoneFailed") {
-    return <PhoneFailedNotice next={registration.next} />;
+    return <PhoneFailedNotice next={registration.next} texts={texts} />;
   }
   if (registration.status === "sent" && registration !== dismissed) {
     return (
@@ -97,8 +101,9 @@ export function RegisterForm({
         next={next}
         confirmSignup={confirmSignup}
         resendSignupCode={resendSignupCode}
-        submitLabel="Confirmar cuenta"
-        backLabel="Corregir mis datos"
+        submitLabel={texts.register.confirm}
+        backLabel={texts.register.editDetails}
+        texts={texts}
         onBack={() => setDismissed(registration)}
       />
     );
@@ -113,6 +118,7 @@ export function RegisterForm({
       state={registration}
       registering={registering}
       registerAction={registerAction}
+      texts={texts}
     />
   );
 }
@@ -124,6 +130,7 @@ interface DetailsStepProps {
   state: ClientRegisterState;
   registering: boolean;
   registerAction: (formData: FormData) => void;
+  texts: Dictionary["account"];
 }
 
 function DetailsStep({
@@ -133,6 +140,7 @@ function DetailsStep({
   state,
   registering,
   registerAction,
+  texts,
 }: DetailsStepProps) {
   const usernameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -169,17 +177,17 @@ function DetailsStep({
     <form action={registerAction} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name={NEXT_PATH_PARAM} value={next} />
       <TextField
-        label="@usuario"
+        label={texts.fields.username}
         name="username"
         value={values.username}
         onChange={(value) => onChange("username", value)}
         autoComplete="username"
-        hint="De 3 a 30: letras minúsculas, números o _. Es público."
+        hint={texts.fields.usernameHint}
         error={errorFor("username")}
         inputRef={usernameRef}
       />
       <TextField
-        label="Correo"
+        label={texts.fields.email}
         name="email"
         type="email"
         inputMode="email"
@@ -190,54 +198,46 @@ function DetailsStep({
         inputRef={emailRef}
       />
       <TextField
-        label="Nombre público"
+        label={texts.fields.displayName}
         name="displayName"
         value={values.displayName}
         onChange={(value) => onChange("displayName", value)}
         autoComplete="nickname"
-        hint="Así aparecerás en los comentarios."
+        hint={texts.fields.displayNameHint}
         error={errorFor("displayName")}
         inputRef={displayNameRef}
       />
       <PasswordField
-        label="Contraseña"
+        label={texts.fields.password}
+        texts={texts.fields}
         name="password"
         value={values.password}
         onChange={(value) => onChange("password", value)}
         autoComplete="new-password"
-        hint="Al menos 8 caracteres, con una letra y un número."
+        hint={texts.fields.passwordHint}
         error={errorFor("password")}
         inputRef={passwordRef}
       />
       <TextField
-        label="Teléfono (opcional)"
+        label={texts.fields.phoneOptional}
         name="phone"
         type="tel"
         inputMode="tel"
         value={values.phone}
         onChange={(value) => onChange("phone", value)}
         autoComplete="tel"
-        hint="9 dígitos, o con el código de país. Solo lo verás tú."
+        hint={texts.fields.phoneHint}
         error={errorFor("phone")}
         inputRef={phoneRef}
       />
       {generalError !== null ? (
-        <p
-          ref={generalRef}
-          role="alert"
-          tabIndex={-1}
-          className="text-sm text-accent"
-        >
-          {generalError}
-        </p>
+        <FormNotice ref={generalRef} tone="error" message={generalError} />
       ) : null}
-      <button
-        type="submit"
-        disabled={registering}
-        className={buttonClassName("primary")}
-      >
-        {registering ? "Creando la cuenta…" : "Crear cuenta"}
-      </button>
+      <SubmitButton
+        label={texts.register.submit}
+        pendingLabel={texts.register.pending}
+        pending={registering}
+      />
     </form>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { buttonClassName } from "@/components/ui/button-styles";
 import {
   useActionState,
   useId,
@@ -16,6 +15,8 @@ import {
   type RequestCodeState,
   type VerifyCodeState,
 } from "@/features/auth/sign-in-model";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { FieldError, fieldClassName } from "@/features/auth/form-styles";
 
 type RequestCodeAction = (
@@ -50,6 +51,7 @@ interface EmailCodeFormProps {
   /** Botón del paso del código ("Entrar", "Continuar"…) y su texto mientras espera. */
   codeSubmitLabel: string;
   codePendingLabel: string;
+  texts: Dictionary["account"];
 }
 
 /**
@@ -62,6 +64,7 @@ export function EmailCodeForm({
   verifyCode,
   codeSubmitLabel,
   codePendingLabel,
+  texts,
 }: EmailCodeFormProps) {
   const [request, requestAction, requesting] = useActionState(
     async (
@@ -103,6 +106,7 @@ export function EmailCodeForm({
         requestAction={requestAction}
         verifyCode={verifyCode}
         onChangeEmail={() => setDismissed(request)}
+        texts={texts}
       />
     );
   }
@@ -113,6 +117,7 @@ export function EmailCodeForm({
       focusOnMount={dismissed !== null}
       requesting={requesting}
       requestAction={requestAction}
+      texts={texts}
     />
   );
 }
@@ -128,6 +133,7 @@ interface EmailStepProps {
   focusOnMount: boolean;
   requesting: boolean;
   requestAction: (formData: FormData) => void;
+  texts: Dictionary["account"];
 }
 
 function EmailStep({
@@ -135,6 +141,7 @@ function EmailStep({
   focusOnMount,
   requesting,
   requestAction,
+  texts,
 }: EmailStepProps) {
   const inputId = useId();
   const errorId = useId();
@@ -149,7 +156,7 @@ function EmailStep({
     <form action={requestAction} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-2">
         <label htmlFor={inputId} className="text-sm font-medium text-fg">
-          Correo
+          {texts.fields.email}
         </label>
         <input
           ref={inputRef}
@@ -166,13 +173,11 @@ function EmailStep({
         />
         <FieldError id={errorId} message={error} />
       </div>
-      <button
-        type="submit"
-        disabled={requesting}
-        className={buttonClassName("primary")}
-      >
-        {requesting ? "Enviando…" : "Enviarme un código"}
-      </button>
+      <SubmitButton
+        label={texts.code.send}
+        pendingLabel={texts.code.sending}
+        pending={requesting}
+      />
     </form>
   );
 }
@@ -186,6 +191,7 @@ interface EmailCodeStepProps {
   requestAction: (formData: FormData) => void;
   verifyCode: VerifyCodeAction;
   onChangeEmail: () => void;
+  texts: Dictionary["account"];
 }
 
 function EmailCodeStep({
@@ -197,6 +203,7 @@ function EmailCodeStep({
   requestAction,
   verifyCode,
   onChangeEmail,
+  texts,
 }: EmailCodeStepProps) {
   const [verify, verifyAction, verifying] = useActionState(verifyCode, IDLE);
   return (
@@ -213,8 +220,9 @@ function EmailCodeStep({
       resendAction={requestAction}
       resendHiddenFields={{ intent: RESEND_INTENT }}
       resending={requesting}
-      backLabel="Usar otro correo"
+      backLabel={texts.code.otherEmail}
       onBack={onChangeEmail}
+      texts={texts.code}
     />
   );
 }

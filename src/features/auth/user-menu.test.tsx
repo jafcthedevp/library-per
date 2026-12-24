@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { SignInLink } from "@/features/auth/sign-in-link";
 import { UserMenu } from "@/features/auth/user-menu";
 
@@ -20,6 +21,7 @@ function renderMenu(isAuthor = false, username: string | null = "ana_p") {
   render(
     <>
       <UserMenu
+        texts={es.accountMenu}
         displayName="Ana Pérez"
         initials="AP"
         isAuthor={isAuthor}
@@ -154,7 +156,7 @@ describe("Menú de usuario", () => {
 describe("Enlace Entrar", () => {
   it("en un perfil vuelve a la dirección pública, no a la interna", () => {
     pathname = "/perfil/beto";
-    render(<SignInLink />);
+    render(<SignInLink label={es.accountMenu.signIn} />);
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
       "href",
       "/es/entrar?siguiente=%2F%40beto",
@@ -162,7 +164,7 @@ describe("Enlace Entrar", () => {
   });
 
   it("lleva a /entrar con la página actual como vuelta", () => {
-    render(<SignInLink />);
+    render(<SignInLink label={es.accountMenu.signIn} />);
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
       "href",
       "/es/entrar?siguiente=%2Flibros%2Fmi-libro",

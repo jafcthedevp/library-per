@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { AUTH_MESSAGES } from "@/lib/auth/auth-model";
 import { CompleteAccountForm } from "@/features/auth/complete-account-form";
 import type { CompleteAccountState } from "@/features/auth/sign-in-model";
@@ -19,6 +20,7 @@ function renderForm(needsName: boolean) {
   const user = userEvent.setup();
   render(
     <CompleteAccountForm
+      texts={es.account}
       next="/quotes"
       needsName={needsName}
       completeAccount={completeAccount}

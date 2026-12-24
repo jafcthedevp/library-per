@@ -2,11 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { AUTH_MESSAGES } from "@/lib/auth/auth-model";
-import {
-  PASSWORD_SAVED_MESSAGE,
-  PasswordForm,
-} from "@/features/auth/password-form";
+import { PasswordForm } from "@/features/auth/password-form";
 import type { PasswordState } from "@/features/auth/sign-in-model";
 
 const updatePassword =
@@ -16,7 +14,13 @@ const updatePassword =
 
 function renderForm() {
   const user = userEvent.setup();
-  render(<PasswordForm next="/quotes" updatePassword={updatePassword} />);
+  render(
+    <PasswordForm
+      texts={es.account}
+      next="/quotes"
+      updatePassword={updatePassword}
+    />,
+  );
   return user;
 }
 
@@ -34,7 +38,7 @@ describe("Contraseña nueva", () => {
     expect(updatePassword.mock.calls[0]?.[1].get("password")).toBe("nueva1234");
     expect(updatePassword.mock.calls[0]?.[1].get("siguiente")).toBe("/quotes");
     const status = await screen.findByRole("status");
-    expect(status).toHaveTextContent(PASSWORD_SAVED_MESSAGE);
+    expect(status).toHaveTextContent(es.account.password.saved);
     expect(status).toHaveFocus();
     expect(screen.getByRole("link", { name: "Continuar" })).toHaveAttribute(
       "href",

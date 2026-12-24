@@ -7,30 +7,29 @@ import { NEXT_PATH_PARAM, parseNextPath } from "@/lib/auth/next-path";
 import { getViewer } from "@/lib/auth/viewer";
 import { routes } from "@/lib/routes";
 import {
+  accountMetadata,
   AuthFormPlaceholder,
   AuthPageFrame,
+  getAccountTexts,
 } from "@/features/auth/auth-page-frame";
 import { EmailCodeForm } from "@/features/auth/email-code-form";
 import {
   requestPasswordReset,
   verifyResetCode,
 } from "@/features/auth/password-actions";
+import { textLinkClassName } from "@/features/auth/form-styles";
 import { pagePath } from "@/lib/i18n/page-language";
 
-export const metadata: Metadata = {
-  title: "Recuperar la contraseña",
-  robots: { index: false, follow: false },
-};
+export function generateMetadata(): Promise<Metadata> {
+  return accountMetadata("reset");
+}
 
 export default function PasswordResetPage({
   searchParams,
 }: PageProps<"/[lang]/recuperar">) {
   return (
-    <AuthPageFrame
-      title="Recuperar la contraseña"
-      description="Si el correo tiene cuenta, te enviaremos un código para elegir una contraseña nueva."
-    >
-      <Suspense fallback={<AuthFormPlaceholder />}>
+    <AuthPageFrame page="reset">
+      <Suspense fallback={<AuthFormPlaceholder fields={1} />}>
         <PasswordResetContent searchParams={searchParams} />
       </Suspense>
     </AuthPageFrame>
@@ -45,21 +44,20 @@ async function PasswordResetContent({
   const viewer = await getViewer();
   if (viewer.kind === "member")
     redirect(await pagePath(routes.accountPassword(next)));
+  const texts = await getAccountTexts();
   return (
     <>
       <EmailCodeForm
+        texts={texts}
         next={next}
         requestCode={requestPasswordReset}
         verifyCode={verifyResetCode}
-        codeSubmitLabel="Continuar"
-        codePendingLabel="Comprobando…"
+        codeSubmitLabel={texts.continue}
+        codePendingLabel={texts.reset.checking}
       />
-      <p className="mt-6 text-sm text-fg-muted">
-        <Link
-          href={routes.signIn(next)}
-          className="text-fg underline underline-offset-4"
-        >
-          Volver a entrar
+      <p className="mt-4 text-sm text-fg-muted">
+        <Link href={routes.signIn(next)} className={textLinkClassName}>
+          {texts.reset.back}
         </Link>
       </p>
     </>

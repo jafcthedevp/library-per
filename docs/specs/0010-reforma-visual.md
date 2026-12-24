@@ -338,6 +338,23 @@ navegador a 1440 y 390 px, con teclado.
 - El feed se revisó en navegador con Quotes de muestra (la base solo tiene uno publicado). Siguiendo
   con tarjetas y comentar con sesión están sin revisar: falta una cuenta abierta.
 
+## Resultado del bloque 5 (2026-12-23)
+
+- Hecho: marco de dos columnas en las nueve páginas de acceso y cuenta, cabecera del perfil con el nombre
+  en grande, sus Quotes en dos columnas, listas de personas en tarjetas y esqueletos con la forma de
+  cada página. Los textos salen del diccionario, también los del menú de la cuenta.
+- La imagen es siempre la del primer libro del catálogo, para que no cambie al pasar de Entrar a Crear
+  cuenta. Está a color pero quieta: junto a un formulario el movimiento distrae. En móvil no aparece.
+- `SubmitButton` no se deshabilita al enviar (perdería el foco): ignora la pulsación y guarda el ancho.
+  "Reenviar código" hace lo mismo durante la espera; antes el foco se perdía al reenviar.
+- Los errores y avisos entran con una transición de 200 ms.
+- **Desviación:** la tarjeta de un Quote conserva el color que eligió quien lo publicó, no el de su libro:
+  es la tarjeta que vio al citar.
+- Siguen en el código los textos de la tarjeta de un Quote de lector (Me gusta, Comentarios, Reportar),
+  que comparte con los comentarios, y los mensajes de error del servidor: bloque 4 de la spec 0011.
+- "Editar perfil" y un perfil con Quotes se revisaron con datos de muestra. Falta revisar con una cuenta
+  abierta el menú de la cuenta, seguir a alguien y el resto de páginas de `/cuenta`.
+
 ## Decisiones y desviaciones
 
 - La primera versión de este borrador cambiaba el acordeón por una rejilla de portadas 2:3. Se

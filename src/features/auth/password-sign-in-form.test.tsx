@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { AUTH_MESSAGES } from "@/lib/auth/auth-model";
 import { PasswordSignInForm } from "@/features/auth/password-sign-in-form";
 import type {
@@ -34,6 +35,7 @@ function renderForm() {
   const user = userEvent.setup();
   render(
     <PasswordSignInForm
+      texts={es.account}
       next="/quotes"
       signIn={signIn}
       confirmSignup={confirmSignup}

@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { LoadingText } from "@/components/ui/loading-text";
+import { getDictionary } from "@/lib/i18n/dictionary";
+import { getPageLanguage } from "@/lib/i18n/page-language";
 import { PLACEHOLDER_SEGMENT } from "@/lib/data/placeholder-params";
 import { getPublicProfile } from "@/lib/data/profiles";
 import { getFollowViewerState } from "@/lib/data/viewer-state";
@@ -15,6 +16,7 @@ import {
   HiddenProfileQuotes,
   ProfileQuotes,
 } from "@/features/profile/profile-quotes";
+import { ProfileLoading } from "@/features/profile/profile-loading";
 import { ProfilePageFrame } from "@/features/profile/profile-page-frame";
 
 type ProfilePageProps = PageProps<"/[lang]/perfil/[usuario]">;
@@ -38,12 +40,14 @@ export async function generateMetadata({
   };
 }
 
-export default function ProfilePage({ params }: ProfilePageProps) {
+export default async function ProfilePage({ params }: ProfilePageProps) {
+  const { profile: texts } = await getDictionary(await getPageLanguage());
   return (
     <ProfilePageFrame
-      back={<BackLink href={routes.gallery()} label="Volver a la galería" />}
+      width="wide"
+      back={<BackLink href={routes.gallery()} label={texts.back} />}
     >
-      <Suspense fallback={<LoadingText className="text-fg-muted" />}>
+      <Suspense fallback={<ProfileLoading />}>
         <ProfileDetails params={params} />
       </Suspense>
     </ProfilePageFrame>
@@ -53,11 +57,15 @@ export default function ProfilePage({ params }: ProfilePageProps) {
 async function ProfileDetails({ params }: Pick<ProfilePageProps, "params">) {
   const profile = await getPublicProfile((await params).usuario);
   if (profile === null) notFound();
+  const language = await getPageLanguage();
+  const { profile: texts } = await getDictionary(language);
 
   return (
     <>
       <ProfileHeader
         profile={profile}
+        language={language}
+        texts={texts}
         action={
           <FollowButton
             person={{
@@ -67,6 +75,7 @@ async function ProfileDetails({ params }: Pick<ProfilePageProps, "params">) {
             }}
             viewerState={getFollowViewerState(profile.id)}
             setFollowing={setFollowing}
+            texts={texts}
           />
         }
       />

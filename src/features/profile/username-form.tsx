@@ -2,14 +2,14 @@
 
 import { useActionState, useLayoutEffect, useRef, useState } from "react";
 
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { FormNotice } from "@/features/auth/form-styles";
 import { TextField } from "@/features/auth/form-fields";
-import { buttonClassName } from "@/components/ui/button-styles";
 import { IDLE } from "@/features/auth/sign-in-model";
-import {
-  usernameChangeWarning,
-  usernameLockedNote,
-  type UsernameState,
-} from "@/features/profile/profile-model";
+import type { UsernameState } from "@/features/profile/profile-model";
+import { formatDate } from "@/lib/domain/books";
 
 interface UsernameFormProps {
   currentUsername: string;
@@ -19,6 +19,7 @@ interface UsernameFormProps {
     previous: UsernameState,
     formData: FormData,
   ) => Promise<UsernameState>;
+  texts: Pick<Dictionary["account"], "profile" | "fields" | "saving">;
 }
 
 /**
@@ -29,6 +30,7 @@ export function UsernameForm({
   currentUsername,
   availableAt,
   saveUsername,
+  texts,
 }: UsernameFormProps) {
   const [state, action, saving] = useActionState(saveUsername, IDLE);
   const [username, setUsername] = useState(currentUsername);
@@ -44,7 +46,7 @@ export function UsernameForm({
   return (
     <form action={action} className="flex flex-col gap-3" noValidate>
       <TextField
-        label="@usuario"
+        label={texts.fields.username}
         name="username"
         value={locked ? currentUsername : username}
         onChange={setUsername}
@@ -52,30 +54,31 @@ export function UsernameForm({
         disabled={locked}
         hint={
           locked
-            ? usernameLockedNote(availableAt)
-            : usernameChangeWarning(currentUsername)
+            ? fillText(texts.profile.usernameLocked, {
+                date: formatDate(availableAt),
+              })
+            : fillText(texts.profile.usernameWarning, {
+                username: currentUsername,
+              })
         }
         error={state.status === "error" ? state.message : null}
         inputRef={inputRef}
       />
       {state.status === "saved" ? (
-        <p
+        <FormNotice
           ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="text-sm text-fg"
-        >
-          Tu @usuario ahora es @{state.username}.
-        </p>
+          tone="success"
+          message={fillText(texts.profile.usernameSaved, {
+            username: state.username,
+          })}
+        />
       ) : null}
       {locked ? null : (
-        <button
-          type="submit"
-          disabled={saving}
-          className={buttonClassName("primary")}
-        >
-          {saving ? "Guardando…" : "Cambiar @usuario"}
-        </button>
+        <SubmitButton
+          label={texts.profile.usernameSubmit}
+          pendingLabel={texts.saving}
+          pending={saving}
+        />
       )}
     </form>
   );

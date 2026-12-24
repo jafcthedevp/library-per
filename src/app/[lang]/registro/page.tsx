@@ -7,8 +7,10 @@ import { NEXT_PATH_PARAM, parseNextPath } from "@/lib/auth/next-path";
 import { getViewer } from "@/lib/auth/viewer";
 import { routes } from "@/lib/routes";
 import {
+  accountMetadata,
   AuthFormPlaceholder,
   AuthPageFrame,
+  getAccountTexts,
 } from "@/features/auth/auth-page-frame";
 import {
   confirmSignup,
@@ -17,23 +19,20 @@ import {
 } from "@/features/auth/register-actions";
 import { RegisterForm } from "@/features/auth/register-form";
 import { afterSignInPath } from "@/features/auth/sign-in-model";
+import { textLinkClassName } from "@/features/auth/form-styles";
 import { pagePath } from "@/lib/i18n/page-language";
 
-export const metadata: Metadata = {
-  title: "Crear cuenta",
-  robots: { index: false, follow: false },
-};
+export function generateMetadata(): Promise<Metadata> {
+  return accountMetadata("register");
+}
 
 export default function RegisterPage({
   searchParams,
 }: PageProps<"/[lang]/registro">) {
   return (
-    <AuthPageFrame
-      title="Crear cuenta"
-      description="Te enviaremos un código a tu correo para confirmarla."
-    >
+    <AuthPageFrame page="register">
       {/* Lee la sesión y searchParams: con Cache Components va en un límite de Suspense. */}
-      <Suspense fallback={<AuthFormPlaceholder />}>
+      <Suspense fallback={<AuthFormPlaceholder fields={5} />}>
         <RegisterContent searchParams={searchParams} />
       </Suspense>
     </AuthPageFrame>
@@ -47,21 +46,20 @@ async function RegisterContent({
   const viewer = await getViewer();
   if (viewer.kind === "member")
     redirect(await pagePath(afterSignInPath(viewer, next)));
+  const texts = await getAccountTexts();
   return (
     <>
       <RegisterForm
+        texts={texts}
         next={next}
         register={register}
         confirmSignup={confirmSignup}
         resendSignupCode={resendSignupCode}
       />
-      <p className="mt-6 text-sm text-fg-muted">
-        ¿Ya tienes cuenta?{" "}
-        <Link
-          href={routes.signIn(next)}
-          className="text-fg underline underline-offset-4"
-        >
-          Entrar
+      <p className="mt-4 text-sm text-fg-muted">
+        {texts.register.hasAccount}{" "}
+        <Link href={routes.signIn(next)} className={textLinkClassName}>
+          {texts.signIn.title}
         </Link>
       </p>
     </>

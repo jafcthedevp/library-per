@@ -2,9 +2,9 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { AUTH_MESSAGES } from "@/lib/auth/auth-model";
 import { RegisterForm } from "@/features/auth/register-form";
-import { PHONE_FAILED_MESSAGE } from "@/features/auth/signup-code-step";
 import type {
   ConfirmSignupState,
   RegisterState,
@@ -32,6 +32,7 @@ function renderForm() {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   render(
     <RegisterForm
+      texts={es.account}
       next="/quotes"
       register={register}
       confirmSignup={confirmSignup}
@@ -205,7 +206,7 @@ describe("Registro", () => {
     await screen.findByLabelText("Código de 6 dígitos");
     expect(
       screen.getByRole("button", { name: "Reenviar código (1:00)" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60_000);
@@ -215,9 +216,14 @@ describe("Registro", () => {
     expect(resendSignupCode.mock.calls[0]?.[1].get("email")).toBe(
       "ana@correo.pe",
     );
-    expect(
-      await screen.findByRole("button", { name: "Reenviar código (1:00)" }),
-    ).toBeDisabled();
+    const waiting = await screen.findByRole("button", {
+      name: "Reenviar código (1:00)",
+    });
+    expect(waiting).toHaveAttribute("aria-disabled", "true");
+    expect(waiting).toHaveFocus();
+
+    await user.click(waiting);
+    expect(resendSignupCode).toHaveBeenCalledTimes(1);
   });
 
   it("'Corregir mis datos' vuelve al formulario con todo escrito", async () => {
@@ -251,7 +257,7 @@ describe("Registro", () => {
     await user.click(screen.getByRole("button", { name: "Confirmar cuenta" }));
 
     const notice = await screen.findByRole("status");
-    expect(notice).toHaveTextContent(PHONE_FAILED_MESSAGE);
+    expect(notice).toHaveTextContent(es.account.register.phoneFailed);
     expect(notice).toHaveFocus();
     expect(screen.getByRole("link", { name: "Continuar" })).toHaveAttribute(
       "href",

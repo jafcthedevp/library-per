@@ -9,8 +9,10 @@ import type {
   FollowListKind,
   FollowPage,
 } from "@/lib/domain/types";
+import type { Dictionary } from "@/lib/i18n/dictionary";
 import { routes } from "@/lib/routes";
 import { avatarToneFor } from "@/features/comments/avatar-tone";
+import { followGrid } from "@/features/profile/profile-loading";
 import {
   emptyFollowList,
   followListTitle,
@@ -28,6 +30,7 @@ interface FollowListProps {
     kind: FollowListKind,
     cursor: FollowCursor,
   ) => Promise<FollowPageResult>;
+  texts: Dictionary["profile"];
 }
 
 /** Lo cargado con "Ver más" y a quién va el foco después. */
@@ -45,6 +48,7 @@ export function FollowList({
   kind,
   firstPage,
   loadPage,
+  texts,
 }: FollowListProps) {
   // Aparte de la primera página, que el servidor puede refrescar.
   const [loaded, setLoaded] = useState<LoadedPages | null>(null);
@@ -64,7 +68,9 @@ export function FollowList({
 
   if (entries.length === 0) {
     return (
-      <p className="text-fg-muted">{emptyFollowList(kind, displayName)}</p>
+      <p className="text-fg-muted">
+        {emptyFollowList(texts, kind, displayName)}
+      </p>
     );
   }
 
@@ -91,15 +97,15 @@ export function FollowList({
       <ul
         ref={listRef}
         tabIndex={-1}
-        aria-label={followListTitle(kind, displayName)}
-        className="flex list-none flex-col gap-1 p-0"
+        aria-label={followListTitle(texts, kind, displayName)}
+        className={followGrid}
       >
         {entries.map(({ person }) => (
           <li key={person.id}>
             <Link
               ref={person.id === loaded?.firstNewId ? firstNewRef : undefined}
               href={routes.profile(person.username)}
-              className="flex min-h-14 items-center gap-3 rounded-xl px-3 py-2 text-fg no-underline hover:bg-surface"
+              className="flex min-h-14 items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 text-fg no-underline transition-colors duration-150 hover:border-control"
             >
               <Avatar
                 reader={person}
@@ -119,7 +125,7 @@ export function FollowList({
         ))}
       </ul>
       {error !== null && (
-        <p role="alert" className="mt-4 text-sm text-accent">
+        <p role="alert" className="mt-4 animate-notice-in text-sm text-accent">
           {error}
         </p>
       )}
@@ -133,7 +139,7 @@ export function FollowList({
           aria-disabled={pending}
           className="mt-4 min-h-11 cursor-pointer rounded-full border border-control bg-transparent px-6 text-sm font-semibold text-fg hover:border-fg aria-disabled:cursor-wait aria-disabled:opacity-70"
         >
-          {pending ? "Cargando…" : "Ver más"}
+          {pending ? texts.loading : texts.more}
         </button>
       )}
     </>

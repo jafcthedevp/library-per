@@ -2,12 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { AUTH_MESSAGES } from "@/lib/auth/auth-model";
-import {
-  PHONE_REMOVED_MESSAGE,
-  PHONE_SAVED_MESSAGE,
-  PhoneForm,
-} from "@/features/auth/phone-form";
+import { PhoneForm } from "@/features/auth/phone-form";
 import type { PhoneState } from "@/features/auth/sign-in-model";
 
 const savePhone =
@@ -15,7 +12,13 @@ const savePhone =
 
 function renderForm(currentPhone: string | null) {
   const user = userEvent.setup();
-  render(<PhoneForm currentPhone={currentPhone} savePhone={savePhone} />);
+  render(
+    <PhoneForm
+      texts={es.account}
+      currentPhone={currentPhone}
+      savePhone={savePhone}
+    />,
+  );
   return user;
 }
 
@@ -32,7 +35,7 @@ describe("Teléfono", () => {
 
     expect(savePhone.mock.calls[0]?.[1].get("phone")).toBe("911111111");
     const status = await screen.findByRole("status");
-    expect(status).toHaveTextContent(PHONE_SAVED_MESSAGE);
+    expect(status).toHaveTextContent(es.account.phone.saved);
     expect(status).toHaveFocus();
   });
 
@@ -43,7 +46,7 @@ describe("Teléfono", () => {
     await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      PHONE_REMOVED_MESSAGE,
+      es.account.phone.removed,
     );
   });
 

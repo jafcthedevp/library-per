@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import type { Reader } from "@/lib/domain/types";
 import { deferred } from "@/test/deferred";
 import type { CommunityActionResult } from "@/features/comments/comment-model";
@@ -23,7 +24,13 @@ const luis = person("luis", "Luis");
 type Unmute = (profileId: string) => Promise<CommunityActionResult>;
 
 function renderList(items: readonly Reader[], unmute: Unmute) {
-  render(<MutedAccounts muted={{ items, hasMore: false }} unmute={unmute} />);
+  render(
+    <MutedAccounts
+      texts={es.account.profile}
+      muted={{ items, hasMore: false }}
+      unmute={unmute}
+    />,
+  );
 }
 
 const stopButton = (name: string) =>

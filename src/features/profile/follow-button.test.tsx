@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import type { FollowViewerState } from "@/lib/domain/types";
 import { ANONYMOUS, member } from "@/test/community";
 import { deferred } from "@/test/deferred";
@@ -21,6 +22,7 @@ beforeEach(() => {
 async function renderButton(state: FollowViewerState) {
   await renderSettled(
     <FollowButton
+      texts={es.profile}
       person={{ id: "lucia-id", username: "lucia", displayName: "Lucía" }}
       viewerState={Promise.resolve(state)}
       setFollowing={setFollowing}

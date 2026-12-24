@@ -3,8 +3,10 @@
 import { useActionState, useLayoutEffect, useRef, useState } from "react";
 
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { FormNotice } from "@/features/auth/form-styles";
 import { PasswordField, TextField } from "@/features/auth/form-fields";
-import { buttonClassName } from "@/components/ui/button-styles";
 import { IDLE, type PasswordSignInState } from "@/features/auth/sign-in-model";
 import {
   SignupCodeStep,
@@ -28,6 +30,7 @@ interface PasswordSignInFormProps {
   signIn: SignInAction;
   confirmSignup: ConfirmSignupAction;
   resendSignupCode: ResendSignupCodeAction;
+  texts: Dictionary["account"];
 }
 
 /**
@@ -39,6 +42,7 @@ export function PasswordSignInForm({
   signIn,
   confirmSignup,
   resendSignupCode,
+  texts,
 }: PasswordSignInFormProps) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -60,9 +64,7 @@ export function PasswordSignInForm({
   if (state.status === "unconfirmed" && state !== dismissed) {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-fg">
-          Falta confirmar tu cuenta. Escribe el código para entrar.
-        </p>
+        <p className="text-sm text-fg">{texts.signIn.unconfirmed}</p>
         <SignupCodeStep
           key={state.sentAt}
           email={state.email}
@@ -71,8 +73,9 @@ export function PasswordSignInForm({
           next={next}
           confirmSignup={confirmSignup}
           resendSignupCode={resendSignupCode}
-          submitLabel="Confirmar y entrar"
-          backLabel="Volver"
+          submitLabel={texts.signIn.confirm}
+          backLabel={texts.signIn.back}
+          texts={texts}
           onBack={() => setDismissed(state)}
         />
       </div>
@@ -88,6 +91,7 @@ export function PasswordSignInForm({
       state={state}
       signingIn={signingIn}
       action={action}
+      texts={texts}
     />
   );
 }
@@ -101,6 +105,7 @@ interface CredentialsStepProps {
   state: ClientSignInState;
   signingIn: boolean;
   action: (formData: FormData) => void;
+  texts: Dictionary["account"];
 }
 
 function CredentialsStep({
@@ -112,6 +117,7 @@ function CredentialsStep({
   state,
   signingIn,
   action,
+  texts,
 }: CredentialsStepProps) {
   const identifierRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -129,7 +135,7 @@ function CredentialsStep({
     <form action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name={NEXT_PATH_PARAM} value={next} />
       <TextField
-        label="@usuario o correo"
+        label={texts.fields.identifier}
         name="identifier"
         value={identifier}
         onChange={onIdentifierChange}
@@ -138,7 +144,8 @@ function CredentialsStep({
         inputRef={identifierRef}
       />
       <PasswordField
-        label="Contraseña"
+        label={texts.fields.password}
+        texts={texts.fields}
         name="password"
         value={password}
         onChange={onPasswordChange}
@@ -147,22 +154,13 @@ function CredentialsStep({
         inputRef={passwordRef}
       />
       {error !== null && error.field === null ? (
-        <p
-          ref={generalRef}
-          role="alert"
-          tabIndex={-1}
-          className="text-sm text-accent"
-        >
-          {error.message}
-        </p>
+        <FormNotice ref={generalRef} tone="error" message={error.message} />
       ) : null}
-      <button
-        type="submit"
-        disabled={signingIn}
-        className={buttonClassName("primary")}
-      >
-        {signingIn ? "Entrando…" : "Entrar"}
-      </button>
+      <SubmitButton
+        label={texts.signIn.submit}
+        pendingLabel={texts.signIn.pending}
+        pending={signingIn}
+      />
     </form>
   );
 }

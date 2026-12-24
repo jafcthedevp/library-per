@@ -3,18 +3,19 @@
 import { Suspense, use } from "react";
 
 import type { QuoteLikesViewerState } from "@/lib/domain/types";
-import { emptyProfileQuotes } from "@/features/quotes/reader-quote-model";
+import type { Dictionary } from "@/lib/i18n/dictionary";
 
 interface EmptyProfileQuotesProps {
   profileId: string;
   viewerState: Promise<QuoteLikesViewerState>;
+  texts: Pick<Dictionary["profile"], "quotesEmpty" | "ownQuotesEmpty">;
 }
 
 /** Un perfil sin Quotes: a su dueño le dice cómo publicar el primero. */
 export function EmptyProfileQuotes(props: EmptyProfileQuotesProps) {
   return (
     <p className="text-fg-muted">
-      <Suspense fallback={emptyProfileQuotes(false)}>
+      <Suspense fallback={props.texts.quotesEmpty}>
         <EmptyTextForViewer {...props} />
       </Suspense>
     </p>
@@ -24,9 +25,10 @@ export function EmptyProfileQuotes(props: EmptyProfileQuotesProps) {
 function EmptyTextForViewer({
   profileId,
   viewerState,
+  texts,
 }: EmptyProfileQuotesProps) {
   const { viewer } = use(viewerState);
-  return emptyProfileQuotes(
-    viewer.kind === "member" && viewer.id === profileId,
-  );
+  return viewer.kind === "member" && viewer.id === profileId
+    ? texts.ownQuotesEmpty
+    : texts.quotesEmpty;
 }

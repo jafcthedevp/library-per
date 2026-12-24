@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { EmailCodeForm } from "@/features/auth/email-code-form";
 import type {
   RequestCodeState,
@@ -25,6 +26,7 @@ function renderForm() {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   render(
     <EmailCodeForm
+      texts={es.account}
       next="/libros/mi-libro"
       requestCode={requestCode}
       verifyCode={verifyCode}
@@ -126,7 +128,7 @@ describe("Entrar con un código", () => {
     const resend = screen.getByRole("button", {
       name: "Reenviar código (1:00)",
     });
-    expect(resend).toBeDisabled();
+    expect(resend).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByText("Ya puedes pedir otro código.")).toBeNull();
 
     await act(async () => {
@@ -134,13 +136,13 @@ describe("Entrar con un código", () => {
     });
     expect(
       screen.getByRole("button", { name: "Reenviar código (0:42)" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(42_000);
     });
     const ready = screen.getByRole("button", { name: "Reenviar código" });
-    expect(ready).toBeEnabled();
+    expect(ready).toHaveAttribute("aria-disabled", "false");
     expect(
       screen.getByText("Ya puedes pedir otro código."),
     ).toBeInTheDocument();
@@ -150,7 +152,7 @@ describe("Entrar con un código", () => {
     expect(requestCode.mock.calls[1]?.[1].get("email")).toBe("ana@correo.pe");
     expect(
       await screen.findByRole("button", { name: "Reenviar código (1:00)" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("un error al reenviar se muestra sin salir del paso del código", async () => {

@@ -2,6 +2,8 @@
 
 import { Link } from "@/components/ui/link";
 
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
 import { useDisclosure } from "@/components/ui/use-disclosure";
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
 import { routes } from "@/lib/routes";
@@ -14,6 +16,7 @@ interface UserMenuProps {
   /** `@usuario` sin la `@`; null en una cuenta anterior a la spec 0008 sin completar. */
   username: string | null;
   signOut: (formData: FormData) => Promise<void>;
+  texts: Dictionary["accountMenu"];
 }
 
 const itemClassName =
@@ -29,6 +32,7 @@ export function UserMenu({
   isAuthor,
   username,
   signOut,
+  texts,
 }: UserMenuProps) {
   const { close, containerProps, buttonProps, panelProps } = useDisclosure();
   const pathname = useInternalPathname();
@@ -38,14 +42,14 @@ export function UserMenu({
       <button
         {...buttonProps}
         type="button"
-        aria-label={`Cuenta de ${displayName}`}
+        aria-label={fillText(texts.label, { name: displayName })}
         className="flex size-11 items-center justify-center rounded-full bg-avatar-wine text-[13px] font-semibold text-snow hover:outline-2 hover:outline-control"
       >
         <span aria-hidden="true">{initials}</span>
       </button>
       <div
         {...panelProps}
-        className="absolute right-0 z-20 mt-2 w-60 rounded-2xl border border-control bg-surface p-2 shadow-xl"
+        className="absolute right-0 z-20 mt-2 w-60 animate-notice-in rounded-2xl border border-control bg-surface p-2 shadow-xl"
       >
         <div className="px-3 py-2">
           <p className="truncate text-sm font-semibold text-fg">
@@ -63,7 +67,7 @@ export function UserMenu({
                 onClick={close}
                 className={itemClassName}
               >
-                Completa tu cuenta
+                {texts.complete}
               </Link>
             </li>
           ) : (
@@ -73,7 +77,7 @@ export function UserMenu({
                 onClick={close}
                 className={itemClassName}
               >
-                Tu perfil
+                {texts.profile}
               </Link>
             </li>
           )}
@@ -83,7 +87,7 @@ export function UserMenu({
               onClick={close}
               className={itemClassName}
             >
-              Cambiar nombre
+              {texts.name}
             </Link>
           </li>
           <li>
@@ -92,7 +96,7 @@ export function UserMenu({
               onClick={close}
               className={itemClassName}
             >
-              Contraseña
+              {texts.password}
             </Link>
           </li>
           <li>
@@ -101,7 +105,7 @@ export function UserMenu({
               onClick={close}
               className={itemClassName}
             >
-              Teléfono
+              {texts.phone}
             </Link>
           </li>
           {isAuthor ? (
@@ -111,7 +115,7 @@ export function UserMenu({
                 onClick={close}
                 className={itemClassName}
               >
-                Estudio
+                {texts.studio}
               </Link>
             </li>
           ) : null}
@@ -119,7 +123,7 @@ export function UserMenu({
             <form action={signOut}>
               <input type="hidden" name={NEXT_PATH_PARAM} value={pathname} />
               <button type="submit" className={itemClassName}>
-                Salir
+                {texts.signOut}
               </button>
             </form>
           </li>

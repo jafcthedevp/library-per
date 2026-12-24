@@ -148,7 +148,7 @@ export function ReaderQuoteCard({
     <article
       ref={articleRef}
       tabIndex={-1}
-      className="rounded-2xl border border-line bg-surface p-4"
+      className="rounded-[28px] border border-line bg-surface p-4"
     >
       <div className="mb-3 flex items-center gap-2.5 text-fg-muted">
         {showOwner && (
@@ -181,10 +181,10 @@ export function ReaderQuoteCard({
       </div>
 
       <figure
-        className="flex flex-col gap-4 rounded-xl p-5 text-white"
+        className="flex flex-col gap-5 rounded-[20px] p-6 text-white"
         style={{ backgroundColor: quoteCardColor(quote.color) }}
       >
-        <blockquote className="font-serif text-[22px] leading-[1.35] break-words">
+        <blockquote className="font-serif text-[24px] leading-[1.35] break-words">
           “{quote.text}”
         </blockquote>
         <figcaption className="text-[13px]">

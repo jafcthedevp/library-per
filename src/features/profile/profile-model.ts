@@ -1,5 +1,4 @@
 /** Textos y estado de los perfiles y de las listas de seguidores (spec 0006). Sin React. */
-import { formatDate, pluralize } from "@/lib/domain/books";
 import { BIO_MAX_LENGTH } from "@/lib/domain/profiles";
 import { characterCount } from "@/lib/domain/text";
 import type {
@@ -8,6 +7,9 @@ import type {
   FollowPage,
 } from "@/lib/domain/types";
 
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
+
 export const PROFILE_MESSAGES = {
   bioTooLong: `La biografía puede tener hasta ${BIO_MAX_LENGTH} caracteres.`,
   bioTooManyLinks: "Máximo 2 enlaces en la biografía.",
@@ -15,36 +17,34 @@ export const PROFILE_MESSAGES = {
   listFailed: "No pudimos cargar más. Inténtalo de nuevo.",
 } as const;
 
-export function followersLabel(count: number): string {
-  return pluralize(count, "seguidor", "seguidores");
+type ProfileTexts = Dictionary["profile"];
+
+export function followListTitle(
+  texts: Pick<ProfileTexts, "followersTitle" | "followingTitle">,
+  kind: FollowListKind,
+  name: string,
+): string {
+  const template =
+    kind === "followers" ? texts.followersTitle : texts.followingTitle;
+  return fillText(template, { name });
 }
 
-export function followingLabel(count: number): string {
-  return pluralize(count, "seguido", "seguidos");
+export function emptyFollowList(
+  texts: Pick<ProfileTexts, "followersEmpty" | "followingEmpty">,
+  kind: FollowListKind,
+  name: string,
+): string {
+  const template =
+    kind === "followers" ? texts.followersEmpty : texts.followingEmpty;
+  return fillText(template, { name });
 }
 
-export function followListTitle(kind: FollowListKind, name: string): string {
-  return kind === "followers" ? `Seguidores de ${name}` : `Seguidos de ${name}`;
-}
-
-export function emptyFollowList(kind: FollowListKind, name: string): string {
-  return kind === "followers"
-    ? `Todavía nadie sigue a ${name}.`
-    : `${name} todavía no sigue a nadie.`;
-}
-
-/** Contador de la biografía, siempre visible: "12/160". */
-export function bioCounterLabel(text: string): string {
-  return `${characterCount(text.trim())}/${BIO_MAX_LENGTH}`;
-}
-
-/** Aviso antes de cambiar el `@usuario`: el enlace viejo no redirige. */
-export function usernameChangeWarning(current: string): string {
-  return `Si lo cambias, los enlaces a @${current} dejarán de funcionar y otra persona podrá usar ese nombre. No podrás cambiarlo otra vez hasta dentro de 30 días.`;
-}
-
-export function usernameLockedNote(availableAt: string): string {
-  return `Podrás cambiarlo el ${formatDate(availableAt)}.`;
+/** Contador de la biografía, siempre visible: "12/160 caracteres". */
+export function bioCounterLabel(template: string, text: string): string {
+  return fillText(template, {
+    count: characterCount(text.trim()),
+    max: BIO_MAX_LENGTH,
+  });
 }
 
 /**

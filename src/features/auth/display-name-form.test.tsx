@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { DisplayNameForm } from "@/features/auth/display-name-form";
 import type { DisplayNameState } from "@/features/auth/sign-in-model";
 
@@ -17,6 +18,7 @@ describe("Nombre público", () => {
   it("la primera vez el campo está vacío y explica para qué sirve", () => {
     render(
       <DisplayNameForm
+        texts={es.account}
         currentName=""
         next="/"
         saveDisplayName={saveDisplayName}
@@ -34,6 +36,7 @@ describe("Nombre público", () => {
     const user = userEvent.setup();
     render(
       <DisplayNameForm
+        texts={es.account}
         currentName="Ana"
         next="/quotes"
         saveDisplayName={saveDisplayName}
@@ -59,6 +62,7 @@ describe("Nombre público", () => {
     const user = userEvent.setup();
     render(
       <DisplayNameForm
+        texts={es.account}
         currentName=""
         next="/"
         saveDisplayName={saveDisplayName}

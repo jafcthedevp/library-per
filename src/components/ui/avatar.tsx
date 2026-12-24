@@ -7,7 +7,7 @@ const sizeClasses: Record<AvatarSize, string> = {
   sm: "size-7 text-[11px]",
   md: "size-[34px] text-xs",
   lg: "size-9 text-[13px]",
-  xl: "size-20 text-2xl",
+  xl: "size-28 text-4xl",
 };
 
 interface AvatarProps {

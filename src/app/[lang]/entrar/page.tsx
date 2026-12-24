@@ -7,8 +7,10 @@ import { NEXT_PATH_PARAM, parseNextPath } from "@/lib/auth/next-path";
 import { getViewer } from "@/lib/auth/viewer";
 import { routes } from "@/lib/routes";
 import {
+  accountMetadata,
   AuthFormPlaceholder,
   AuthPageFrame,
+  getAccountTexts,
 } from "@/features/auth/auth-page-frame";
 import { signInWithPassword } from "@/features/auth/password-actions";
 import { PasswordSignInForm } from "@/features/auth/password-sign-in-form";
@@ -17,25 +19,20 @@ import {
   resendSignupCode,
 } from "@/features/auth/register-actions";
 import { afterSignInPath } from "@/features/auth/sign-in-model";
+import { textLinkClassName } from "@/features/auth/form-styles";
 import { pagePath } from "@/lib/i18n/page-language";
 
-export const metadata: Metadata = {
-  title: "Entrar",
-  robots: { index: false, follow: false },
-};
-
-const linkClassName = "text-fg underline underline-offset-4";
+export function generateMetadata(): Promise<Metadata> {
+  return accountMetadata("signIn");
+}
 
 export default function SignInPage({
   searchParams,
 }: PageProps<"/[lang]/entrar">) {
   return (
-    <AuthPageFrame
-      title="Entrar"
-      description="Con tu @usuario o tu correo y tu contraseña."
-    >
+    <AuthPageFrame page="signIn">
       {/* Lee la sesión y searchParams: con Cache Components va en un límite de Suspense. */}
-      <Suspense fallback={<AuthFormPlaceholder />}>
+      <Suspense fallback={<AuthFormPlaceholder fields={2} />}>
         <SignInContent searchParams={searchParams} />
       </Suspense>
     </AuthPageFrame>
@@ -49,29 +46,34 @@ async function SignInContent({
   const viewer = await getViewer();
   if (viewer.kind === "member")
     redirect(await pagePath(afterSignInPath(viewer, next)));
+  const texts = await getAccountTexts();
   return (
     <>
       <PasswordSignInForm
+        texts={texts}
         next={next}
         signIn={signInWithPassword}
         confirmSignup={confirmSignup}
         resendSignupCode={resendSignupCode}
       />
-      <ul className="mt-6 flex flex-col gap-3 text-sm text-fg-muted">
+      <ul className="mt-4 flex flex-col text-sm text-fg-muted">
         <li>
-          <Link href={routes.passwordReset(next)} className={linkClassName}>
-            ¿Olvidaste tu contraseña?
+          <Link href={routes.passwordReset(next)} className={textLinkClassName}>
+            {texts.signIn.forgot}
           </Link>
         </li>
         <li>
-          <Link href={routes.signInWithCode(next)} className={linkClassName}>
-            Entrar con un código
+          <Link
+            href={routes.signInWithCode(next)}
+            className={textLinkClassName}
+          >
+            {texts.signIn.withCode}
           </Link>
         </li>
         <li>
-          ¿No tienes cuenta?{" "}
-          <Link href={routes.register(next)} className={linkClassName}>
-            Crear cuenta
+          {texts.signIn.noAccount}{" "}
+          <Link href={routes.register(next)} className={textLinkClassName}>
+            {texts.signIn.create}
           </Link>
         </li>
       </ul>

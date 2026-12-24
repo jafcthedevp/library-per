@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 
+import { getDictionary } from "@/lib/i18n/dictionary";
+import { getPageLanguage } from "@/lib/i18n/page-language";
 import { getViewer } from "@/lib/auth/viewer";
 import { signOut } from "@/features/auth/auth-actions";
 import { SignInLink } from "@/features/auth/sign-in-link";
@@ -21,8 +23,9 @@ export function HeaderAccount() {
 }
 
 async function AccountArea() {
+  const { accountMenu: texts } = await getDictionary(await getPageLanguage());
   const viewer = await getViewer();
-  if (viewer.kind === "anonymous") return <SignInLink />;
+  if (viewer.kind === "anonymous") return <SignInLink label={texts.signIn} />;
   return (
     <UserMenu
       displayName={viewer.displayName}
@@ -30,6 +33,7 @@ async function AccountArea() {
       isAuthor={viewer.isAuthor}
       username={viewer.username}
       signOut={signOut}
+      texts={texts}
     />
   );
 }

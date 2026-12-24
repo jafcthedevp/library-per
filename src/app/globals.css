@@ -110,6 +110,14 @@
   --animate-quote-in: quote-in 700ms var(--ease-stage) 200ms both;
   --animate-panel-in: panel-in 400ms var(--ease-stage) both;
 
+  --animate-notice-in: notice-in 200ms var(--ease-stage) both;
+
+  @keyframes notice-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
   @keyframes quote-in {
     from {
       opacity: 0;

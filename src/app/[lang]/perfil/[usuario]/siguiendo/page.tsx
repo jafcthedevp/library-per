@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { PLACEHOLDER_SEGMENT } from "@/lib/data/placeholder-params";
 import { getPublicProfile } from "@/lib/data/profiles";
+import { getDictionary } from "@/lib/i18n/dictionary";
+import { getPageLanguage } from "@/lib/i18n/page-language";
 import { FollowListPage } from "@/features/profile/follow-list-page";
 import { followListTitle } from "@/features/profile/profile-model";
 
@@ -16,9 +18,10 @@ export async function generateMetadata({
   params,
 }: FollowingPageProps): Promise<Metadata> {
   const profile = await getPublicProfile((await params).usuario);
+  const { profile: texts } = await getDictionary(await getPageLanguage());
   return profile === null
     ? {}
-    : { title: followListTitle("following", profile.displayName) };
+    : { title: followListTitle(texts, "following", profile.displayName) };
 }
 
 export default function FollowingPage({ params }: FollowingPageProps) {

@@ -1,6 +1,8 @@
 /**
  * Estado de los formularios de acceso (specs 0003 y 0008). Lógica pura, sin React.
  */
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
 import type { RegistrationField } from "@/lib/auth/auth-model";
 import { routes } from "@/lib/routes";
 
@@ -109,9 +111,12 @@ export function resendSecondsLeft(sentAtMs: number, nowMs: number): number {
 }
 
 /** Texto del botón de reenvío: con la cuenta atrás mientras está bloqueado. */
-export function resendLabel(secondsLeft: number): string {
-  if (secondsLeft <= 0) return "Reenviar código";
+export function resendLabel(
+  texts: Pick<Dictionary["account"]["code"], "resend" | "resendIn">,
+  secondsLeft: number,
+): string {
+  if (secondsLeft <= 0) return texts.resend;
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = String(secondsLeft % 60).padStart(2, "0");
-  return `Reenviar código (${minutes}:${seconds})`;
+  return fillText(texts.resendIn, { time: `${minutes}:${seconds}` });
 }

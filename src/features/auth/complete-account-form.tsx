@@ -3,8 +3,10 @@
 import { useActionState, useLayoutEffect, useRef, useState } from "react";
 
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { FormNotice } from "@/features/auth/form-styles";
 import { TextField } from "@/features/auth/form-fields";
-import { buttonClassName } from "@/components/ui/button-styles";
 import {
   IDLE,
   type CompleteAccountField,
@@ -19,6 +21,7 @@ interface CompleteAccountFormProps {
     previous: CompleteAccountState,
     formData: FormData,
   ) => Promise<CompleteAccountState>;
+  texts: Dictionary["account"];
 }
 
 /** Elegir el `@usuario` (y el nombre, si falta) en una cuenta anterior a la spec 0008. */
@@ -26,6 +29,7 @@ export function CompleteAccountForm({
   next,
   needsName,
   completeAccount,
+  texts,
 }: CompleteAccountFormProps) {
   const [state, action, saving] = useActionState(completeAccount, IDLE);
   const [username, setUsername] = useState("");
@@ -48,44 +52,35 @@ export function CompleteAccountForm({
     <form action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name={NEXT_PATH_PARAM} value={next} />
       <TextField
-        label="@usuario"
+        label={texts.fields.username}
         name="username"
         value={username}
         onChange={setUsername}
         autoComplete="username"
-        hint="De 3 a 30: letras minúsculas, números o _. Es público y no se podrá cambiar por ahora."
+        hint={texts.fields.usernameOnceHint}
         error={errorFor("username")}
         inputRef={usernameRef}
       />
       {needsName ? (
         <TextField
-          label="Nombre público"
+          label={texts.fields.displayName}
           name="displayName"
           value={displayName}
           onChange={setDisplayName}
           autoComplete="nickname"
-          hint="Así aparecerás en los comentarios."
+          hint={texts.fields.displayNameHint}
           error={errorFor("displayName")}
           inputRef={nameRef}
         />
       ) : null}
       {state.status === "error" && state.message !== null ? (
-        <p
-          ref={generalRef}
-          role="alert"
-          tabIndex={-1}
-          className="text-sm text-accent"
-        >
-          {state.message}
-        </p>
+        <FormNotice ref={generalRef} tone="error" message={state.message} />
       ) : null}
-      <button
-        type="submit"
-        disabled={saving}
-        className={buttonClassName("primary")}
-      >
-        {saving ? "Guardando…" : "Guardar"}
-      </button>
+      <SubmitButton
+        label={texts.save}
+        pendingLabel={texts.saving}
+        pending={saving}
+      />
     </form>
   );
 }

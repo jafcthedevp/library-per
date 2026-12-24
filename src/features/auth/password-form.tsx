@@ -4,11 +4,12 @@ import { Link } from "@/components/ui/link";
 import { useActionState, useLayoutEffect, useRef, useState } from "react";
 
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { FormNotice } from "@/features/auth/form-styles";
 import { PasswordField } from "@/features/auth/form-fields";
 import { buttonClassName } from "@/components/ui/button-styles";
 import { IDLE, type PasswordState } from "@/features/auth/sign-in-model";
-
-export const PASSWORD_SAVED_MESSAGE = "Contraseña actualizada.";
 
 interface PasswordFormProps {
   next: string;
@@ -16,10 +17,15 @@ interface PasswordFormProps {
     previous: PasswordState,
     formData: FormData,
   ) => Promise<PasswordState>;
+  texts: Dictionary["account"];
 }
 
 /** Crear o cambiar la contraseña con la sesión abierta (spec 0008). */
-export function PasswordForm({ next, updatePassword }: PasswordFormProps) {
+export function PasswordForm({
+  next,
+  updatePassword,
+  texts,
+}: PasswordFormProps) {
   const [state, action, saving] = useActionState(updatePassword, IDLE);
   const [password, setPassword] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -33,16 +39,13 @@ export function PasswordForm({ next, updatePassword }: PasswordFormProps) {
   if (state.status === "saved") {
     return (
       <div className="flex flex-col gap-4">
-        <p
+        <FormNotice
           ref={savedRef}
-          role="status"
-          tabIndex={-1}
-          className="text-sm text-fg"
-        >
-          {PASSWORD_SAVED_MESSAGE}
-        </p>
+          tone="success"
+          message={texts.password.saved}
+        />
         <Link href={next} className={buttonClassName("primary")}>
-          Continuar
+          {texts.continue}
         </Link>
       </div>
     );
@@ -51,22 +54,21 @@ export function PasswordForm({ next, updatePassword }: PasswordFormProps) {
     <form action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name={NEXT_PATH_PARAM} value={next} />
       <PasswordField
-        label="Contraseña nueva"
+        label={texts.fields.newPassword}
+        texts={texts.fields}
         name="password"
         value={password}
         onChange={setPassword}
         autoComplete="new-password"
-        hint="Al menos 8 caracteres, con una letra y un número."
+        hint={texts.fields.passwordHint}
         error={state.status === "error" ? state.message : null}
         inputRef={inputRef}
       />
-      <button
-        type="submit"
-        disabled={saving}
-        className={buttonClassName("primary")}
-      >
-        {saving ? "Guardando…" : "Guardar contraseña"}
-      </button>
+      <SubmitButton
+        label={texts.password.submit}
+        pendingLabel={texts.saving}
+        pending={saving}
+      />
     </form>
   );
 }

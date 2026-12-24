@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { AUTH_MESSAGES } from "@/lib/auth/auth-model";
 import { BioForm } from "@/features/profile/bio-form";
 import {
@@ -27,7 +28,7 @@ describe("Biografía", () => {
   it("muestra la guardada, cuenta los caracteres y envía la nueva", async () => {
     saveBio.mockResolvedValueOnce({ status: "saved" });
     const user = userEvent.setup();
-    render(<BioForm currentBio="Leo." saveBio={saveBio} />);
+    render(<BioForm texts={es.account} currentBio="Leo." saveBio={saveBio} />);
     const field = screen.getByRole("textbox", { name: "Biografía" });
     expect(field).toHaveValue("Leo.");
     expect(field).toHaveAccessibleDescription("4/160 caracteres");
@@ -49,7 +50,7 @@ describe("Biografía", () => {
       message: PROFILE_MESSAGES.bioTooManyLinks,
     });
     const user = userEvent.setup();
-    render(<BioForm currentBio={null} saveBio={saveBio} />);
+    render(<BioForm texts={es.account} currentBio={null} saveBio={saveBio} />);
     const field = screen.getByRole("textbox", { name: "Biografía" });
     await user.type(field, "Hola");
     await user.click(screen.getByRole("button", { name: "Guardar biografía" }));
@@ -69,6 +70,7 @@ describe("Cambiar el @usuario", () => {
     const user = userEvent.setup();
     render(
       <UsernameForm
+        texts={es.account}
         currentUsername="lucia"
         availableAt={null}
         saveUsername={saveUsername}
@@ -98,6 +100,7 @@ describe("Cambiar el @usuario", () => {
     const user = userEvent.setup();
     render(
       <UsernameForm
+        texts={es.account}
         currentUsername="lucia"
         availableAt={null}
         saveUsername={saveUsername}
@@ -113,6 +116,7 @@ describe("Cambiar el @usuario", () => {
   it("antes de los 30 días está deshabilitado y dice desde cuándo", () => {
     render(
       <UsernameForm
+        texts={es.account}
         currentUsername="lucia"
         availableAt="2026-12-31T15:00:00.000Z"
         saveUsername={saveUsername}

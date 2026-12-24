@@ -1,6 +1,5 @@
 "use client";
 
-import { buttonClassName } from "@/components/ui/button-styles";
 import {
   useActionState,
   useId,
@@ -10,10 +9,13 @@ import {
 } from "react";
 
 import { BOOK_CATEGORIES, type BookCategory } from "@/lib/domain/types";
-import { FieldError } from "@/features/auth/form-styles";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { MAX_FAVORITE_CATEGORIES } from "@/lib/domain/for-you";
+import { FieldError, FormNotice } from "@/features/auth/form-styles";
 import { IDLE } from "@/features/auth/sign-in-model";
 import {
-  GENRE_MESSAGES,
   GENRES_ANCHOR,
   isGenreLocked,
   toggleGenre,
@@ -26,12 +28,18 @@ interface FavoriteGenresFormProps {
     previous: GenresState,
     formData: FormData,
   ) => Promise<GenresState>;
+  texts: Dictionary["account"]["profile"];
+  savingLabel: string;
+  categories: Dictionary["categories"];
 }
 
 /** Hasta 3 géneros favoritos: casillas en un `fieldset`; vaciarlas es válido. */
 export function FavoriteGenresForm({
   current,
   saveGenres,
+  texts,
+  savingLabel,
+  categories,
 }: FavoriteGenresFormProps) {
   const [state, action, saving] = useActionState(saveGenres, IDLE);
   const [selected, setSelected] = useState<ReadonlySet<BookCategory>>(
@@ -63,10 +71,10 @@ export function FavoriteGenresForm({
         className="m-0 flex flex-col gap-2 border-0 p-0"
       >
         <legend className="mb-2 p-0 text-sm font-medium text-fg">
-          {GENRE_MESSAGES.legend}
+          {texts.genres}
         </legend>
         <p id={hintId} className="text-sm text-fg-muted">
-          {GENRE_MESSAGES.hint}
+          {fillText(texts.genresHint, { max: MAX_FAVORITE_CATEGORIES })}
         </p>
         <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
           {BOOK_CATEGORIES.map((category) => {
@@ -87,7 +95,7 @@ export function FavoriteGenresForm({
                   }
                   className="size-5 accent-fg"
                 />
-                {category}
+                {categories[category]}
               </label>
             );
           })}
@@ -95,22 +103,17 @@ export function FavoriteGenresForm({
         <FieldError id={errorId} message={error} />
       </fieldset>
       {state.status === "saved" ? (
-        <p
+        <FormNotice
           ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="text-sm text-fg"
-        >
-          {GENRE_MESSAGES.saved}
-        </p>
+          tone="success"
+          message={texts.genresSaved}
+        />
       ) : null}
-      <button
-        type="submit"
-        disabled={saving}
-        className={buttonClassName("primary")}
-      >
-        {saving ? "Guardando…" : "Guardar géneros"}
-      </button>
+      <SubmitButton
+        label={texts.genresSubmit}
+        pendingLabel={savingLabel}
+        pending={saving}
+      />
     </form>
   );
 }

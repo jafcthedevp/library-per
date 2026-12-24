@@ -6,6 +6,8 @@ import { Suspense, use, useOptimistic, useState, useTransition } from "react";
 
 import { cn } from "@/lib/cn";
 import type { FollowViewerState, ProfilePerson } from "@/lib/domain/types";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
 import { routes } from "@/lib/routes";
 import type { CommunityActionResult } from "@/features/comments/comment-model";
 
@@ -17,6 +19,10 @@ interface FollowButtonProps {
     profileId: string,
     following: boolean,
   ) => Promise<CommunityActionResult>;
+  texts: Pick<
+    Dictionary["profile"],
+    "follow" | "isFollowing" | "toPerson" | "edit"
+  >;
 }
 
 const FILLED = cn(buttonClassName("primary"), "min-w-32");
@@ -42,18 +48,23 @@ function FollowForViewer({
   person,
   viewerState,
   setFollowing,
+  texts,
 }: FollowButtonProps) {
   const { viewer, isFollowing } = use(viewerState);
   const [following, showFollowing] = useOptimistic(isFollowing);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   // El nombre accesible contiene el texto visible: "Seguir a Lucía" (WCAG 2.5.3).
-  const toPerson = <span className="sr-only">a {person.displayName}</span>;
+  const toPerson = (
+    <span className="sr-only">
+      {fillText(texts.toPerson, { name: person.displayName })}
+    </span>
+  );
 
   if (viewer.kind === "member" && viewer.id === person.id) {
     return (
       <Link href={routes.accountProfile()} className={OUTLINED}>
-        Editar perfil
+        {texts.edit}
       </Link>
     );
   }
@@ -68,7 +79,7 @@ function FollowForViewer({
         }
         className={FILLED}
       >
-        Seguir {toPerson}
+        {texts.follow} {toPerson}
       </Link>
     );
   }
@@ -91,10 +102,10 @@ function FollowForViewer({
         onClick={toggle}
         className={cn("cursor-pointer", following ? OUTLINED : FILLED)}
       >
-        {following ? "Siguiendo" : "Seguir"} {toPerson}
+        {following ? texts.isFollowing : texts.follow} {toPerson}
       </button>
       {error !== null && (
-        <p role="alert" className="text-sm text-accent">
+        <p role="alert" className="animate-notice-in text-sm text-accent">
           {error}
         </p>
       )}

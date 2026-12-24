@@ -7,26 +7,24 @@ import { getViewer } from "@/lib/auth/viewer";
 import { routes } from "@/lib/routes";
 import { saveDisplayName } from "@/features/auth/auth-actions";
 import {
+  accountMetadata,
   AuthFormPlaceholder,
   AuthPageFrame,
+  getAccountTexts,
 } from "@/features/auth/auth-page-frame";
 import { DisplayNameForm } from "@/features/auth/display-name-form";
 import { pagePath } from "@/lib/i18n/page-language";
 
-export const metadata: Metadata = {
-  title: "Nombre público",
-  robots: { index: false, follow: false },
-};
+export function generateMetadata(): Promise<Metadata> {
+  return accountMetadata("name");
+}
 
 export default function DisplayNamePage({
   searchParams,
 }: PageProps<"/[lang]/cuenta/nombre">) {
   return (
-    <AuthPageFrame
-      title="¿Cómo quieres que te vean?"
-      description="Elige el nombre que acompañará tus comentarios. Puedes cambiarlo cuando quieras."
-    >
-      <Suspense fallback={<AuthFormPlaceholder />}>
+    <AuthPageFrame page="name">
+      <Suspense fallback={<AuthFormPlaceholder fields={1} />}>
         <DisplayNameContent searchParams={searchParams} />
       </Suspense>
     </AuthPageFrame>
@@ -41,8 +39,10 @@ async function DisplayNameContent({
   if (viewer.kind === "anonymous") {
     redirect(await pagePath(routes.signIn(routes.accountName(next))));
   }
+  const texts = await getAccountTexts();
   return (
     <DisplayNameForm
+      texts={texts}
       currentName={viewer.hasChosenName ? viewer.displayName : ""}
       next={next}
       saveDisplayName={saveDisplayName}

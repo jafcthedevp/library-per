@@ -4,7 +4,6 @@ import { reader, readerQuote } from "@/test/builders";
 import { ANONYMOUS, member } from "@/test/community";
 import { FRAGMENT_MISSING_NOTICE } from "@/features/quotes/quote-feed-model";
 import {
-  emptyProfileQuotes,
   HIDDEN_QUOTE_NOTICE,
   mergeReaderQuotes,
   quoteCommentsCloseHref,
@@ -111,12 +110,5 @@ describe("página de comentarios de un Quote", () => {
         owner: { id: "p1", username: null },
       }),
     ).toBe("/quotes");
-  });
-});
-
-describe("emptyProfileQuotes", () => {
-  it("a su dueño le dice cómo publicar el primero", () => {
-    expect(emptyProfileQuotes(true)).toContain("Selecciona una frase");
-    expect(emptyProfileQuotes(false)).toBe("Todavía no publicó ningún Quote.");
   });
 });

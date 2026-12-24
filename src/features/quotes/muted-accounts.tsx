@@ -13,26 +13,23 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import type { LimitedList, Reader } from "@/lib/domain/types";
 import { routes } from "@/lib/routes";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
 import { avatarToneFor } from "@/features/comments/avatar-tone";
 import type { CommunityActionResult } from "@/features/comments/comment-model";
-import {
-  MUTED_EMPTY,
-  MUTED_HINT,
-  MUTED_TITLE,
-  neighborAfterRemoval,
-  unmutedNotice,
-} from "@/features/quotes/muted-accounts-model";
+import { neighborAfterRemoval } from "@/features/quotes/muted-accounts-model";
 
 interface MutedAccountsProps {
   /** Lo lee el servidor; tras dejar de silenciar, la acción refresca la página. */
   muted: LimitedList<Reader>;
   unmute: (profileId: string) => Promise<CommunityActionResult>;
+  texts: Dictionary["account"]["profile"];
 }
 
 type Notice = { tone: "info" | "error"; text: string };
 
 /** Las cuentas silenciadas, con "Dejar de silenciar" en cada una. */
-export function MutedAccounts({ muted, unmute }: MutedAccountsProps) {
+export function MutedAccounts({ muted, unmute, texts }: MutedAccountsProps) {
   const [items, removeOptimistic] = useOptimistic(
     muted.items,
     (list: readonly Reader[], removedId: string) =>
@@ -75,7 +72,10 @@ export function MutedAccounts({ muted, unmute }: MutedAccountsProps) {
         setNotice({ tone: "error", text: result.message });
         return;
       }
-      setNotice({ tone: "info", text: unmutedNotice(person.displayName) });
+      setNotice({
+        tone: "info",
+        text: fillText(texts.unmuted, { name: person.displayName }),
+      });
     });
   }
 
@@ -87,11 +87,11 @@ export function MutedAccounts({ muted, unmute }: MutedAccountsProps) {
         tabIndex={-1}
         className="text-sm font-medium text-fg"
       >
-        {MUTED_TITLE}
+        {texts.muted}
       </h2>
-      <p className="text-sm text-fg-muted">{MUTED_HINT}</p>
+      <p className="text-sm text-fg-muted">{texts.mutedHint}</p>
       {items.length === 0 ? (
-        <p className="text-sm text-fg-soft">{MUTED_EMPTY}</p>
+        <p className="text-sm text-fg-soft">{texts.mutedEmpty}</p>
       ) : (
         <ul className="flex list-none flex-col gap-1 p-0">
           {items.map((person) => (
@@ -108,7 +108,7 @@ export function MutedAccounts({ muted, unmute }: MutedAccountsProps) {
                 {person.username !== null && (
                   <Link
                     href={routes.profile(person.username)}
-                    className="block truncate text-sm text-fg-muted underline-offset-2 hover:underline"
+                    className="flex min-h-11 items-center text-sm text-fg-muted underline-offset-2 hover:underline"
                   >
                     @{person.username}
                   </Link>
@@ -124,25 +124,27 @@ export function MutedAccounts({ muted, unmute }: MutedAccountsProps) {
                   if (!pending) stopMuting(person);
                 }}
                 aria-disabled={pending}
-                aria-label={`Dejar de silenciar a ${person.displayName}`}
+                aria-label={fillText(texts.unmuteName, {
+                  name: person.displayName,
+                })}
                 className="min-h-11 shrink-0 cursor-pointer rounded-full border border-control bg-transparent px-4 text-sm font-semibold text-fg hover:border-fg aria-disabled:cursor-wait aria-disabled:opacity-70"
               >
-                Dejar de silenciar
+                {texts.unmute}
               </button>
             </li>
           ))}
         </ul>
       )}
       {muted.hasMore && (
-        <p className="text-sm text-fg-muted">Se muestran las más recientes.</p>
+        <p className="text-sm text-fg-muted">{texts.mutedMore}</p>
       )}
       {notice !== null && (
         <p
           role={notice.tone === "error" ? "alert" : "status"}
           className={
             notice.tone === "error"
-              ? "text-sm text-accent"
-              : "text-sm text-fg-soft"
+              ? "animate-notice-in text-sm text-accent"
+              : "animate-notice-in text-sm text-fg-soft"
           }
         >
           {notice.text}

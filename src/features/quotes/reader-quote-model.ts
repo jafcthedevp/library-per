@@ -81,13 +81,6 @@ export function quotePermissions(
   };
 }
 
-/** Texto del perfil sin Quotes, para su dueño o para los demás. */
-export function emptyProfileQuotes(isOwn: boolean): string {
-  return isOwn
-    ? "Todavía no publicaste ningún Quote. Selecciona una frase mientras lees para citarla."
-    : "Todavía no publicó ningún Quote.";
-}
-
 export const FOLLOWING_MESSAGES = {
   anonymous: "Entra para ver los Quotes de las personas que sigues.",
   followsNobody:

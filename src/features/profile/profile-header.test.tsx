@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import { publicProfile } from "@/test/builders";
 import { ProfileHeader } from "@/features/profile/profile-header";
 
@@ -8,6 +9,8 @@ describe("Cabecera del perfil", () => {
   it("muestra nombre, @usuario, biografía y los conteos enlazados", () => {
     render(
       <ProfileHeader
+        texts={es.profile}
+        language="es"
         profile={publicProfile("a", {
           username: "lucia",
           displayName: "Lucía",
@@ -37,6 +40,8 @@ describe("Cabecera del perfil", () => {
   it("marca al autor", () => {
     render(
       <ProfileHeader
+        texts={es.profile}
+        language="es"
         profile={publicProfile("a", { isAuthor: true })}
         action={null}
       />,

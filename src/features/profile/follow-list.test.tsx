@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import type {
   FollowCursor,
   FollowListKind,
@@ -35,6 +36,7 @@ beforeEach(() => {
 function renderList(firstPage: FollowPage, kind: FollowListKind = "followers") {
   render(
     <FollowList
+      texts={es.profile}
       profileId="lucia-id"
       displayName="Lucía"
       kind={kind}

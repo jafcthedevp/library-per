@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+
+import { es } from "@/lib/i18n/dictionaries/es";
 import {
   afterSignInPath,
   resendLabel,
@@ -22,13 +24,13 @@ describe("resendSecondsLeft", () => {
 
 describe("resendLabel", () => {
   it("muestra la cuenta atrás en minutos y segundos", () => {
-    expect(resendLabel(60)).toBe("Reenviar código (1:00)");
-    expect(resendLabel(42)).toBe("Reenviar código (0:42)");
-    expect(resendLabel(5)).toBe("Reenviar código (0:05)");
+    expect(resendLabel(es.account.code, 60)).toBe("Reenviar código (1:00)");
+    expect(resendLabel(es.account.code, 42)).toBe("Reenviar código (0:42)");
+    expect(resendLabel(es.account.code, 5)).toBe("Reenviar código (0:05)");
   });
 
   it("sin espera queda el texto simple", () => {
-    expect(resendLabel(0)).toBe("Reenviar código");
+    expect(resendLabel(es.account.code, 0)).toBe("Reenviar código");
   });
 });
 

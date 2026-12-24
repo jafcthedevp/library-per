@@ -6,9 +6,6 @@ import type { BookCategory } from "@/lib/domain/types";
 export const GENRES_ANCHOR = "generos";
 
 export const GENRE_MESSAGES = {
-  legend: "Géneros favoritos",
-  hint: `Hasta ${MAX_FAVORITE_CATEGORIES}. Para ti los tiene en cuenta; nadie más los ve.`,
-  saved: "Géneros guardados.",
   tooMany: `Elige como mucho ${MAX_FAVORITE_CATEGORIES} géneros.`,
 } as const;
 

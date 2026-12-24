@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { es } from "@/lib/i18n/dictionaries/es";
 import type { BookCategory } from "@/lib/domain/types";
 import { FavoriteGenresForm } from "@/features/quotes/favorite-genres-form";
 import type { GenresState } from "@/features/quotes/favorite-genres-model";
@@ -17,7 +18,15 @@ function renderForm(
     status: "saved",
   })),
 ) {
-  render(<FavoriteGenresForm current={current} saveGenres={saveGenres} />);
+  render(
+    <FavoriteGenresForm
+      texts={es.account.profile}
+      savingLabel={es.account.saving}
+      categories={es.categories}
+      current={current}
+      saveGenres={saveGenres}
+    />,
+  );
 }
 
 const box = (name: string) => screen.getByRole("checkbox", { name });

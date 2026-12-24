@@ -1,14 +1,23 @@
 "use client";
 
-import { buttonClassName } from "@/components/ui/button-styles";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { OTP_LENGTH } from "@/lib/auth/auth-model";
 import { resendLabel, resendSecondsLeft } from "@/features/auth/sign-in-model";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { fillText } from "@/lib/i18n/format";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { FieldError, fieldClassName } from "@/features/auth/form-styles";
 
 const linkButtonClassName =
-  "min-h-11 text-sm text-fg-soft underline underline-offset-4 hover:text-fg disabled:cursor-not-allowed disabled:no-underline disabled:opacity-70";
+  "min-h-11 text-sm text-fg-soft underline underline-offset-4 hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:no-underline aria-disabled:opacity-70";
 
 interface CodeStepProps {
   email: string;
@@ -29,6 +38,7 @@ interface CodeStepProps {
   resending: boolean;
   backLabel: string;
   onBack: () => void;
+  texts: Dictionary["account"]["code"];
 }
 
 /**
@@ -50,6 +60,7 @@ export function CodeStep({
   resending,
   backLabel,
   onBack,
+  texts,
 }: CodeStepProps) {
   const inputId = useId();
   const errorId = useId();
@@ -61,19 +72,19 @@ export function CodeStep({
   }, [verifyResult, error]);
 
   const secondsLeft = useResendCountdown(sentAt);
+  const blocked = secondsLeft > 0 || resending;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex animate-notice-in flex-col gap-4">
       <p className="text-sm text-fg-soft">
-        Te enviamos un código a <strong className="text-fg">{email}</strong>.
-        Revisa también la carpeta de spam.
+        <SentTo template={texts.sentTo} email={email} />
       </p>
       <form action={verifyAction} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="email" value={email} />
         <HiddenFields fields={hiddenFields} />
         <div className="flex flex-col gap-2">
           <label htmlFor={inputId} className="text-sm font-medium text-fg">
-            Código de {OTP_LENGTH} dígitos
+            {fillText(texts.label, { digits: OTP_LENGTH })}
           </label>
           <input
             ref={inputRef}
@@ -90,13 +101,11 @@ export function CodeStep({
           />
           <FieldError id={errorId} message={error} />
         </div>
-        <button
-          type="submit"
-          disabled={verifying}
-          className={buttonClassName("primary")}
-        >
-          {verifying ? pendingLabel : submitLabel}
-        </button>
+        <SubmitButton
+          label={submitLabel}
+          pendingLabel={pendingLabel}
+          pending={verifying}
+        />
       </form>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={onBack} className={linkButtonClassName}>
@@ -107,19 +116,33 @@ export function CodeStep({
           <HiddenFields fields={resendHiddenFields} />
           <button
             type="submit"
-            disabled={secondsLeft > 0 || resending}
+            // Sin `disabled`: al reenviar empieza la espera y perdería el foco.
+            aria-disabled={blocked}
+            onClick={(event) => {
+              if (blocked) event.preventDefault();
+            }}
             className={linkButtonClassName}
           >
-            {resendLabel(secondsLeft)}
+            {resendLabel(texts, secondsLeft)}
           </button>
         </form>
       </div>
       {/* Se anuncia solo al terminar la espera, no cada segundo. */}
       <p aria-live="polite" className="sr-only">
-        {secondsLeft === 0 ? "Ya puedes pedir otro código." : ""}
+        {secondsLeft === 0 ? texts.resendReady : ""}
       </p>
     </div>
   );
+}
+
+/** "Te enviamos un código a …" con el correo destacado, esté donde esté en la frase. */
+function SentTo({ template, email }: { template: string; email: string }) {
+  return template.split("{email}").map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <strong className="break-words text-fg">{email}</strong>}
+      {part}
+    </Fragment>
+  ));
 }
 
 function HiddenFields({

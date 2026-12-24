@@ -4,6 +4,8 @@ import { Link } from "@/components/ui/link";
 import { useActionState, useLayoutEffect, useRef } from "react";
 
 import { NEXT_PATH_PARAM } from "@/lib/auth/next-path";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import { FormNotice } from "@/features/auth/form-styles";
 import { CodeStep } from "@/features/auth/code-step";
 import { buttonClassName } from "@/components/ui/button-styles";
 import {
@@ -24,9 +26,6 @@ export type ResendSignupCodeAction = (
 /** El último reenvío y cuándo respondió. */
 type ClientResendState = ResendCodeState & { at: number };
 
-export const PHONE_FAILED_MESSAGE =
-  "Tu cuenta está lista, pero no pudimos guardar el teléfono. Podrás añadirlo desde tu cuenta.";
-
 interface SignupCodeStepProps {
   email: string;
   /** Hora local del envío que trajo a este paso. */
@@ -39,6 +38,7 @@ interface SignupCodeStepProps {
   submitLabel: string;
   backLabel: string;
   onBack: () => void;
+  texts: Dictionary["account"];
 }
 
 /**
@@ -55,6 +55,7 @@ export function SignupCodeStep({
   submitLabel,
   backLabel,
   onBack,
+  texts,
 }: SignupCodeStepProps) {
   const [confirm, confirmAction, confirming] = useActionState(
     confirmSignup,
@@ -72,7 +73,7 @@ export function SignupCodeStep({
   );
 
   if (confirm.status === "phoneFailed") {
-    return <PhoneFailedNotice next={confirm.next} />;
+    return <PhoneFailedNotice next={confirm.next} texts={texts} />;
   }
   const error =
     confirm.status === "error"
@@ -91,29 +92,38 @@ export function SignupCodeStep({
       verifyResult={confirm}
       error={error}
       submitLabel={submitLabel}
-      pendingLabel="Confirmando…"
+      pendingLabel={texts.register.confirming}
       resendAction={resendAction}
       resendHiddenFields={{}}
       resending={resending}
       backLabel={backLabel}
       onBack={onBack}
+      texts={texts.code}
     />
   );
 }
 
 /** La cuenta quedó abierta sin el teléfono: se dice y se deja seguir. */
-export function PhoneFailedNotice({ next }: { next: string }) {
+export function PhoneFailedNotice({
+  next,
+  texts,
+}: {
+  next: string;
+  texts: Pick<Dictionary["account"], "continue" | "register">;
+}) {
   const ref = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     ref.current?.focus();
   }, []);
   return (
     <div className="flex flex-col gap-4">
-      <p ref={ref} role="status" tabIndex={-1} className="text-sm text-fg">
-        {PHONE_FAILED_MESSAGE}
-      </p>
+      <FormNotice
+        ref={ref}
+        tone="success"
+        message={texts.register.phoneFailed}
+      />
       <Link href={next} className={buttonClassName("primary")}>
-        Continuar
+        {texts.continue}
       </Link>
     </div>
   );

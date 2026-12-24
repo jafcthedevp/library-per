@@ -3,6 +3,7 @@
 import { useId, useState, type Ref } from "react";
 
 import { cn } from "@/lib/cn";
+import type { Dictionary } from "@/lib/i18n/dictionary";
 import { FieldError, fieldClassName } from "@/features/auth/form-styles";
 
 interface FieldProps {
@@ -69,6 +70,7 @@ export function TextField({
 
 interface PasswordFieldProps extends FieldProps {
   autoComplete: "new-password" | "current-password";
+  texts: Pick<Dictionary["account"]["fields"], "show" | "showPassword">;
 }
 
 /**
@@ -84,6 +86,7 @@ export function PasswordField({
   hint,
   error,
   inputRef,
+  texts,
 }: PasswordFieldProps) {
   const inputId = useId();
   const hintId = useId();
@@ -111,12 +114,12 @@ export function PasswordField({
         />
         <button
           type="button"
-          aria-label="Mostrar contraseña"
+          aria-label={texts.showPassword}
           aria-pressed={visible}
           onClick={() => setVisible((shown) => !shown)}
           className="absolute inset-y-0 right-1 my-auto h-11 rounded-lg px-3 text-sm text-fg-soft underline underline-offset-4 hover:text-fg"
         >
-          Mostrar
+          {texts.show}
         </button>
       </div>
       <FieldHint id={hintId} hint={hint} />
